@@ -73,12 +73,14 @@ void handleJsonRpcRequest(const String& jsonLine, String& jsonResponseOut, int c
 
     const char* method = reqDoc["method"] | "";
 
-    if (currentMode != MODE_PROXY) {
-        diagLog.info("[MODE] Switched to PROXY mode (desktop contact)");
-    }
     lastDesktopContactMs = millis();
-    currentMode = MODE_PROXY;
-    ledController.setMode(MODE_LED_PROXY);
+    if (currentMode != MODE_OTA && currentMode != MODE_OTA_PENDING) {
+        if (currentMode != MODE_PROXY) {
+            diagLog.info("[MODE] Switched to PROXY mode (desktop contact)");
+        }
+        currentMode = MODE_PROXY;
+        ledController.setMode(MODE_LED_PROXY);
+    }
 
     if (strcmp(method, "bridge.ping") == 0 || strcmp(method, "bridge.getStatus") == 0) {
         JsonObject result = resDoc["result"].to<JsonObject>();

@@ -18,7 +18,7 @@ UPSED uses **two independent release streams** in `Sandakan/UPSED`:
 ### ESP32-S3 Bridge Firmware (`bridge-v*` + Physical `BOOT` Approval)
 1. **Version Discovery:** `check_bridge_firmware_update` queries `git/matching-refs/tags/bridge-v` (falling back to `releases/latest` for legacy combined releases) and reads `bridge-manifest.json` (`version`, `board`, `size`, `sha256`).
 2. **SHA-256 Verification:** `flash_bridge_firmware` verifies the downloaded `.bin` against `bridge.sha256` before initiating the OTA lease.
-3. **Passwordless Ephemeral OTA Lease:** Over Wi-Fi, the ESP32 enters `MODE_OTA_PENDING` (30s blinking magenta window) until the user presses the physical `BOOT` button (`GPIO 0`), which generates a 128-bit one-time ephemeral token (`esp_random()`) and opens HTTP port `8080` for 90s. Over USB Serial, the lease is approved immediately. No `.env` or static `UPSED_OTA_SECRET` is required.
+3. **Passwordless Ephemeral OTA Lease:** Both HTTP port `8080` and `ArduinoOTA` port `3232` stay closed during normal operation. Over Wi-Fi (via UPSED or `npm run pio:ota`), the ESP32 enters `MODE_OTA_PENDING` (30s blinking magenta grace window) until the user presses the physical `BOOT` button (`GPIO 0`), which generates a 128-bit one-time ephemeral token (`esp_random()`) and opens ports `8080` & `3232` for 90s. Over USB Serial, the lease is approved immediately. No `.env` or static `UPSED_OTA_SECRET` is required.
 
 ---
 

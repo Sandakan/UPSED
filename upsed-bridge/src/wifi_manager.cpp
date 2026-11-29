@@ -20,7 +20,6 @@ void ensureNetworkServicesStarted() {
             wsServerStarted = true;
             diagLog.info("[WS] WebSocket server listening on port %d", BRIDGE_WS_PORT);
         }
-        initArduinoOta();
         if (!ntpStarted) {
             configTime(bridgeClock.tzOffsetMin() * 60, 0, "pool.ntp.org", "time.nist.gov", "time.google.com");
             ntpStarted = true;

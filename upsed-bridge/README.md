@@ -67,8 +67,8 @@ The ESP32-S3 firmware drives an onboard addressable WS2812 RGB LED (primary GPIO
 
 ## 🔑 Environment Configuration (`.env`)
 
-In-app wireless OTA updates (`1.7.0`+) use a **passwordless, physical-approval ephemeral lease**—no `.env` or `UPSED_OTA_SECRET` is required:
-- Over **Wi-Fi**, initiating an OTA flash puts the bridge into a 30-second pending window (blinking magenta LED) until you press the physical `BOOT` button (`GPIO 0`), which generates a 128-bit one-time ephemeral token (`esp_random()`).
+In-app wireless OTA updates and PlatformIO `pio:ota` (`1.7.0`+) use a **physical-approval OTA lease**—both HTTP port `8080` and `ArduinoOTA` port `3232` remain closed during normal operation:
+- Over **Wi-Fi**, initiating an OTA flash (from UPSED or `npm run pio:ota`) puts the bridge into a 30-second pending window (blinking magenta LED) until you press the physical `BOOT` button (`GPIO 0`), which generates a 128-bit one-time ephemeral token (`esp_random()`) and opens ports `8080` & `3232` for 90s. You can also hold `BOOT` for ≥ 1s in normal mode to open a 90s OTA lease directly.
 - Over **USB Serial**, the ephemeral lease is approved immediately.
 
 > [!NOTE]

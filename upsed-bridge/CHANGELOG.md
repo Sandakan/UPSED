@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.7.1] - 2026-11-29
+
+### Security
+- **Gate `ArduinoOTA` (Port `3232`) Behind Physical `BOOT` Approval:** Stopped starting `ArduinoOTA` unconditionally on Wi-Fi connect (`wifi_manager.cpp`); both HTTP OTA (`8080`) and `ArduinoOTA` (`3232`) now only open inside `startOtaMode()` for the 90s lease and close on `stopOtaMode()`. Added a ≥ 1s `BOOT` hold trigger in normal mode.
+
+### Fixed
+- **OTA Approval `MODE_OTA_PENDING` Overwrite (`rpc_handler.cpp`):** Prevented incoming JSON-RPC calls (such as `bridge.pollOtaApproval`) from resetting `MODE_OTA_PENDING` / `MODE_OTA` back to `MODE_PROXY`.
+- **`pre_ota.py` 30s `BOOT`-Button Grace Period:** Running `npm run pio:ota` without pressing `BOOT` first now triggers `bridge.startOta` over WebSocket, prompts the user for 30s, and uploads automatically once `BOOT` is pressed.
+
+---
+
 ## [1.7.0] - 2026-11-28
 
 ### Security
