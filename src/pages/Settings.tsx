@@ -33,6 +33,8 @@ import { api } from '../lib/tauri';
 import { UpsMetadata, ThemeMode } from '../lib/types';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { StorageUsageCard } from '../components/StorageUsageCard';
+import { AppUpdatesCard } from '../components/AppUpdatesCard';
+import { AppUpdaterState } from '../lib/updater';
 import {
   calculateActiveWatts,
   BatteryChemistry,
@@ -66,6 +68,7 @@ export interface SettingsProps {
   onDownsamplingMaxPointsChange?: (val: number) => void;
   onDirtyChange?: (isDirty: boolean) => void;
   onOpenAbout?: () => void;
+  updater?: AppUpdaterState;
 }
 
 interface PersistedSettings {
@@ -114,6 +117,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
       onDownsamplingMaxPointsChange,
       onDirtyChange,
       onOpenAbout,
+      updater,
     },
     ref
   ) => {
@@ -1740,6 +1744,9 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
           </div>
         </div>
       </div>
+
+      {/* ── Application Updates ─────────────────────────────── */}
+      <AppUpdatesCard updater={updater} />
 
       {/* ── Storage Usage & Maintenance ─────────────────────── */}
       <StorageUsageCard />

@@ -24,9 +24,104 @@ jobs:
     name: Run Test Suite
     uses: ./.github/workflows/test.yml
 
+  create-release:
+    name: Create Single Release
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      release_id: ${{ steps.release.outputs.release_id }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
+      is_draft: ${{ steps.release.outputs.is_draft }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create or Reuse GitHub Release
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_DRAFT: ${{ inputs.draft }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          token = os.environ["GH_TOKEN"]
+          ref_type = os.environ["REF_TYPE"]
+          ref_name = os.environ["REF_NAME"]
+          event_name = os.environ["EVENT_NAME"]
+
+          if ref_type == "tag":
+              tag_name = ref_name
+          else:
+              with open("package.json", "r", encoding="utf-8") as f:
+                  pkg = json.load(f)
+              tag_name = f"v{pkg['version']}"
+
+          version = tag_name.lstrip("v")
+          is_draft = True if event_name == "push" else (os.environ.get("INPUT_DRAFT", "true") == "true")
+          is_prerelease = (event_name == "workflow_dispatch") and (os.environ.get("INPUT_PRERELEASE", "false") == "true")
+
+          headers = {
+              "Authorization": f"Bearer {token}",
+              "Accept": "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+          }
+
+          def api(method, path, payload=None):
+              data = json.dumps(payload).encode("utf-8") if payload is not None else None
+              req = urllib.request.Request(
+                  f"https://api.github.com{path}",
+                  data=data,
+                  headers={**headers, **({"Content-Type": "application/json"} if data else {})},
+                  method=method,
+              )
+              with urllib.request.urlopen(req) as resp:
+                  return json.loads(resp.read().decode("utf-8"))
+
+          releases = api("GET", f"/repos/{repo}/releases?per_page=30")
+          existing = next((r for r in releases if r.get("tag_name") == tag_name), None)
+
+          if existing:
+              release_id = existing["id"]
+              print(f"Reusing existing release {release_id} for {tag_name}")
+          else:
+              body = (
+                  "For the app changelog, see [CHANGELOG.md](CHANGELOG.md).\n"
+                  "For ESP32-S3 bridge firmware releases, see [upsed-bridge/CHANGELOG.md](upsed-bridge/CHANGELOG.md).\n"
+              )
+              created = api(
+                  "POST",
+                  f"/repos/{repo}/releases",
+                  {
+                      "tag_name": tag_name,
+                      "name": tag_name if ref_type == "tag" else f"UPSED {tag_name}",
+                      "body": body,
+                      "draft": is_draft,
+                      "prerelease": is_prerelease,
+                  },
+              )
+              release_id = created["id"]
+              print(f"Created single release {release_id} for {tag_name} (draft={is_draft})")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"release_id={release_id}\n")
+              out.write(f"tag_name={tag_name}\n")
+              out.write(f"version={version}\n")
+              out.write(f"is_draft={'true' if is_draft else 'false'}\n")
+          PY
+
   build-tauri:
     name: Build & Package (${{ matrix.platform }})
-    needs: test
+    needs: [test, create-release]
     permissions:
       contents: write
     strategy:
@@ -76,17 +171,132 @@ jobs:
           workspaces: 'src-tauri -> target'
           shared-key: 'upsed-cargo'
 
-      - name: Build and Release Tauri App
+      - name: Build and Upload Tauri Assets
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
-          releaseName: ${{ github.ref_type == 'tag' && github.ref_name || 'UPSED v__VERSION__' }}
-          releaseBody: |
-            For the app changelog, see [CHANGELOG.md](CHANGELOG.md).
-            For ESP32-S3 bridge firmware releases, see [upsed-bridge/CHANGELOG.md](upsed-bridge/CHANGELOG.md).
-          releaseDraft: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.draft) }}
-          prerelease: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease }}
+          releaseId: ${{ needs.create-release.outputs.release_id }}
+          tagName: ${{ needs.create-release.outputs.tag_name }}
+          releaseDraft: ${{ needs.create-release.outputs.is_draft == 'true' }}
+          includeUpdaterJson: false
+
+  publish-latest-json:
+    name: Publish Unified latest.json
+    needs: [create-release, build-tauri]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Generate and Upload Unified latest.json
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
+          TAG_NAME: ${{ needs.create-release.outputs.tag_name }}
+          VERSION: ${{ needs.create-release.outputs.version }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          from datetime import datetime, timezone
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          token = os.environ["GH_TOKEN"]
+          release_id = os.environ["RELEASE_ID"]
+          tag_name = os.environ["TAG_NAME"]
+          version = os.environ["VERSION"]
+
+          headers = {
+              "Authorization": f"Bearer {token}",
+              "Accept": "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+          }
+
+          def api_json(method, url):
+              req = urllib.request.Request(url, headers=headers, method=method)
+              with urllib.request.urlopen(req) as resp:
+                  body = resp.read().decode("utf-8")
+                  return json.loads(body) if body else None
+
+          assets = api_json(
+              "GET",
+              f"https://api.github.com/repos/{repo}/releases/{release_id}/assets?per_page=100",
+          )
+
+          # Remove any stale latest.json before uploading the unified manifest
+          for asset in assets:
+              if asset["name"] == "latest.json":
+                  api_json(
+                      "DELETE",
+                      f"https://api.github.com/repos/{repo}/releases/assets/{asset['id']}",
+                  )
+
+          by_name = {a["name"]: a for a in assets}
+          platforms = {}
+
+          def read_sig(sig_asset):
+              req = urllib.request.Request(
+                  sig_asset["url"],
+                  headers={
+                      "Authorization": f"Bearer {token}",
+                      "Accept": "application/octet-stream",
+                  },
+              )
+              with urllib.request.urlopen(req) as resp:
+                  return resp.read().decode("utf-8").strip()
+
+          def add_platform(keys, bundle_name, sig_asset):
+              sig = read_sig(sig_asset)
+              url = f"https://github.com/{repo}/releases/download/{tag_name}/{bundle_name}"
+              for k in keys:
+                  platforms[k] = {"signature": sig, "url": url}
+
+          for name, sig_asset in by_name.items():
+              if not name.endswith(".sig"):
+                  continue
+              bundle = name[:-4]
+              if bundle not in by_name:
+                  continue
+
+              if bundle.endswith("_aarch64.app.tar.gz"):
+                  add_platform(["darwin-aarch64"], bundle, sig_asset)
+              elif bundle.endswith("_x64.app.tar.gz"):
+                  add_platform(["darwin-x86_64"], bundle, sig_asset)
+              elif bundle.endswith("_amd64.AppImage"):
+                  add_platform(["linux-x86_64", "linux-x86_64-appimage"], bundle, sig_asset)
+              elif bundle.endswith("_amd64.deb"):
+                  add_platform(["linux-x86_64-deb"], bundle, sig_asset)
+              elif bundle.endswith(".x86_64.rpm"):
+                  add_platform(["linux-x86_64-rpm"], bundle, sig_asset)
+              elif bundle.endswith("_x64-setup.exe"):
+                  add_platform(["windows-x86_64", "windows-x86_64-nsis"], bundle, sig_asset)
+              elif bundle.endswith("_x64_en-US.msi"):
+                  add_platform(["windows-x86_64-msi"], bundle, sig_asset)
+
+          if not platforms:
+              raise RuntimeError("No signed updater bundles found on release")
+
+          manifest = {
+              "version": version,
+              "notes": f"See https://github.com/{repo}/blob/master/CHANGELOG.md",
+              "pub_date": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "platforms": platforms,
+          }
+
+          payload = json.dumps(manifest, indent=2).encode("utf-8")
+          upload_req = urllib.request.Request(
+              f"https://uploads.github.com/repos/{repo}/releases/{release_id}/assets?name=latest.json",
+              data=payload,
+              headers={
+                  "Authorization": f"Bearer {token}",
+                  "Accept": "application/vnd.github+json",
+                  "Content-Type": "application/json",
+              },
+              method="POST",
+          )
+          with urllib.request.urlopen(upload_req) as resp:
+              result = json.loads(resp.read().decode("utf-8"))
+              print(f"Uploaded unified latest.json ({result['size']} bytes) for {sorted(platforms.keys())}")
+          PY

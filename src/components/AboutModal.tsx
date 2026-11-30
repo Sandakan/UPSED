@@ -320,6 +320,11 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, updater
           <PrimaryButton onClick={onClose} size="md">
             Close
           </PrimaryButton>
+          {updater?.status === 'error' && updater.error && (
+            <p className="w-full text-[11px] text-rose-400 pt-1 break-words">
+              {updater.error}
+            </p>
+          )}
         </div>
       </div>
     </div>

@@ -31,6 +31,8 @@ interface HeaderProps {
   transportIp?: string | null;
   bridgeUpdateAvailable?: boolean;
   bridgeCompatible?: boolean;
+  appUpdateVersion?: string | null;
+  onAppUpdateClick?: () => void;
   onRefresh: (forceRefresh?: boolean) => void;
   isRefreshing: boolean;
   lastUpdatedAt?: number;
@@ -67,6 +69,8 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   transportIp,
   bridgeUpdateAvailable,
   bridgeCompatible = true,
+  appUpdateVersion,
+  onAppUpdateClick,
   onRefresh,
   isRefreshing,
   lastUpdatedAt,
@@ -351,6 +355,19 @@ export const Header: React.FC<HeaderProps> = React.memo(({
           >
             <Lock className="w-3.5 h-3.5 text-slate-400" />
             <span>Protected · Unlock</span>
+          </button>
+        )}
+
+        {/* Desktop App Update Available Pill */}
+        {appUpdateVersion && (
+          <button
+            type="button"
+            onClick={onAppUpdateClick}
+            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-emerald-950/80 text-emerald-300 border-emerald-600/50 hover:bg-emerald-900/60 transition cursor-pointer"
+            title={`UPSED v${appUpdateVersion} is available! Click to view and install update.`}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span>App Update · v{appUpdateVersion}</span>
           </button>
         )}
 

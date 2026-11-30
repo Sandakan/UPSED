@@ -11,6 +11,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.3.2] - 2026-11-30
+
+### Added
+- **Application Updates Settings Card (`AppUpdatesCard.tsx`, `Settings.tsx`):** Added an Application Updates card displaying the installed version, `Last checked` timestamp, Minisign verification status, automatic background check toggle, expandable release notes, download progress bar, and manual **Check for Updates** / **Update & Restart** actions.
+- **Persistent Header Update Pill & Periodic Tray Checks (`Header.tsx`, `updater.ts`):** Added 6-hour periodic background update checks alongside the 3s startup check, structured `UpsedToaster` notifications for manual check results, and a persistent Header **App Update** pill that reopens dismissed update banners.
+
+### Changed
+- **Theme-Aware Update Banner & Error Visibility (`AppUpdateBanner.tsx`, `AboutModal.tsx`):** Restyled `AppUpdateBanner` to use `--card-bg` / `--border-subtle` across Light and Dark themes with an expandable **What's New** preview and download progress bar, and surfaced visible error text in `AboutModal`.
+
+### Fixed
+- **Single-Draft CI Release & Unified `latest.json` (`.github/workflows/release.yml`):** Added `create-release` and `publish-latest-json` stages around the parallel 3-OS `build-tauri` matrix so every `v*` tag creates a single Draft release with one complete multi-platform `latest.json` instead of racing into duplicate drafts.
+
+---
+
 ## [0.3.1] - 2026-11-30
 
 ### Changed

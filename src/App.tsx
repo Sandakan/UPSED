@@ -823,6 +823,8 @@ export function App() {
           transportIp={transportIp}
           bridgeUpdateAvailable={bridgeUpdateAvailable}
           bridgeCompatible={bridgeCompatible}
+          appUpdateVersion={updater.update?.version ?? null}
+          onAppUpdateClick={updater.reopenBanner}
           onRefresh={pollTelemetry}
           isRefreshing={isRefreshing}
           lastUpdatedAt={lastUpdatedAt}
@@ -943,6 +945,7 @@ export function App() {
               onDownsamplingMaxPointsChange={handleDownsamplingMaxPointsChange}
               onDirtyChange={setIsSettingsDirty}
               onOpenAbout={() => setIsAboutModalOpen(true)}
+              updater={updater}
             />
           )}
         </main>

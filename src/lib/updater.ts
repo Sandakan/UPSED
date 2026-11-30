@@ -1,6 +1,15 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { check, Update } from '@tauri-apps/plugin-updater';
 import { relaunch } from '@tauri-apps/plugin-process';
+import { getVersion } from '@tauri-apps/api/app';
+import { toast } from 'react-hot-toast';
+import { version as pkgVersion } from '../../package.json';
+import type { EventSeverity } from './types';
+
+const AUTO_CHECK_STORAGE_KEY = 'upsed_auto_update_check';
+const LAST_CHECKED_STORAGE_KEY = 'upsed_last_update_check_at';
+const STARTUP_CHECK_DELAY_MS = 3000;
+const PERIODIC_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 hours
 
 export type UpdaterStatus =
   | 'idle'
@@ -18,17 +27,60 @@ export interface UpdaterProgress {
 }
 
 export interface AppUpdaterState {
+  currentVersion: string;
   status: UpdaterStatus;
   update: Update | null;
   progress: UpdaterProgress;
   error: string | null;
   dismissed: boolean;
+  autoCheckEnabled: boolean;
+  lastCheckedAt: string | null;
+  setAutoCheckEnabled: (enabled: boolean) => void;
   dismiss: () => void;
+  reopenBanner: () => void;
   checkForUpdates: (manual?: boolean) => Promise<void>;
   installAndRelaunch: () => Promise<void>;
 }
 
+function readStoredAutoCheck(): boolean {
+  try {
+    const raw = localStorage.getItem(AUTO_CHECK_STORAGE_KEY);
+    return raw === null ? true : raw === 'true';
+  } catch {
+    return true;
+  }
+}
+
+function readStoredLastChecked(): string | null {
+  try {
+    return localStorage.getItem(LAST_CHECKED_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function emitUpdateToast(
+  title: string,
+  description: string,
+  severity: EventSeverity,
+  eventType: string
+) {
+  toast.custom(
+    JSON.stringify({
+      title,
+      description,
+      event: {
+        severity,
+        event_type: eventType,
+        timestamp: new Date().toISOString(),
+      },
+    }),
+    { duration: severity === 'critical' ? 7000 : 4500 }
+  );
+}
+
 export function useAppUpdater(): AppUpdaterState {
+  const [currentVersion, setCurrentVersion] = useState<string>(pkgVersion);
   const [status, setStatus] = useState<UpdaterStatus>('idle');
   const [update, setUpdate] = useState<Update | null>(null);
   const [progress, setProgress] = useState<UpdaterProgress>({
@@ -38,35 +90,88 @@ export function useAppUpdater(): AppUpdaterState {
   });
   const [error, setError] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState(false);
+  const [autoCheckEnabled, setAutoCheckEnabledState] = useState<boolean>(readStoredAutoCheck);
+  const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(readStoredLastChecked);
   const checkingRef = useRef(false);
 
-  const checkForUpdates = useCallback(async (manual = false) => {
-    if (checkingRef.current) return;
-    checkingRef.current = true;
-    setStatus('checking');
-    setError(null);
+  useEffect(() => {
+    getVersion()
+      .then((ver) => {
+        if (ver) setCurrentVersion(ver);
+      })
+      .catch(() => {});
+  }, []);
 
+  const setAutoCheckEnabled = useCallback((enabled: boolean) => {
+    setAutoCheckEnabledState(enabled);
     try {
-      const available = await check();
-      if (available) {
-        setUpdate(available);
-        setDismissed(false);
-        setStatus('available');
-      } else {
-        setUpdate(null);
-        setStatus(manual ? 'up-to-date' : 'idle');
-      }
-    } catch (err: unknown) {
-      if (manual) {
-        setError(err instanceof Error ? err.message : String(err));
-        setStatus('error');
-      } else {
-        setStatus('idle');
-      }
-    } finally {
-      checkingRef.current = false;
+      localStorage.setItem(AUTO_CHECK_STORAGE_KEY, String(enabled));
+    } catch {
+      // Ignore storage quota / privacy mode failures
     }
   }, []);
+
+  const recordCheckTimestamp = useCallback(() => {
+    const iso = new Date().toISOString();
+    setLastCheckedAt(iso);
+    try {
+      localStorage.setItem(LAST_CHECKED_STORAGE_KEY, iso);
+    } catch {
+      // Ignore storage quota / privacy mode failures
+    }
+  }, []);
+
+  const checkForUpdates = useCallback(
+    async (manual = false) => {
+      if (checkingRef.current) return;
+      checkingRef.current = true;
+      setStatus('checking');
+      setError(null);
+
+      try {
+        const available = await check();
+        recordCheckTimestamp();
+
+        if (available) {
+          setUpdate(available);
+          setDismissed(false);
+          setStatus('available');
+          if (manual) {
+            emitUpdateToast(
+              `UPSED v${available.version} Available`,
+              'A new signed release is ready to download and install.',
+              'info',
+              'APP_UPDATE_AVAILABLE'
+            );
+          }
+        } else {
+          setUpdate(null);
+          setStatus(manual ? 'up-to-date' : 'idle');
+          if (manual) {
+            emitUpdateToast(
+              'UPSED is Up to Date',
+              `You are running the latest version (v${currentVersion}).`,
+              'success',
+              'APP_UP_TO_DATE'
+            );
+          }
+        }
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        recordCheckTimestamp();
+        if (manual) {
+          setError(msg);
+          setStatus('error');
+          emitUpdateToast('Update Check Failed', msg, 'critical', 'APP_UPDATE_ERR');
+        } else {
+          setStatus('idle');
+        }
+      } finally {
+        checkingRef.current = false;
+      }
+    },
+    [currentVersion, recordCheckTimestamp]
+  );
 
   const installAndRelaunch = useCallback(async () => {
     if (!update) return;
@@ -95,25 +200,42 @@ export function useAppUpdater(): AppUpdaterState {
       setStatus('ready');
       await relaunch();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : String(err));
+      const msg = err instanceof Error ? err.message : String(err);
+      setError(msg);
       setStatus('error');
+      emitUpdateToast('Update Install Failed', msg, 'critical', 'APP_UPDATE_INSTALL_ERR');
     }
   }, [update]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
+    if (!autoCheckEnabled) return;
+
+    const startupTimer = setTimeout(() => {
       void checkForUpdates(false);
-    }, 3000);
-    return () => clearTimeout(timer);
-  }, [checkForUpdates]);
+    }, STARTUP_CHECK_DELAY_MS);
+
+    const periodicTimer = setInterval(() => {
+      void checkForUpdates(false);
+    }, PERIODIC_CHECK_INTERVAL_MS);
+
+    return () => {
+      clearTimeout(startupTimer);
+      clearInterval(periodicTimer);
+    };
+  }, [autoCheckEnabled, checkForUpdates]);
 
   return {
+    currentVersion,
     status,
     update,
     progress,
     error,
     dismissed,
+    autoCheckEnabled,
+    lastCheckedAt,
+    setAutoCheckEnabled,
     dismiss: () => setDismissed(true),
+    reopenBanner: () => setDismissed(false),
     checkForUpdates,
     installAndRelaunch,
   };
