@@ -295,3 +295,93 @@ body {
 .animate-modal-in     { animation: modalScaleIn    0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 .animate-modal-out    { animation: modalScaleOut   0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 .animate-fadeIn       { animation: backdropFadeIn  0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+/* ─── In-App Toast Notifications ────────────────────────── */
+.upsed-toast-card {
+  background-color: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="light"] .upsed-toast-card {
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 4px 10px -4px rgba(15, 23, 42, 0.06);
+}
+
+.upsed-toast-critical {
+  --toast-accent: #f43f5e;
+  --toast-tint-bg: rgba(244, 63, 94, 0.12);
+  --toast-tint-border: rgba(244, 63, 94, 0.28);
+  --toast-tint-fg: #fda4af;
+  --toast-icon-fg: #fb7185;
+}
+
+.upsed-toast-warning {
+  --toast-accent: #f59e0b;
+  --toast-tint-bg: rgba(245, 158, 11, 0.12);
+  --toast-tint-border: rgba(245, 158, 11, 0.28);
+  --toast-tint-fg: #fcd34d;
+  --toast-icon-fg: #fbbf24;
+}
+
+.upsed-toast-success {
+  --toast-accent: #10b981;
+  --toast-tint-bg: rgba(16, 185, 129, 0.12);
+  --toast-tint-border: rgba(16, 185, 129, 0.28);
+  --toast-tint-fg: #6ee7b7;
+  --toast-icon-fg: #34d399;
+}
+
+.upsed-toast-info {
+  --toast-accent: #06b6d4;
+  --toast-tint-bg: rgba(6, 182, 212, 0.12);
+  --toast-tint-border: rgba(6, 182, 212, 0.28);
+  --toast-tint-fg: #67e8f9;
+  --toast-icon-fg: #22d3ee;
+}
+
+[data-theme="light"] .upsed-toast-critical {
+  --toast-tint-bg: rgba(244, 63, 94, 0.1);
+  --toast-tint-border: rgba(244, 63, 94, 0.25);
+  --toast-tint-fg: #be123c;
+  --toast-icon-fg: #e11d48;
+}
+
+[data-theme="light"] .upsed-toast-warning {
+  --toast-tint-bg: rgba(245, 158, 11, 0.12);
+  --toast-tint-border: rgba(217, 119, 6, 0.25);
+  --toast-tint-fg: #b45309;
+  --toast-icon-fg: #d97706;
+}
+
+[data-theme="light"] .upsed-toast-success {
+  --toast-tint-bg: rgba(16, 185, 129, 0.1);
+  --toast-tint-border: rgba(5, 150, 105, 0.25);
+  --toast-tint-fg: #047857;
+  --toast-icon-fg: #059669;
+}
+
+[data-theme="light"] .upsed-toast-info {
+  --toast-tint-bg: rgba(6, 182, 212, 0.1);
+  --toast-tint-border: rgba(8, 145, 178, 0.25);
+  --toast-tint-fg: #0e7490;
+  --toast-icon-fg: #0891b2;
+}
+
+@keyframes toastProgress {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+.toast-progress-bar {
+  transform-origin: left;
+  will-change: transform;
+  animation-name: toastProgress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-progress-bar {
+    animation: none !important;
+  }
+}

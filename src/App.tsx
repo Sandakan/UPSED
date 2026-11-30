@@ -86,17 +86,21 @@ export function App() {
   const [bridgeUpdateAvailable, setBridgeUpdateAvailable] = useState(false);
   const [bridgeCompatible, setBridgeCompatible] = useState(true);
 
-  // Check for ESP32 Bridge firmware updates periodically
+  // Check for ESP32 Bridge firmware updates periodically and when transport changes
   useEffect(() => {
     let isMounted = true;
     const checkUpdate = async () => {
       try {
-        const st = await api.getBridgeStatus().catch(() => null);
+        const st = await api.getBridgeStatus(selectedDevice ?? undefined).catch(() => null);
+        if (!isMounted) return;
         if (st && st.is_compatible !== undefined) {
           setBridgeCompatible(st.is_compatible);
         }
-        const fw = st?.fw || '1.0.0';
-        const res = await api.checkBridgeFirmwareUpdate(fw);
+        if (!st?.fw) {
+          setBridgeUpdateAvailable(false);
+          return;
+        }
+        const res = await api.checkBridgeFirmwareUpdate(st.fw);
         if (isMounted) {
           setBridgeUpdateAvailable(res.update_available);
         }
@@ -111,7 +115,7 @@ export function App() {
       isMounted = false;
       clearInterval(interval);
     };
-  }, []);
+  }, [selectedDevice, activeTransport]);
 
   const handleShowOutageHighlightsChange = (val: boolean) => {
     setShowOutageHighlights(val);
@@ -903,6 +907,12 @@ export function App() {
               portName={effectivePort}
               upsId={selectedUpsId}
               pollInterval={pollInterval}
+              onFirmwareUpdateState={(available, compatible) => {
+                setBridgeUpdateAvailable(available);
+                if (compatible !== undefined) {
+                  setBridgeCompatible(compatible);
+                }
+              }}
             />
           )}
 

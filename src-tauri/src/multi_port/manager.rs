@@ -148,7 +148,8 @@ impl MultiPortManager {
 
     /// Force-resets stale sockets on all active bridge transports (used upon system resume/wake).
     pub fn reset_stale_transports(&self) {
-        let bridge_transports: Vec<(String, Arc<Mutex<Box<dyn SerialTransport>>>)> = {
+        type SharedTransport = Arc<Mutex<Box<dyn SerialTransport>>>;
+        let bridge_transports: Vec<(String, SharedTransport)> = {
             let devs = self.devices.lock().unwrap();
             devs.iter()
                 .filter(|(_, d)| {

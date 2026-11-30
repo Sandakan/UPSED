@@ -72,6 +72,7 @@ export interface IoTProps {
   portName?: string | null;
   upsId?: string | null;
   pollInterval?: number;
+  onFirmwareUpdateState?: (updateAvailable: boolean, compatible?: boolean) => void;
 }
 
 const BridgeLedGuide: React.FC = () => {
@@ -744,7 +745,7 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
   );
 };
 
-export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10 }) => {
+export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, onFirmwareUpdateState }) => {
   const queryClient = useQueryClient();
   const auth = useAuth();
   const isAuthenticated = Boolean(auth.status?.authenticated);
@@ -1419,14 +1420,24 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10 }) 
     };
   }, [queryClient, refreshStatus]);
 
-  // Initial firmware check when status loads
+  // Initial firmware check (and re-check when running fw version changes after OTA)
   useEffect(() => {
-    if (status?.fw && !firmwareCheck) {
+    if (status?.fw && (!firmwareCheck || firmwareCheck.current_version !== status.fw)) {
       api.checkBridgeFirmwareUpdate(status.fw)
-        .then(setFirmwareCheck)
+        .then((res) => {
+          setFirmwareCheck(res);
+          onFirmwareUpdateState?.(res.update_available, status.is_compatible);
+        })
         .catch(() => {});
     }
-  }, [status?.fw, firmwareCheck]);
+  }, [status?.fw, status?.is_compatible, firmwareCheck, onFirmwareUpdateState]);
+
+  // Keep Header pill synced whenever firmwareCheck or compatibility changes
+  useEffect(() => {
+    if (firmwareCheck) {
+      onFirmwareUpdateState?.(firmwareCheck.update_available, status?.is_compatible);
+    }
+  }, [firmwareCheck, status?.is_compatible, onFirmwareUpdateState]);
 
   // Manual check for firmware updates
   const handleCheckUpdate = useCallback(async (currentFw?: string) => {
@@ -1435,6 +1446,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10 }) 
       const fwVersion = currentFw || status?.fw || '1.0.0';
       const result = await api.checkBridgeFirmwareUpdate(fwVersion);
       setFirmwareCheck(result);
+      onFirmwareUpdateState?.(result.update_available, status?.is_compatible);
       if (result.update_available) {
         toast.custom(
           JSON.stringify({
@@ -1518,6 +1530,14 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10 }) 
           })
         );
         await refreshStatus();
+        const freshStatus = await api.getBridgeStatus(portName ?? undefined).catch(() => null);
+        if (freshStatus?.fw) {
+          const freshCheck = await api.checkBridgeFirmwareUpdate(freshStatus.fw).catch(() => null);
+          if (freshCheck) {
+            setFirmwareCheck(freshCheck);
+            onFirmwareUpdateState?.(freshCheck.update_available, freshStatus.is_compatible);
+          }
+        }
       } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : String(e);
         toast.custom(

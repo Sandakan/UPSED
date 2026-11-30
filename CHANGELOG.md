@@ -11,6 +11,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.3.1] - 2026-11-30
+
+### Changed
+- **In-App Notification Design Revamp (`UpsedToaster.tsx`, `App.css`):** Restyled toast notifications to match UPSED's flat card system (`--card-bg` / `--card-border`) across both Light and Dark themes, replacing neon outer glows with a slim left severity bar, tinted icon chip, Header-matching severity pill, secondary-styled action button, and a hover-pausable bottom auto-dismiss progress bar. Normalized plain `toast.success()` and `toast.error()` calls so they render with accurate severity and titles.
+
+### Fixed
+- **Stale Header `Bridge Update` Pill (`App.tsx`, `IoT.tsx`):** Synced the Header's `Bridge Update` pill with `IoT.tsx` firmware checks, re-checked immediately after OTA completion and transport switches, and cleared the pill when `st?.fw` is unavailable.
+- **Clippy Type Complexity (`multi_port/manager.rs`):** Extracted a `SharedTransport` type alias in `reset_stale_transports` to satisfy `clippy::type_complexity`.
+
+---
+
 ## [0.3.0] - 2026-11-28
 
 ### Added
