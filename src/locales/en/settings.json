@@ -223,6 +223,15 @@
       "checkFailedTitle": "Update Check Failed",
       "installFailedTitle": "Update Install Failed"
     }
+  },
+  "legalSection": {
+    "title": "Legal Framework & Clean-Room Interoperability",
+    "aboutBtn": "About UPSED",
+    "descPrefix": "UPSED is an independent, clean-room reimplementation designed exclusively for hardware interoperability under the",
+    "dmca": "Digital Millennium Copyright Act (DMCA) §1201(f)",
+    "and": "and",
+    "euDirective": "EU Directive 2009/24/EC Article 6",
+    "descSuffix": ". It contains no proprietary code, Java bytecode, or assets from Voltronic Power's ViewPower software."
   }
 }
 

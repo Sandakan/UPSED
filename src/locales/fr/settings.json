@@ -223,6 +223,15 @@
       "checkFailedTitle": "Échec de la vérification des mises à jour",
       "installFailedTitle": "Échec de l'installation de la mise à jour"
     }
+  },
+  "legalSection": {
+    "title": "Cadre juridique et interopérabilité en salle blanche",
+    "aboutBtn": "À propos d'UPSED",
+    "descPrefix": "UPSED est une réimplémentation indépendante en salle blanche conçue exclusivement pour l'interopérabilité matérielle en vertu du",
+    "dmca": "Digital Millennium Copyright Act (DMCA) §1201(f)",
+    "and": "et de la",
+    "euDirective": "Directive UE 2009/24/CE Article 6",
+    "descSuffix": ". Il ne contient aucun code propriétaire, bytecode Java ou ressource provenant du logiciel ViewPower de Voltronic Power."
   }
 }
 
