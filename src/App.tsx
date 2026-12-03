@@ -848,7 +848,8 @@ export function App() {
 
         <AppUpdateBanner updater={updater} />
 
-        <main className="flex-1 overflow-hidden flex flex-col custom-scrollbar min-w-0">
+        <main className="flex-1 overflow-y-auto custom-scrollbar min-w-0">
+          <div className="max-w-[1920px] w-full mx-auto min-h-full flex flex-col">
           {currentTab === 'dashboard' && (
             <Dashboard
               status={status}
@@ -954,6 +955,7 @@ export function App() {
               updater={updater}
             />
           )}
+          </div>
         </main>
       </div>
 

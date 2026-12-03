@@ -42,7 +42,7 @@ export const Config: React.FC<ConfigProps> = ({ portName, upsId, safetyStage: _s
   };
 
   return (
-    <div className="p-3.5 sm:p-6 space-y-4 sm:space-y-5 overflow-y-auto max-h-[calc(100vh-3.5rem)] custom-scrollbar min-w-0">
+    <div className="p-3.5 sm:p-6 space-y-4 sm:space-y-5 min-w-0">
       {/* Protected Access Alert */}
       {isLocked && (
         <div className="p-4 rounded-2xl bg-indigo-500/[0.08] border border-indigo-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

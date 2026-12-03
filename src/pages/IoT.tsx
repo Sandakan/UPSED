@@ -1937,7 +1937,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
   };
 
   return (
-    <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
+    <div className="px-6 py-6 space-y-6 min-w-0">
       {/* ── Page Header ────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

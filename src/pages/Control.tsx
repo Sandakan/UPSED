@@ -268,7 +268,7 @@ export const Control: React.FC<ControlProps> = ({
   };
 
   return (
-    <div className="p-3.5 sm:p-6 space-y-4 sm:space-y-5 overflow-y-auto max-h-[calc(100vh-3.5rem)] custom-scrollbar min-w-0">
+    <div className="p-3.5 sm:p-6 space-y-4 sm:space-y-5 min-w-0">
       {/* Access Control & Safety Barrier Card */}
       <div
         className="rounded-2xl p-5 shadow-sm border transition"

@@ -266,7 +266,7 @@ const DashboardComponent: React.FC<DashboardProps> = ({
   }
 
   return (
-    <div className="p-3.5 sm:p-5 md:p-6 space-y-4 sm:space-y-6 overflow-y-auto max-h-[calc(100vh-3.5rem)] custom-scrollbar min-w-0">
+    <div className="p-3.5 sm:p-5 md:p-6 space-y-4 sm:space-y-6 min-w-0">
       {/* Offline Historical Snapshot Banner */}
       {isOffline && (
         <div className="p-3.5 rounded-2xl bg-amber-950/20 border border-amber-500/30 flex items-center justify-between shadow-sm">

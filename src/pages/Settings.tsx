@@ -429,7 +429,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
     };
 
     return (
-      <div className="relative p-3.5 sm:p-6 pb-4 sm:pb-6 space-y-4 sm:space-y-5 flex-1 h-full overflow-y-auto custom-scrollbar min-w-0">
+      <div className="relative p-3.5 sm:p-6 pb-4 sm:pb-6 space-y-4 sm:space-y-5 flex-1 min-w-0">
         <AppearanceCard
           currentTheme={currentTheme}
           onSelectTheme={(mode) => {
