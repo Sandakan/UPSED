@@ -7,6 +7,7 @@
 #include <Preferences.h>
 #include <ArduinoJson.h>
 #include <mbedtls/md.h>
+#include <math.h>
 #include <time.h>
 
 #include "q1_parser.h"
@@ -23,6 +24,27 @@ enum TuyaConnState {
     TUYA_STATE_CONNECTED,
     TUYA_STATE_RETRY_BACKOFF,
     TUYA_STATE_AUTH_FAILED
+};
+
+struct TuyaReportPolicy {
+    unsigned long utilityCooldownMs;
+    unsigned long batteryCooldownMs;
+    int battPctDelta;
+    int loadPctDelta;
+    float voltageDelta;
+    float battVoltageDelta;
+    float tempDelta;
+
+    static TuyaReportPolicy forProfile(const String& profile) {
+        if (profile == "live") {
+            return { 15000UL, 10000UL, 1, 2, 2.0f, 0.10f, 0.5f };
+        }
+        if (profile == "balanced") {
+            return { 30000UL, 15000UL, 1, 3, 3.0f, 0.20f, 1.0f };
+        }
+        // Default: "eco" (Free Tier Quota Saver)
+        return { 60000UL, 20000UL, 2, 5, 5.0f, 0.30f, 2.0f };
+    }
 };
 
 typedef String (*UpsCommandExecutorFn)(const String& rawCmd, bool isStandalonePoll);
@@ -65,6 +87,8 @@ public:
         deviceSecret = p.getString("secret", "");
         offMode = p.getString("off_mode", "SOFF");
         interlockPct = p.getInt("interlock", 8);
+        reportProfile = normalizeReportProfile(p.getString("rep_prof", "eco"));
+        heartbeatSec = constrain(p.getUInt("hb_sec", 900U), 30U, 3600U);
         p.end();
 
         if (interlockPct < 1) interlockPct = 1;
@@ -73,7 +97,8 @@ public:
     }
 
     void saveConfig(bool en, const String& reg, const String& prodId, const String& devId,
-                    const String& secret, const String& offMd, int interlock) {
+                    const String& secret, const String& offMd, int interlock,
+                    const String& repProfile = "eco", uint32_t hbSec = 900U) {
         enabled = en;
         region = reg.length() > 0 ? reg : "eu";
         productId = prodId;
@@ -84,6 +109,8 @@ public:
         }
         offMode = (offMd == "S.2") ? "S.2" : "SOFF";
         interlockPct = constrain(interlock, 1, 50);
+        reportProfile = normalizeReportProfile(repProfile);
+        heartbeatSec = constrain(hbSec, 30U, 3600U);
 
         Preferences p;
         p.begin("upsed-tuya", false);
@@ -94,6 +121,8 @@ public:
         p.putString("secret", deviceSecret);
         p.putString("off_mode", offMode);
         p.putInt("interlock", interlockPct);
+        p.putString("rep_prof", reportProfile);
+        p.putUInt("hb_sec", heartbeatSec);
         p.end();
 
         if (mqttClient.connected()) {
@@ -105,8 +134,9 @@ public:
         lastError = enabled ? "Reconnecting with updated config..." : "Disabled";
 
         if (log) {
-            log->info("[TUYA] Configuration saved (Enabled: %s, Region: %s, DeviceID: %s, OffMode: %s, Interlock: %d%%)",
-                      enabled ? "true" : "false", region.c_str(), deviceId.c_str(), offMode.c_str(), interlockPct);
+            log->info("[TUYA] Configuration saved (Enabled: %s, Region: %s, DeviceID: %s, OffMode: %s, Interlock: %d%%, Profile: %s, Heartbeat: %us)",
+                      enabled ? "true" : "false", region.c_str(), deviceId.c_str(), offMode.c_str(), interlockPct,
+                      reportProfile.c_str(), heartbeatSec);
         }
 
         if (!enabled) {
@@ -144,6 +174,19 @@ public:
     bool isConnected() { return enabled && mqttClient.connected(); }
     const String& getRegion() const { return region; }
     const String& getLastError() const { return lastError; }
+    const String& getReportProfile() const { return reportProfile; }
+    uint32_t getHeartbeatSec() const { return heartbeatSec; }
+
+    uint32_t getMessagesToday() const {
+        time_t now = time(nullptr);
+        if (now > 1700000000) {
+            uint32_t today = static_cast<uint32_t>(now / 86400UL);
+            if (lastPublishEpochDay != 0 && today != lastPublishEpochDay) {
+                return 0;
+            }
+        }
+        return messagesToday;
+    }
 
     TuyaConnState getConnState() const { return connState; }
     const char* getConnStateStr() const {
@@ -183,6 +226,14 @@ public:
         obj["last_error"] = lastError;
         obj["output_enabled"] = snap.outputEnabled;
         obj["pc_online"] = isPcOnline(snap, isProxyMode);
+        obj["report_profile"] = reportProfile;
+        obj["heartbeat_sec"] = heartbeatSec;
+        obj["messages_today"] = getMessagesToday();
+        obj["messages_session"] = messagesSession;
+        obj["last_publish_reason"] = lastPublishReason;
+        obj["last_publish_age_sec"] = (lastReportMs > 0)
+            ? static_cast<uint32_t>((millis() - lastReportMs) / 1000UL)
+            : 0U;
     }
 
     bool isPcOnline(const UpsTelemetrySnapshot& snap, bool isProxyMode) const {
@@ -246,34 +297,63 @@ public:
 
         mqttClient.loop();
 
-        // Check for immediate rising/falling edge changes on critical DPs
+        if (!snap.valid) {
+            return;
+        }
+
+        const char* publishReason = nullptr;
         bool currPcOnline = isPcOnline(snap, isProxyMode);
-        bool edgeChanged = false;
-        if (snap.valid) {
-            if (snap.utilityFail != prevUtilityFail ||
-                snap.batteryLow != prevBatteryLow ||
-                snap.outputEnabled != prevOutputEnabled ||
-                currPcOnline != prevPcOnline) {
-                edgeChanged = true;
+
+        // 1. Initial baseline or critical state edge (immediate publish)
+        if (!hasPublishedBaseline) {
+            publishReason = "initial";
+        } else if (snap.utilityFail != prevUtilityFail ||
+                   snap.batteryLow != prevBatteryLow ||
+                   snap.outputEnabled != prevOutputEnabled ||
+                   currPcOnline != prevPcOnline ||
+                   snap.upsFailed != prevUpsFailed ||
+                   snap.avrActive != prevAvrActive ||
+                   snap.beeperOn != prevBeeperOn ||
+                   snap.testInProgress != prevTestInProgress ||
+                   snap.outlet1On != prevOutlet1On ||
+                   snap.outlet2On != prevOutlet2On) {
+            publishReason = "edge";
+        }
+
+        // 2. Periodic heartbeat (keeps cloud state fresh when UPS is steady)
+        unsigned long heartbeatMs = static_cast<unsigned long>(heartbeatSec) * 1000UL;
+        if (publishReason == nullptr && (nowMs - lastReportMs >= heartbeatMs)) {
+            publishReason = "heartbeat";
+        }
+
+        // 3. Analog deadband with cooldown (faster updates while on battery)
+        if (publishReason == nullptr) {
+            TuyaReportPolicy policy = TuyaReportPolicy::forProfile(reportProfile);
+            unsigned long cooldownMs = snap.utilityFail ? policy.batteryCooldownMs : policy.utilityCooldownMs;
+            if (nowMs - lastReportMs >= cooldownMs) {
+                if (abs(snap.batteryPct - prevBatteryPct) >= policy.battPctDelta ||
+                    abs(snap.loadPct - prevLoadPct) >= policy.loadPctDelta ||
+                    fabsf(snap.gridVoltage - prevGridVoltage) >= policy.voltageDelta ||
+                    fabsf(snap.outputVoltage - prevOutputVoltage) >= policy.voltageDelta ||
+                    fabsf(snap.batteryVoltage - prevBatteryVoltage) >= policy.battVoltageDelta ||
+                    fabsf(snap.temperatureC - prevTemperatureC) >= policy.tempDelta) {
+                    publishReason = "deadband";
+                }
             }
         }
 
-        if (edgeChanged || (snap.valid && (nowMs - lastReportMs >= 10000UL))) {
-            publishTelemetryReport(snap, isProxyMode);
+        if (publishReason != nullptr) {
+            publishTelemetryReport(snap, isProxyMode, publishReason);
         }
     }
 
-    bool publishTelemetryReport(const UpsTelemetrySnapshot& snap, bool isProxyMode) {
+    bool publishTelemetryReport(const UpsTelemetrySnapshot& snap, bool isProxyMode, const char* reason = "manual") {
         if (!mqttClient.connected()) {
             lastError = "MQTT not connected";
             return false;
         }
 
         bool currPcOnline = isPcOnline(snap, isProxyMode);
-        prevUtilityFail = snap.utilityFail;
-        prevBatteryLow = snap.batteryLow;
-        prevOutputEnabled = snap.outputEnabled;
-        prevPcOnline = currPcOnline;
         lastReportMs = millis();
 
         uint32_t tsSec = getEpochSec();
@@ -320,6 +400,36 @@ public:
         if (!ok) {
             lastError = "Publish to property/report failed";
         } else {
+            hasPublishedBaseline = true;
+            prevUtilityFail = snap.utilityFail;
+            prevBatteryLow = snap.batteryLow;
+            prevOutputEnabled = snap.outputEnabled;
+            prevPcOnline = currPcOnline;
+            prevUpsFailed = snap.upsFailed;
+            prevAvrActive = snap.avrActive;
+            prevBeeperOn = snap.beeperOn;
+            prevTestInProgress = snap.testInProgress;
+            prevOutlet1On = snap.outlet1On;
+            prevOutlet2On = snap.outlet2On;
+            prevBatteryPct = snap.batteryPct;
+            prevLoadPct = snap.loadPct;
+            prevGridVoltage = snap.gridVoltage;
+            prevOutputVoltage = snap.outputVoltage;
+            prevBatteryVoltage = snap.batteryVoltage;
+            prevTemperatureC = snap.temperatureC;
+
+            time_t now = time(nullptr);
+            if (now > 1700000000) {
+                uint32_t today = static_cast<uint32_t>(now / 86400UL);
+                if (lastPublishEpochDay != today) {
+                    messagesToday = 0;
+                    lastPublishEpochDay = today;
+                }
+            }
+            messagesToday++;
+            messagesSession++;
+            lastPublishReason = (reason != nullptr && reason[0] != '\0') ? String(reason) : String("manual");
+
             if (publishCb) {
                 publishCb();
             }
@@ -348,19 +458,46 @@ private:
     String deviceSecret = "";
     String offMode = "SOFF";
     int interlockPct = 8;
+    String reportProfile = "eco";
+    uint32_t heartbeatSec = 900;
     String lastError = "Idle";
 
     uint32_t retryCount = 0;
     unsigned long nextRetryMs = 0;
     unsigned long lastReportMs = 0;
 
+    bool hasPublishedBaseline = false;
     bool prevUtilityFail = false;
     bool prevBatteryLow = false;
     bool prevOutputEnabled = false;
     bool prevPcOnline = false;
+    bool prevUpsFailed = false;
+    bool prevAvrActive = false;
+    bool prevBeeperOn = false;
+    bool prevTestInProgress = false;
+    bool prevOutlet1On = true;
+    bool prevOutlet2On = true;
+    int prevBatteryPct = 0;
+    int prevLoadPct = 0;
+    float prevGridVoltage = 0.0f;
+    float prevOutputVoltage = 0.0f;
+    float prevBatteryVoltage = 0.0f;
+    float prevTemperatureC = 0.0f;
+
+    uint32_t messagesToday = 0;
+    uint32_t messagesSession = 0;
+    uint32_t lastPublishEpochDay = 0;
+    String lastPublishReason = "none";
 
     UpsTelemetrySnapshot latestSnap;
     bool latestProxyMode = false;
+
+    static String normalizeReportProfile(const String& p) {
+        if (p == "balanced" || p == "live" || p == "eco") {
+            return p;
+        }
+        return "eco";
+    }
 
     void transitionState(TuyaConnState newState, const char* reason = nullptr) {
         if (connState != newState) {
@@ -469,7 +606,7 @@ private:
             }
             transitionState(TUYA_STATE_CONNECTED, "connected");
             if (latestSnap.valid) {
-                publishTelemetryReport(latestSnap, latestProxyMode);
+                publishTelemetryReport(latestSnap, latestProxyMode, "connect");
             }
         } else {
             int st = mqttClient.state();
@@ -613,7 +750,7 @@ private:
         if (anyExecuted) {
             String q1Raw = execCmd("Q1", false);
             latestSnap.parseQ1Response(q1Raw);
-            publishTelemetryReport(latestSnap, latestProxyMode);
+            publishTelemetryReport(latestSnap, latestProxyMode, "command_ack");
         }
     }
 };

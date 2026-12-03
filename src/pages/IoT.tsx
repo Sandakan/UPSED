@@ -841,6 +841,8 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
     device_secret: '',
     off_mode: 'SOFF',
     interlock_pct: 8,
+    report_profile: 'eco',
+    heartbeat_sec: 900,
   });
   const [showTuyaSecret, setShowTuyaSecret] = useState(false);
   const [isSavingTuya, setIsSavingTuya] = useState(false);
@@ -900,6 +902,8 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
       const cfg = await api.getBridgeTuyaConfig(portName ?? undefined);
       setTuyaConfig((prev) => ({
         ...cfg,
+        report_profile: cfg.report_profile || 'eco',
+        heartbeat_sec: cfg.heartbeat_sec || 900,
         device_secret: cfg.has_secret ? (prev.device_secret || '********') : '',
       }));
     } catch {
@@ -3386,6 +3390,84 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
 
               <p className="text-[11px] text-slate-400 leading-relaxed">
                 Turning the UPS <strong>ON</strong> (<code className="text-emerald-300">SON</code>) is always allowed. Turning the UPS <strong>OFF</strong> via <code className="text-cyan-300">ups_power_switch</code> is automatically blocked if UPSED Desktop is connected or load exceeds {tuyaConfig.interlock_pct}% (use <code className="text-rose-300">force_shutdown</code> DP to override).
+              </p>
+            </div>
+
+            {/* Cloud Quota & Adaptive Reporting Cadence */}
+            <div className="p-3.5 rounded-xl bg-black/25 border border-white/[0.06] space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <span className="text-xs font-semibold text-cyan-400 flex items-center gap-1.5">
+                  <Sliders className="w-3.5 h-3.5" />
+                  Cloud Quota &amp; Adaptive Reporting
+                </span>
+                <span className="text-[10px] font-mono text-slate-400">
+                  Est. Pace: ~{((tuyaConfig.messages_today ?? 0) * 30).toLocaleString()}/mo
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">Reporting Profile</label>
+                  <select
+                    value={tuyaConfig.report_profile || 'eco'}
+                    onChange={(e) => {
+                      const nextProfile = e.target.value;
+                      const defaultHb = nextProfile === 'live' ? 30 : nextProfile === 'balanced' ? 300 : 900;
+                      setTuyaConfig({
+                        ...tuyaConfig,
+                        report_profile: nextProfile,
+                        heartbeat_sec: defaultHb,
+                      });
+                    }}
+                    className="w-full px-3 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500/50"
+                  >
+                    <option value="eco">Eco (Free Tier — ~3–5k/mo, 60s cooldown)</option>
+                    <option value="balanced">Balanced (~9–14k/mo, 30s cooldown)</option>
+                    <option value="live">Live (~86k+/mo, 15s cooldown)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">
+                    Idle Heartbeat Interval ({tuyaConfig.heartbeat_sec ?? 900}s)
+                  </label>
+                  <input
+                    type="number"
+                    min={30}
+                    max={3600}
+                    step={30}
+                    value={tuyaConfig.heartbeat_sec ?? 900}
+                    onChange={(e) => {
+                      const val = Math.max(30, Math.min(3600, Number(e.target.value) || 900));
+                      setTuyaConfig({ ...tuyaConfig, heartbeat_sec: val });
+                    }}
+                    className="w-full px-3 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs font-mono text-white focus:outline-none focus:border-cyan-500/50"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 pt-1 text-[11px]">
+                <div className="rounded-lg bg-black/30 border border-white/[0.05] px-2.5 py-1.5">
+                  <div className="text-slate-500">Published Today</div>
+                  <div className="font-mono text-white">{tuyaConfig.messages_today ?? 0}</div>
+                </div>
+                <div className="rounded-lg bg-black/30 border border-white/[0.05] px-2.5 py-1.5">
+                  <div className="text-slate-500">Session Total</div>
+                  <div className="font-mono text-white">{tuyaConfig.messages_session ?? 0}</div>
+                </div>
+                <div className="rounded-lg bg-black/30 border border-white/[0.05] px-2.5 py-1.5">
+                  <div className="text-slate-500">Last Reason</div>
+                  <div className="font-mono text-cyan-300 truncate">
+                    {tuyaConfig.last_publish_reason || 'none'}
+                    {tuyaConfig.last_publish_age_sec !== undefined && tuyaConfig.last_publish_reason && tuyaConfig.last_publish_reason !== 'none'
+                      ? ` (${tuyaConfig.last_publish_age_sec}s)`
+                      : ''}
+                  </div>
+                </div>
+              </div>
+
+              <p className="text-[11px] text-slate-400 leading-relaxed">
+                Critical state transitions (power loss, low battery, output, PC online, alarms) publish immediately. Steady analog fluctuations are filtered by deadband thresholds until the idle heartbeat elapses.
               </p>
             </div>
 

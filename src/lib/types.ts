@@ -325,6 +325,12 @@ export interface TuyaBridgeConfig {
   output_enabled?: boolean;
   pc_online?: boolean;
   published?: boolean;
+  report_profile?: 'eco' | 'balanced' | 'live' | string;
+  heartbeat_sec?: number;
+  messages_today?: number;
+  messages_session?: number;
+  last_publish_reason?: string;
+  last_publish_age_sec?: number;
 }
 
 export interface WifiScanNetwork {

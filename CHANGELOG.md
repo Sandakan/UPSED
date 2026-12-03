@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **TuyaLink Adaptive Quota-Saver UI & Validation (`IoT.tsx`, `bridge_adapter.rs`, `types.ts`):** Added reporting profile selector (`Eco`, `Balanced`, `Live`), configurable idle heartbeat interval (`30s`–`3600s`), pre-transmission Rust parameter validation, and live daily/session TuyaLink publish counters in the **IoT → Smart Home** view to prevent Tuya Cloud free-tier quota exhaustion.
+
 ---
 
 ## [0.3.2] - 2026-11-30

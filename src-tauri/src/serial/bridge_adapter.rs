@@ -205,6 +205,18 @@ pub struct TuyaBridgeConfig {
     pub pc_online: bool,
     #[serde(default)]
     pub published: bool,
+    #[serde(default = "default_tuya_report_profile")]
+    pub report_profile: String,
+    #[serde(default = "default_tuya_heartbeat_sec")]
+    pub heartbeat_sec: u32,
+    #[serde(default)]
+    pub messages_today: u32,
+    #[serde(default)]
+    pub messages_session: u32,
+    #[serde(default)]
+    pub last_publish_reason: String,
+    #[serde(default)]
+    pub last_publish_age_sec: u32,
 }
 
 fn default_tuya_region() -> String {
@@ -217,6 +229,53 @@ fn default_tuya_off_mode() -> String {
 
 fn default_tuya_interlock() -> u32 {
     8
+}
+
+fn default_tuya_report_profile() -> String {
+    "eco".to_string()
+}
+
+fn default_tuya_heartbeat_sec() -> u32 {
+    900
+}
+
+/// Validate TuyaLink reporting parameters before transmitting to the ESP32 bridge.
+pub fn validate_tuya_reporting_params(
+    report_profile: &str,
+    heartbeat_sec: u32,
+    interlock_pct: u32,
+) -> Result<(&'static str, u32), ProtocolError> {
+    let profile = match report_profile.trim() {
+        "" | "eco" => "eco",
+        "balanced" => "balanced",
+        "live" => "live",
+        other => {
+            return Err(ProtocolError::InvalidParameter(format!(
+                "Invalid Tuya report_profile '{}' (expected 'eco', 'balanced', or 'live')",
+                other
+            )));
+        }
+    };
+
+    let hb = if heartbeat_sec == 0 {
+        900
+    } else if (30..=3600).contains(&heartbeat_sec) {
+        heartbeat_sec
+    } else {
+        return Err(ProtocolError::InvalidParameter(format!(
+            "Tuya heartbeat_sec {} out of safe range (30..=3600 seconds)",
+            heartbeat_sec
+        )));
+    };
+
+    if !(1..=50).contains(&interlock_pct) {
+        return Err(ProtocolError::InvalidParameter(format!(
+            "Tuya interlock_pct {} out of safe range (1..=50%)",
+            interlock_pct
+        )));
+    }
+
+    Ok((profile, hb))
 }
 
 impl BridgeStatus {
@@ -959,13 +1018,19 @@ impl BridgeTransport {
         &mut self,
         config: &TuyaBridgeConfig,
     ) -> Result<TuyaBridgeConfig, ProtocolError> {
+        let (profile, heartbeat_sec) = validate_tuya_reporting_params(
+            &config.report_profile,
+            config.heartbeat_sec,
+            config.interlock_pct,
+        )?;
+
         push_bridge_log(BridgeLogEntry {
             seq: 0,
             ms: 0,
             level: "INFO".into(),
             msg: format!(
-                "Saving TuyaLink MQTT config (enabled={}, region={}, device_id={}, off_mode={}, interlock={}%)...",
-                config.enabled, config.region, config.device_id, config.off_mode, config.interlock_pct
+                "Saving TuyaLink MQTT config (enabled={}, region={}, device_id={}, off_mode={}, interlock={}%, profile={}, heartbeat={}s)...",
+                config.enabled, config.region, config.device_id, config.off_mode, config.interlock_pct, profile, heartbeat_sec
             ),
             timestamp: chrono::Utc::now().to_rfc3339(),
             source: "BRIDGE-RPC".into(),
@@ -981,6 +1046,8 @@ impl BridgeTransport {
                 "device_secret": config.device_secret,
                 "off_mode": config.off_mode,
                 "interlock_pct": config.interlock_pct,
+                "report_profile": profile,
+                "heartbeat_sec": heartbeat_sec,
             }),
         )?;
 
@@ -2503,5 +2570,39 @@ mod tests {
         assert!(status.proxy_stealth_enabled);
         assert_eq!(status.proxy_stealth_type, "off");
         assert_eq!(status.proxy_stealth_dim_pct, 10);
+    }
+
+    #[test]
+    fn test_tuya_config_backward_compat_and_validation() {
+        // Older firmware (<= 1.7.1) omits quota-saver reporting fields
+        let legacy_json = r#"{
+            "enabled": true,
+            "region": "eu",
+            "product_id": "pid123",
+            "device_id": "dev123",
+            "has_secret": true,
+            "off_mode": "SOFF",
+            "interlock_pct": 8
+        }"#;
+
+        let cfg: TuyaBridgeConfig = serde_json::from_str(legacy_json)
+            .expect("Legacy TuyaBridgeConfig JSON must deserialize with safe defaults");
+        assert_eq!(cfg.report_profile, "eco");
+        assert_eq!(cfg.heartbeat_sec, 900);
+        assert_eq!(cfg.messages_today, 0);
+        assert_eq!(cfg.messages_session, 0);
+
+        assert_eq!(
+            validate_tuya_reporting_params("balanced", 300, 8).unwrap(),
+            ("balanced", 300)
+        );
+        assert_eq!(
+            validate_tuya_reporting_params("", 0, 10).unwrap(),
+            ("eco", 900)
+        );
+        assert!(validate_tuya_reporting_params("invalid", 300, 8).is_err());
+        assert!(validate_tuya_reporting_params("eco", 10, 8).is_err());
+        assert!(validate_tuya_reporting_params("eco", 4000, 8).is_err());
+        assert!(validate_tuya_reporting_params("eco", 900, 0).is_err());
     }
 }

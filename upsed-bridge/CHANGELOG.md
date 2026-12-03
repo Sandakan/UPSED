@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.8.0] - 2026-12-02
+
+### Added
+- **TuyaLink Adaptive Quota-Saver Reporting (`tuya_mqtt.h`):** Replaced the fixed 10-second telemetry publish loop (~259k messages/month) with an adaptive edge + deadband + heartbeat reporting engine (`eco`, `balanced`, `live` profiles; defaults to `eco` with 900s heartbeat, cutting free-tier Tuya Cloud usage by ~95–98% while preserving instant critical state transitions).
+- **NVS Persistence & Quota Telemetry (`rpc_handler.cpp`):** Persisted `report_profile` and `heartbeat_sec` (`30s`–`3600s`) in `upsed-tuya` NVS and exposed `messages_today`, `messages_session`, `last_publish_reason`, and `last_publish_age_sec` in `bridge.getTuyaConfig`, `bridge.setTuyaConfig`, `bridge.testTuyaPublish`, and `bridge.reconnectTuya`.
+
+---
+
 ## [1.7.1] - 2026-11-29
 
 ### Security

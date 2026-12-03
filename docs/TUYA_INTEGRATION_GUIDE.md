@@ -241,6 +241,11 @@ sequenceDiagram
      - `SOFF` (Standby Off — recommended for Online / P-Series UPS)
      - `S.2` (12-second Delayed Shutdown — recommended for Megatec Line-Interactive UPS)
    - Configure **Smart Load Safety Interlock** (default `8%` — blocks accidental shutoff while PC is running).
+   - Select **Cloud Quota & Adaptive Reporting Profile**:
+     - `Eco (Free Tier)` *(Default — 900s heartbeat, 60s utility / 20s battery cooldown, ~3–5k msgs/month)*
+     - `Balanced` *(300s heartbeat, 30s utility / 15s battery cooldown, ~9–14k msgs/month)*
+     - `Live` *(30s heartbeat, 15s utility / 10s battery cooldown, ~86k+ msgs/month)*
+     - Note: TuyaLink uses cloud MQTT (`m1.tuya<region>.com:8883`) rather than Tuya Local LAN (`6668`), so adaptive edge + deadband filtering keeps Smart Life responsive while staying well within Tuya's free-tier quota.
 3. Click **Save TuyaLink Config**. Authenticate with your administrator password if prompted.
 4. The ESP32-S3 saves the configuration to its NVS flash and establishes an encrypted connection.
 5. The badge will change to **Connected (EU)** (or your selected region).

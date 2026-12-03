@@ -305,9 +305,12 @@ void handleJsonRpcRequest(const String& jsonLine, String& jsonResponseOut, int c
         const char* secret = reqDoc["params"]["device_secret"] | "";
         const char* offMd = reqDoc["params"]["off_mode"] | "SOFF";
         int interlock = reqDoc["params"]["interlock_pct"] | 8;
+        const char* repProf = reqDoc["params"]["report_profile"] | tuyaController.getReportProfile().c_str();
+        uint32_t hbSec = reqDoc["params"]["heartbeat_sec"] | tuyaController.getHeartbeatSec();
 
         tuyaController.saveConfig(en, String(reg), String(prodId), String(devId),
-                                  String(secret), String(offMd), interlock);
+                                  String(secret), String(offMd), interlock,
+                                  String(repProf), hbSec);
         JsonObject result = resDoc["result"].to<JsonObject>();
         tuyaController.populateConfigJson(result, upsTelemetry, currentMode == MODE_PROXY);
     }
@@ -316,7 +319,7 @@ void handleJsonRpcRequest(const String& jsonLine, String& jsonResponseOut, int c
             String q1Raw = executeUpsCommand("Q1", false);
             upsTelemetry.parseQ1Response(q1Raw);
         }
-        bool ok = tuyaController.publishTelemetryReport(upsTelemetry, currentMode == MODE_PROXY);
+        bool ok = tuyaController.publishTelemetryReport(upsTelemetry, currentMode == MODE_PROXY, "manual");
         JsonObject result = resDoc["result"].to<JsonObject>();
         result["published"] = ok;
         tuyaController.populateConfigJson(result, upsTelemetry, currentMode == MODE_PROXY);
