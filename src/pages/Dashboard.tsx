@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
   Activity,
-  CheckCircle,
   Loader2,
   RefreshCw,
 } from 'lucide-react';
@@ -418,82 +417,6 @@ const DashboardComponent: React.FC<DashboardProps> = ({
         portName={portName}
         downsamplingMaxPoints={downsamplingMaxPoints}
       />
-
-      {/* Warnings and Status Bit Flags */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div
-          className="rounded-2xl p-5"
-          style={{ backgroundColor: 'var(--card-bg)', border: '1px solid var(--border-subtle)' }}
-        >
-          <h4 className="text-sm font-semibold text-slate-200 mb-3 flex items-center space-x-2">
-            <AlertTriangle className="w-4 h-4 text-amber-400" />
-            <span>{t('dashboard:flags.title', 'Hardware Status Flags')}</span>
-          </h4>
-          <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-            <div
-              className={`p-2.5 rounded-xl border flex items-center justify-between ${
-                effectiveStatus.utility_fail
-                  ? 'bg-rose-950/40 border-rose-800/60 text-rose-300'
-                  : 'bg-slate-950/40 border-slate-800 text-slate-400'
-              }`}
-            >
-              <span>{t('dashboard:flags.acUtilityGrid', 'AC Utility Grid')}</span>
-              <span className="font-semibold">{effectiveStatus.utility_fail ? t('dashboard:flags.failed', 'FAILED') : t('dashboard:flags.normal', 'NORMAL')}</span>
-            </div>
-
-            <div
-              className={`p-2.5 rounded-xl border flex items-center justify-between ${
-                effectiveStatus.battery_low
-                  ? 'bg-rose-950/40 border-rose-800/60 text-rose-300'
-                  : 'bg-slate-950/40 border-slate-800 text-slate-400'
-              }`}
-            >
-              <span>{t('dashboard:flags.batteryLevel', 'Battery Level')}</span>
-              <span className="font-semibold">{effectiveStatus.battery_low ? t('dashboard:flags.low', 'LOW') : t('dashboard:flags.ok', 'OK')}</span>
-            </div>
-
-            <div
-              className={`p-2.5 rounded-xl border flex items-center justify-between ${
-                effectiveStatus.bypass_active
-                  ? 'bg-blue-950/40 border-blue-800/60 text-blue-300'
-                  : 'bg-slate-950/40 border-slate-800 text-slate-400'
-              }`}
-            >
-              <span>{t('dashboard:flags.bypassRelay', 'Bypass Relay')}</span>
-              <span className="font-semibold">{effectiveStatus.bypass_active ? t('dashboard:flags.active', 'ACTIVE') : t('dashboard:flags.off', 'OFF')}</span>
-            </div>
-
-            <div
-              className={`p-2.5 rounded-xl border flex items-center justify-between ${
-                effectiveStatus.ups_failed
-                  ? 'bg-rose-950/40 border-rose-800/60 text-rose-300 animate-pulse'
-                  : 'bg-slate-950/40 border-slate-800 text-slate-400'
-              }`}
-            >
-              <span>{t('dashboard:flags.inverterDiagnostics', 'Inverter Diagnostics')}</span>
-              <span className="font-semibold">{effectiveStatus.ups_failed ? t('dashboard:flags.fault', 'FAULT') : t('dashboard:flags.healthy', 'HEALTHY')}</span>
-            </div>
-          </div>
-        </div>
-
-        <div
-          className="rounded-2xl p-5 flex flex-col justify-between"
-          style={{ backgroundColor: 'var(--card-bg)', border: '1px solid var(--border-subtle)' }}
-        >
-          <div>
-            <h4 className="text-sm font-semibold text-slate-200 mb-2 flex items-center space-x-2">
-              <CheckCircle className="w-4 h-4 text-emerald-400" />
-              <span>{t('dashboard:architecture.title', 'Safety & Clean-Room Architecture')}</span>
-            </h4>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              {t('dashboard:architecture.desc', 'UPSED operates directly over serial/USB with zero embedded web servers, RMI, or Struts2 middleware. All protocol communication is strictly validated and safety-gated to protect device firmware.')}
-            </p>
-          </div>
-          <div className="text-[11px] font-mono text-slate-500 bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/80 mt-3">
-            {t('dashboard:architecture.portLabel', { port: portName, defaultValue: `Hardware Port: ${portName} • Baud: 2400 8N1 • Protocol: Voltronic Q1` })}
-          </div>
-        </div>
-      </div>
     </div>
   );
 };

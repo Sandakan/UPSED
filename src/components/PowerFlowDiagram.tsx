@@ -161,7 +161,7 @@ const PowerFlowDiagramComponent: React.FC<PowerFlowDiagramProps> = ({ status, me
           </div>
         </div>
 
-        <div className="flex items-center space-x-2 text-xs font-mono">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
           {/* Mode Pill */}
           {isFault ? (
             <span className="px-2.5 py-1 rounded-lg bg-rose-950/70 border border-rose-800 text-rose-400 flex items-center space-x-1.5 font-sans font-medium">
@@ -187,6 +187,35 @@ const PowerFlowDiagramComponent: React.FC<PowerFlowDiagramProps> = ({ status, me
             <span className="px-2.5 py-1 rounded-lg bg-emerald-950/70 border border-emerald-800 text-emerald-400 flex items-center space-x-1.5 font-sans font-medium">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>{t('dashboard:topology.modePill.line', 'Line Mode (Online)')}</span>
+            </span>
+          )}
+
+          {/* Non-redundant active hardware alert chips */}
+          {status.utility_fail && !isBatteryMode && (
+            <span className="px-2.5 py-1 rounded-lg bg-rose-950/70 border border-rose-800/80 text-rose-300 flex items-center space-x-1.5 font-medium">
+              <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
+              <span>{t('dashboard:flags.acUtilityGrid', 'AC Utility Grid')}: {t('dashboard:flags.failed', 'FAILED')}</span>
+            </span>
+          )}
+
+          {status.battery_low && (
+            <span className="px-2.5 py-1 rounded-lg bg-rose-950/70 border border-rose-800/80 text-rose-300 flex items-center space-x-1.5 font-medium animate-pulse">
+              <Battery className="w-3.5 h-3.5 text-rose-400" />
+              <span>{t('dashboard:flags.batteryLevel', 'Battery Level')}: {t('dashboard:flags.low', 'LOW')}</span>
+            </span>
+          )}
+
+          {status.bypass_active && !isBypass && (
+            <span className="px-2.5 py-1 rounded-lg bg-blue-950/70 border border-blue-800/80 text-blue-300 flex items-center space-x-1.5 font-medium">
+              <Zap className="w-3.5 h-3.5 text-blue-400" />
+              <span>{t('dashboard:flags.bypassRelay', 'Bypass Relay')}: {t('dashboard:flags.active', 'ACTIVE')}</span>
+            </span>
+          )}
+
+          {status.shutdown_active && (
+            <span className="px-2.5 py-1 rounded-lg bg-rose-950/70 border border-rose-800/80 text-rose-300 flex items-center space-x-1.5 font-medium animate-pulse">
+              <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
+              <span>Shutdown: ACTIVE</span>
             </span>
           )}
 
