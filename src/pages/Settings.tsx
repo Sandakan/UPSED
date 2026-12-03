@@ -396,8 +396,8 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
         console.error('Failed to save settings:', e);
         toast.custom(
           JSON.stringify({
-            title: t('settings:toasts.saveErrorTitle', 'Save Failed'),
-            description: t('settings:toasts.saveError', 'Failed to save settings: {{error}}', {
+            title: t('settings:toasts.saveErrorTitle'),
+            description: t('settings:toasts.saveError', {
               error: e?.message || String(e),
             }),
             event: {
@@ -496,9 +496,9 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
       try {
         await auth.reset();
         setShowResetConfirm(false);
-        toast.success('Administrator credentials reset to unconfigured');
+        toast.success(t('settings:securitySection.resetSuccess'));
       } catch (err: any) {
-        toast.error(`Reset failed: ${err?.message || String(err)}`);
+        toast.error(t('settings:securitySection.resetFailed', { error: err?.message || String(err) }));
       } finally {
         setIsResetting(false);
       }
@@ -522,15 +522,15 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
             </div>
             <div>
               <h4 className="text-sm font-semibold text-slate-100">
-                {t('settings:themeSection.title', 'Appearance & Color Theme')}
+                {t('settings:themeSection.title')}
               </h4>
               <p className="text-xs text-slate-400 mt-0.5">
-                {t('settings:themeSection.desc', 'Choose between dark, light, or automated OS preference syncing.')}
+                {t('settings:themeSection.desc')}
               </p>
             </div>
           </div>
           <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-white/[0.04] text-slate-400 border border-white/[0.08]">
-            {currentTheme === 'system' ? t('settings:themeSection.syncingOs', 'Syncing with OS') : t('settings:themeSection.modeLabel', { mode: currentTheme, defaultValue: `${currentTheme} mode` })}
+            {currentTheme === 'system' ? t('settings:themeSection.syncingOs') : t('settings:themeSection.modeLabel', { mode: currentTheme })}
           </span>
         </div>
 
@@ -557,9 +557,9 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
               )}
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-200">{t('settings:themeSection.systemTitle', 'System Default')}</p>
+              <p className="text-xs font-semibold text-slate-200">{t('settings:themeSection.systemTitle')}</p>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                {t('settings:themeSection.systemDesc', 'Matches Windows color scheme')}
+                {t('settings:themeSection.systemDesc')}
               </p>
             </div>
           </button>
@@ -586,9 +586,9 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
               )}
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-200">{t('settings:themeSection.darkTitle', 'Dark Theme')}</p>
+              <p className="text-xs font-semibold text-slate-200">{t('settings:themeSection.darkTitle')}</p>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                {t('settings:themeSection.darkDesc', 'Obsidian & charcoal SaaS design')}
+                {t('settings:themeSection.darkDesc')}
               </p>
             </div>
           </button>
@@ -615,9 +615,9 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
               )}
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-200">{t('settings:themeSection.lightTitle', 'Light Theme')}</p>
+              <p className="text-xs font-semibold text-slate-200">{t('settings:themeSection.lightTitle')}</p>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                {t('settings:themeSection.lightDesc', 'Crisp high-contrast daylight design')}
+                {t('settings:themeSection.lightDesc')}
               </p>
             </div>
           </button>
@@ -627,10 +627,10 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
         <div className="flex items-center justify-between p-3.5 rounded-xl border border-white/[0.07] bg-white/[0.02]">
           <div>
             <p className="text-xs font-semibold text-slate-200">
-              {t('settings:themeSection.outageHighlightsTitle', 'Highlight Power Outages on Graphs')}
+              {t('settings:themeSection.outageHighlightsTitle')}
             </p>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              {t('settings:themeSection.outageHighlightsDesc', 'Display shaded red background bands and indicators during power cuts and utility blackout intervals.')}
+              {t('settings:themeSection.outageHighlightsDesc')}
             </p>
           </div>
           <label className="relative inline-flex items-center cursor-pointer">
@@ -660,10 +660,10 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
             </div>
             <div>
               <h4 className="text-sm font-semibold text-slate-100">
-                {t('settings:languageSection.title', 'Language & Localization')}
+                {t('settings:languageSection.title')}
               </h4>
               <p className="text-xs text-slate-400 mt-0.5">
-                {t('settings:languageSection.desc', 'Select user interface language. Defaults to operating system display language.')}
+                {t('settings:languageSection.desc')}
               </p>
             </div>
           </div>
@@ -694,7 +694,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
             <div>
               <p className="text-xs font-semibold text-slate-200">{t('settings:themeSection.systemTitle', 'System Default')}</p>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                {t('settings:languageSection.systemDesc', 'Automatic based on Windows locale')}
+                {t('settings:languageSection.systemDesc')}
               </p>
             </div>
           </button>
@@ -720,7 +720,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
             <div>
               <p className="text-xs font-semibold text-slate-200">English</p>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                {t('settings:languageSection.enDesc', 'English (US / International)')}
+                {t('settings:languageSection.enDesc')}
               </p>
             </div>
           </button>
@@ -746,7 +746,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
             <div>
               <p className="text-xs font-semibold text-slate-200">Français</p>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                {t('settings:languageSection.frDesc', 'Français (French)')}
+                {t('settings:languageSection.frDesc')}
               </p>
             </div>
           </button>
@@ -839,10 +839,10 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
                         onClick={async () => {
                           try {
                             await api.setPrimaryUps(p.unique_id);
-                            toast.success(`Set ${p.name} as Primary Master UPS`);
+                            toast.success(t('settings:profiles.setPrimarySuccess', { name: p.name }));
                             onProfilesChanged?.();
                           } catch (e: any) {
-                            toast.error(`Failed to set primary: ${e?.message || e}`);
+                            toast.error(t('settings:profiles.setPrimaryFailed', { error: e?.message || String(e) }));
                           }
                         }}
                         className="px-3 py-1.5 text-xs font-medium rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 transition cursor-pointer"
@@ -857,9 +857,9 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
                         if (window.confirm(`Clear all telemetry history for "${p.name}"? This cannot be undone.`)) {
                           try {
                             const count = await api.clearTelemetry(p.unique_id);
-                            toast.success(`Cleared ${count} telemetry records for ${p.name}`);
+                            toast.success(t('settings:profiles.clearTelemetrySuccess', { count, name: p.name }));
                           } catch (e: any) {
-                            toast.error(`Failed to clear telemetry: ${e?.message || e}`);
+                            toast.error(t('settings:profiles.clearTelemetryFailed', { error: e?.message || String(e) }));
                           }
                         }
                       }}
@@ -874,15 +874,15 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
                         if (window.confirm(`Permanently delete UPS profile "${p.name}" (${p.unique_id})? All recorded telemetry and events for this device will be deleted!`)) {
                           try {
                             await api.deleteUpsProfile(p.unique_id);
-                            toast.success(`Deleted profile ${p.name}`);
+                            toast.success(t('settings:profiles.deleteSuccess', { name: p.name }));
                             onProfilesChanged?.();
                           } catch (e: any) {
-                            toast.error(`Failed to delete profile: ${e?.message || e}`);
+                            toast.error(t('settings:profiles.deleteFailed', { error: e?.message || String(e) }));
                           }
                         }
                       }}
                       className="p-1.5 rounded-lg text-rose-400 hover:text-rose-300 hover:bg-rose-950/40 border border-rose-800/40 transition cursor-pointer"
-                      title="Delete Profile"
+                      title={t('settings:profiles.deleteTitle')}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -910,10 +910,10 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
               </div>
               <div>
                 <h4 className="text-sm font-semibold text-slate-100">
-                  {t('settings:profileSection.title', 'Active UPS Profile & Specifications')}
+                  {t('settings:profileSection.title')}
                 </h4>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  {t('settings:profileSection.desc', 'Calibrate hardware specifications to ensure precise runtime calculations and battery curves.')}
+                  {t('settings:profileSection.desc')}
                 </p>
               </div>
             </div>
@@ -925,7 +925,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                {t('settings:profileSection.upsName', 'UPS Display Name')}
+                {t('settings:profileSection.upsName')}
               </label>
               <input
                 type="text"
@@ -937,7 +937,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
 
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                {t('settings:profileSection.ratedVa', 'Rated Apparent Power (VA)')}
+                {t('settings:profileSection.ratedVa')}
               </label>
               <div className="flex items-center space-x-2">
                 <input
@@ -955,7 +955,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
 
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                {t('settings:profileSection.powerFactor', 'Power Factor (PF) & Active Power')}
+                {t('settings:profileSection.powerFactor')}
               </label>
               <div className="flex items-center space-x-2">
                 <select
@@ -963,9 +963,9 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
                   onChange={(e) => setPowerFactor(Number(e.target.value))}
                   className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl px-3.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-emerald-500/60 transition"
                 >
-                  <option value={0.6}>0.6 ({t('settings:profileSection.topologyLineInteractive', 'Desktop / Line-Interactive')})</option>
+                  <option value={0.6}>0.6 ({t('settings:profileSection.topologyLineInteractive')})</option>
                   <option value={0.8}>0.8 (Business / Server Prosumer)</option>
-                  <option value={0.9}>0.9 ({t('settings:profileSection.topologyOnline', 'Online Double-Conversion')})</option>
+                  <option value={0.9}>0.9 ({t('settings:profileSection.topologyOnline')})</option>
                   <option value={1.0}>1.0 (Enterprise Unity)</option>
                 </select>
                 <span className="text-xs font-mono text-emerald-400 whitespace-nowrap">
@@ -976,22 +976,22 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
 
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                {t('settings:profileSection.batteryChemistry', 'Battery Chemistry')}
+                {t('settings:profileSection.batteryChemistry')}
               </label>
               <select
                 value={batteryChemistry}
                 onChange={(e) => setBatteryChemistry(e.target.value as BatteryChemistry)}
                 className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl px-3.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-emerald-500/60 transition"
               >
-                <option value="VRLA_SLA">{t('settings:profileSection.chemistryVrla', 'Standard Lead-Acid (VRLA / AGM)')}</option>
-                <option value="GEL">{t('settings:profileSection.chemistryGEL', 'Gel Cell Lead-Acid')}</option>
-                <option value="LIFEPO4">{t('settings:profileSection.chemistryLiFePO4', 'Lithium Iron Phosphate (LiFePO4)')}</option>
+                <option value="VRLA_SLA">{t('settings:profileSection.chemistryVrla')}</option>
+                <option value="GEL">{t('settings:profileSection.chemistryGEL')}</option>
+                <option value="LIFEPO4">{t('settings:profileSection.chemistryLiFePO4')}</option>
               </select>
             </div>
 
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                {t('settings:profileSection.batteryVoltage', 'Nominal Battery Bank Voltage')}
+                {t('settings:profileSection.batteryVoltage')}
               </label>
               <select
                 value={batteryVoltage}
@@ -1011,7 +1011,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
 
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                {t('settings:profileSection.batteryCapacity', 'Battery Capacity (Ah)')}
+                {t('settings:profileSection.batteryCapacity')}
               </label>
               <div className="flex items-center space-x-2">
                 <input
@@ -1044,10 +1044,10 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
           </div>
           <div>
             <h4 className="text-sm font-semibold text-slate-100">
-              {t('settings:pollingSection.title', 'Telemetry Polling Interval')}
+              {t('settings:pollingSection.title')}
             </h4>
             <p className="text-xs text-slate-400 mt-0.5">
-              {t('settings:pollingSection.desc', 'Controls how frequently UPSED queries the hardware for live status (Q1). Takes effect immediately.')}
+              {t('settings:pollingSection.desc')}
             </p>
           </div>
         </div>
@@ -1067,7 +1067,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
                   : 'bg-white/[0.03] border border-white/[0.08] text-slate-400 hover:text-slate-200 hover:bg-white/[0.06]'
               }`}
             >
-              {t('settings:pollingSection.pollSeconds', { count: sec, defaultValue: `${sec}s` })} {sec === 10 ? '(Default)' : ''}
+              {t('settings:pollingSection.pollSeconds', { count: sec })} {sec === 10 ? '(Default)' : ''}
             </button>
           ))}
         </div>
@@ -1118,17 +1118,17 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
           </div>
           <div>
             <h4 className="text-sm font-semibold text-slate-100">
-              {t('settings:downsamplingSection.title', 'Historical Graph Resolution & Downsampling')}
+              {t('settings:downsamplingSection.title')}
             </h4>
             <p className="text-xs text-slate-400 mt-0.5">
-              {t('settings:downsamplingSection.desc', 'Adjust the maximum telemetry points loaded into charts to balance rendering performance and minute-by-minute waveform detail.')}
+              {t('settings:downsamplingSection.desc')}
             </p>
           </div>
         </div>
 
         <div className="pt-2 max-w-md">
           <label className="block text-xs font-medium text-slate-300 mb-1.5">
-            {t('settings:downsamplingSection.selectLabel', 'Graph Resolution Threshold')}
+            {t('settings:downsamplingSection.selectLabel')}
           </label>
           <select
             value={downsamplingVal}
@@ -1136,19 +1136,19 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
             className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl px-3.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-purple-500/60 transition cursor-pointer"
           >
             <option value={1500} className="bg-slate-900 text-slate-200">
-              {t('settings:downsamplingSection.points1500', '1,500 points (Aggressive / Lightest)')}
+              {t('settings:downsamplingSection.points1500')}
             </option>
             <option value={3000} className="bg-slate-900 text-slate-200">
-              {t('settings:downsamplingSection.points3000', '3,000 points (Balanced)')}
+              {t('settings:downsamplingSection.points3000')}
             </option>
             <option value={5000} className="bg-slate-900 text-slate-200">
-              {t('settings:downsamplingSection.points5000', '5,000 points (Default - High Detail)')}
+              {t('settings:downsamplingSection.points5000')}
             </option>
             <option value={10000} className="bg-slate-900 text-slate-200">
-              {t('settings:downsamplingSection.points10000', '10,000 points (Ultra Detail)')}
+              {t('settings:downsamplingSection.points10000')}
             </option>
             <option value={0} className="bg-slate-900 text-slate-200">
-              {t('settings:downsamplingSection.pointsRaw', 'Raw Data (No Downsampling / Unlimited)')}
+              {t('settings:downsamplingSection.pointsRaw')}
             </option>
           </select>
         </div>
@@ -1169,10 +1169,10 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
             </div>
             <div>
               <h4 className="text-sm font-semibold text-slate-100">
-                {t('settings:bridgeSection.title', 'OS Native Battery Bridge & Tray Monitor')}
+                {t('settings:bridgeSection.title')}
               </h4>
               <p className="text-xs text-slate-400 mt-0.5">
-                {t('settings:bridgeSection.desc', 'Exposes connected desktop UPS to the operating system as a native battery and taskbar icon.')}
+                {t('settings:bridgeSection.desc')}
               </p>
             </div>
           </div>
@@ -1183,9 +1183,9 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
 
         <div className="flex items-center justify-between p-3.5 rounded-xl border border-white/[0.07] bg-white/[0.02]">
           <div>
-            <p className="text-xs font-semibold text-slate-200">{t('settings:bridgeSection.bridgeToggle', 'Emulate Native OS Battery')}</p>
+            <p className="text-xs font-semibold text-slate-200">{t('settings:bridgeSection.bridgeToggle')}</p>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              {t('settings:bridgeSection.optInNotice', 'Updates Windows tray fill gauge, Linux UPower (/dev/uhid), and macOS menu bar.')}
+              {t('settings:bridgeSection.optInNotice')}
             </p>
           </div>
           <label className="relative inline-flex items-center cursor-pointer">
@@ -1215,10 +1215,10 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
             </div>
             <div>
               <h4 className="text-sm font-semibold text-slate-100">
-                {t('settings:systemSection.title', 'System Startup & Window Behavior')}
+                {t('settings:systemSection.title')}
               </h4>
               <p className="text-xs text-slate-400 mt-0.5">
-                {t('settings:systemSection.desc', 'Configure background service behavior on computer boot and dismissal.')}
+                {t('settings:systemSection.desc')}
               </p>
             </div>
           </div>
@@ -1232,7 +1232,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
               <div className="space-y-1">
                 <p className="font-semibold text-amber-300">Development Mode Active</p>
                 <p className="text-[11px] text-amber-200/80 leading-relaxed">
-                  {t('settings:systemSection.autostartDevNotice', 'Automatic startup on system login is disabled in development mode to prevent registering temporary debug binaries into Windows Startup.')}
+                  {t('settings:systemSection.autostartDevNotice')}
                 </p>
                 {autostartVal && (
                   <button
@@ -1253,11 +1253,11 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
           {/* Autostart Toggle */}
           <div className={`flex items-center justify-between p-3.5 rounded-xl border border-white/[0.07] ${isDev ? 'bg-white/[0.01] opacity-75' : 'bg-white/[0.02]'}`}>
             <div>
-              <p className="text-xs font-semibold text-slate-200">{t('settings:systemSection.autostartTitle', 'Start with System Login')}</p>
+              <p className="text-xs font-semibold text-slate-200">{t('settings:systemSection.autostartTitle')}</p>
               <p className="text-[11px] text-slate-400 mt-0.5">
                 {isDev
                   ? 'Disabled in Dev Mode. Available in production release build.'
-                  : t('settings:systemSection.autostartDesc', 'Launch UPSED automatically in the background when you log in.')}
+                  : t('settings:systemSection.autostartDesc')}
               </p>
             </div>
             <label className={`relative inline-flex items-center ${isDev ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}>
@@ -1276,9 +1276,9 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
           {autostartVal && (
             <div className="flex items-center justify-between p-3.5 ml-4 rounded-xl border border-white/[0.07] bg-white/[0.02]">
               <div>
-                <p className="text-xs font-semibold text-slate-200">{t('settings:systemSection.startMinimizedTitle', 'Start Minimized to System Tray')}</p>
+                <p className="text-xs font-semibold text-slate-200">{t('settings:systemSection.startMinimizedTitle')}</p>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  {t('settings:systemSection.startMinimizedDesc', 'Starts quietly in the system tray at login without opening the application window.')}
+                  {t('settings:systemSection.startMinimizedDesc')}
                 </p>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
@@ -1296,9 +1296,9 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
           {/* Close to Minimize Toggle */}
           <div className="flex items-center justify-between p-3.5 rounded-xl border border-white/[0.07] bg-white/[0.02]">
             <div>
-              <p className="text-xs font-semibold text-slate-200">{t('settings:systemSection.minimizeTrayTitle', 'Close Window to Minimize to Tray')}</p>
+              <p className="text-xs font-semibold text-slate-200">{t('settings:systemSection.minimizeTrayTitle')}</p>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                {t('settings:systemSection.minimizeTrayDesc', 'Clicking close (×) minimizes to tray so telemetry, outages, and automations run 24/7.')}
+                {t('settings:systemSection.minimizeTrayDesc')}
               </p>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
@@ -1329,10 +1329,10 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
             </div>
             <div>
               <h4 className="text-sm font-semibold text-slate-100">
-                {t('settings:notificationsSection.title', 'Notifications & Hardware Alarms')}
+                {t('settings:notificationsSection.title')}
               </h4>
               <p className="text-xs text-slate-400 mt-0.5">
-                {t('settings:notificationsSection.desc', 'Configure how critical UPS state transitions, blackouts, and warning flags are delivered.')}
+                {t('settings:notificationsSection.desc')}
               </p>
             </div>
           </div>
@@ -1341,9 +1341,9 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
         <div className="space-y-2.5 pt-1">
           <div className="flex items-center justify-between p-3.5 rounded-xl border border-white/[0.07] bg-white/[0.02]">
             <div>
-              <p className="text-xs font-semibold text-slate-200">{t('settings:notificationsSection.osNotifTitle', 'Native OS Desktop Notifications')}</p>
+              <p className="text-xs font-semibold text-slate-200">{t('settings:notificationsSection.osNotifTitle')}</p>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                {t('settings:notificationsSection.osNotifDesc', 'Send Windows Action Center banners with sound when UPSED is in tray or background.')}
+                {t('settings:notificationsSection.osNotifDesc')}
               </p>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
@@ -1359,9 +1359,9 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
 
           <div className="flex items-center justify-between p-3.5 rounded-xl border border-white/[0.07] bg-white/[0.02]">
             <div>
-              <p className="text-xs font-semibold text-slate-200">{t('settings:notificationsSection.inAppNotifTitle', 'Custom In-App Toasts')}</p>
+              <p className="text-xs font-semibold text-slate-200">{t('settings:notificationsSection.inAppNotifTitle')}</p>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                {t('settings:notificationsSection.inAppNotifDesc', 'Display floating alerts in the bottom-right corner during live telemetry monitoring.')}
+                {t('settings:notificationsSection.inAppNotifDesc')}
               </p>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
@@ -1392,13 +1392,10 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
             </div>
             <div>
               <h4 className="text-sm font-semibold text-slate-100">
-                {t('settings:securitySection.title', 'Security & Access Control')}
+                {t('settings:securitySection.title')}
               </h4>
               <p className="text-xs text-slate-400 mt-0.5">
-                {t(
-                  'settings:securitySection.desc',
-                  'Manage administrator credentials that protect write operations and live power controls.'
-                )}
+                {t('settings:securitySection.desc')}
               </p>
             </div>
           </div>
@@ -1436,7 +1433,6 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
                   const marker = '\u0000';
                   const parts = t('settings:securitySection.authenticatedAs', {
                     username: marker,
-                    defaultValue: `Authenticated as ${marker}`,
                   }).split(marker);
                   return (
                     <>
@@ -1447,24 +1443,15 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
                   );
                 })()
               ) : !auth.status?.configured
-                ? t('settings:securitySection.notConfigured', 'Credentials Not Configured')
-                : t('settings:securitySection.notAuthenticated', 'Protected / Locked')}
+                ? t('settings:securitySection.notConfigured')
+                : t('settings:securitySection.notAuthenticated')}
             </p>
             <p className="text-[11px] text-slate-400">
               {auth.status?.authenticated
-                ? t(
-                    'settings:securitySection.sessionActiveDesc',
-                    'Write commands and power controls unlocked until session expires after 15m idle.'
-                  )
+                ? t('settings:securitySection.sessionActiveDesc')
                 : !auth.status?.configured
-                ? t(
-                    'settings:securitySection.notConfiguredDesc',
-                    'Set up administrator credentials to guard hardware safety gates.'
-                  )
-                : t(
-                    'settings:securitySection.notAuthenticatedDesc',
-                    'Log in to modify persistent hardware configuration or power states.'
-                  )}
+                ? t('settings:securitySection.notConfiguredDesc')
+                : t('settings:securitySection.notAuthenticatedDesc')}
             </p>
           </div>
           <div className="shrink-0">
@@ -1474,14 +1461,14 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
                 onClick={() => auth.logout()}
                 className="px-3 py-1.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 text-xs font-semibold transition cursor-pointer"
               >
-                {t('common:buttons.logOut', 'Log Out')}
+                {t('common:buttons.logOut')}
               </button>
             ) : !auth.status?.configured && !auth.status?.os_auth_available ? (
               <PrimaryButton
                 onClick={() => auth.openLoginModal()}
                 icon={<KeyRound className="w-3.5 h-3.5" />}
               >
-                <span>{t('settings:securitySection.setupCredentials', 'Set Up Credentials')}</span>
+                <span>{t('settings:securitySection.setupCredentials')}</span>
               </PrimaryButton>
             ) : (
               <PrimaryButton
@@ -1491,7 +1478,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
                 <span>
                   {auth.status?.os_auth_available
                     ? `Unlock with ${auth.status.provider_name}`
-                    : t('settings:securitySection.unlockSession', 'Log In & Unlock')}
+                    : t('settings:securitySection.unlockSession')}
                 </span>
               </PrimaryButton>
             )}
@@ -1504,7 +1491,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
             <div className="flex items-center justify-between">
               <h5 className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
                 <KeyRound className="w-3.5 h-3.5 text-indigo-400" />
-                <span>{t('settings:securitySection.changePassword', 'Change Administrator Password')}</span>
+                <span>{t('settings:securitySection.changePassword')}</span>
               </h5>
               <button
                 type="button"
@@ -1520,7 +1507,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="text-[10px] uppercase font-mono text-slate-400 block mb-1">
-                    {t('settings:securitySection.currentPassword', 'Current Password')}
+                    {t('settings:securitySection.currentPassword')}
                   </label>
                   <input
                     type={showPw ? 'text' : 'password'}
@@ -1533,7 +1520,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
                 </div>
                 <div>
                   <label className="text-[10px] uppercase font-mono text-slate-400 block mb-1">
-                    {t('settings:securitySection.newPassword', 'New Password')}
+                    {t('settings:securitySection.newPassword')}
                   </label>
                   <input
                     type={showPw ? 'text' : 'password'}
@@ -1546,7 +1533,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
                 </div>
                 <div>
                   <label className="text-[10px] uppercase font-mono text-slate-400 block mb-1">
-                    {t('settings:securitySection.confirmNewPassword', 'Confirm New Password')}
+                    {t('settings:securitySection.confirmNewPassword')}
                   </label>
                   <input
                     type={showPw ? 'text' : 'password'}
@@ -1576,7 +1563,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
                   disabled={isChangingPw || !currentPw || !newPw || !confirmNewPw}
                   className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg shadow-indigo-950/40 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  {isChangingPw ? 'Updating...' : t('settings:securitySection.updatePasswordBtn', 'Update Password')}
+                  {isChangingPw ? 'Updating...' : t('settings:securitySection.updatePasswordBtn')}
                 </button>
               </div>
             </form>
@@ -1588,13 +1575,10 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
           <div className="p-3.5 rounded-xl border border-rose-500/20 bg-rose-500/[0.03] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <p className="text-xs font-semibold text-rose-300">
-                {t('settings:securitySection.resetTitle', 'Reset Security Credentials')}
+                {t('settings:securitySection.resetTitle')}
               </p>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                {t(
-                  'settings:securitySection.resetDesc',
-                  'Clear administrator credentials and return to initial setup state.'
-                )}
+                {t('settings:securitySection.resetDesc')}
               </p>
             </div>
 
@@ -1606,7 +1590,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
                   disabled={isResetting}
                   className="px-3 py-1.5 text-xs text-slate-300 hover:text-white bg-white/[0.04] border border-white/[0.08] rounded-xl transition cursor-pointer"
                 >
-                  {t('common:buttons.cancel', 'Cancel')}
+                  {t('common:buttons.cancel')}
                 </button>
                 <button
                   type="button"
@@ -1614,7 +1598,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
                   disabled={isResetting}
                   className="px-3 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 rounded-xl transition shadow-lg shadow-rose-950/40 cursor-pointer"
                 >
-                  {isResetting ? 'Resetting...' : t('settings:securitySection.confirmResetBtn', 'Confirm Reset')}
+                  {isResetting ? 'Resetting...' : t('settings:securitySection.confirmResetBtn')}
                 </button>
               </div>
             ) : (
@@ -1623,7 +1607,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
                 onClick={() => setShowResetConfirm(true)}
                 className="px-3 py-1.5 text-xs font-semibold text-rose-400 hover:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 rounded-xl transition cursor-pointer self-start sm:self-auto"
               >
-                {t('settings:securitySection.resetBtn', 'Reset Credentials')}
+                {t('settings:securitySection.resetBtn')}
               </button>
             )}
           </div>
@@ -1667,7 +1651,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
                 </div>
                 <div className="flex items-center space-x-2">
                   <span className="text-xs font-semibold text-slate-100">
-                    {t('settings:unsavedBar.title', 'You have unsaved changes')}
+                    {t('settings:unsavedBar.title')}
                   </span>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
                     Pending
@@ -1681,7 +1665,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
                 </div>
                 <div className="flex items-center space-x-2">
                   <span className="text-xs font-semibold text-emerald-400">
-                    {t('settings:unsavedBar.savedNotice', 'Preferences saved!')}
+                    {t('settings:unsavedBar.savedNotice')}
                   </span>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                     Saved
@@ -1695,7 +1679,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
                 </div>
                 <div className="flex items-center space-x-2">
                   <span className="text-xs font-medium text-slate-400">
-                    {t('settings:unsavedBar.allSaved', 'All preferences up to date')}
+                    {t('settings:unsavedBar.allSaved')}
                   </span>
                 </div>
               </>
@@ -1715,7 +1699,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
               }`}
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>{t('settings:unsavedBar.discard', 'Discard')}</span>
+              <span>{t('settings:unsavedBar.discard')}</span>
             </button>
 
             {hasUnsavedChanges ? (
@@ -1727,8 +1711,8 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
               >
                 <span>
                   {isSaving
-                    ? t('settings:unsavedBar.saving', 'Saving...')
-                    : t('settings:unsavedBar.save', 'Save Changes')}
+                    ? t('settings:unsavedBar.saving')
+                    : t('settings:unsavedBar.save')}
                 </span>
               </PrimaryButton>
             ) : (
@@ -1738,7 +1722,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
                 className="px-4 py-2 text-xs font-semibold rounded-xl text-slate-500 bg-white/[0.04] border border-white/[0.08] cursor-not-allowed flex items-center space-x-1.5 opacity-40"
               >
                 <Save className="w-3.5 h-3.5" />
-                <span>{t('settings:unsavedBar.save', 'Save Changes')}</span>
+                <span>{t('settings:unsavedBar.save')}</span>
               </button>
             )}
           </div>

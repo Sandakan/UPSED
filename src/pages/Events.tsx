@@ -191,21 +191,21 @@ export const Events: React.FC<EventsProps> = ({
         return (
           <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-950/60 text-rose-400 border border-rose-600/40">
             <AlertOctagon className="w-3 h-3" />
-            <span>{t('events:badges.critical', 'Fault')}</span>
+            <span>{t('events:badges.critical')}</span>
           </span>
         );
       case 'warning':
         return (
           <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-950/60 text-amber-400 border border-amber-600/40">
             <AlertTriangle className="w-3 h-3" />
-            <span>{t('events:badges.warning', 'Warning')}</span>
+            <span>{t('events:badges.warning')}</span>
           </span>
         );
       case 'success':
         return (
           <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-950/60 text-emerald-400 border border-emerald-600/40">
             <CheckCircle2 className="w-3 h-3" />
-            <span>{t('events:badges.success', 'Online')}</span>
+            <span>{t('events:badges.success')}</span>
           </span>
         );
       case 'info':
@@ -213,7 +213,7 @@ export const Events: React.FC<EventsProps> = ({
         return (
           <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-cyan-950/60 text-cyan-400 border border-cyan-600/40">
             <Info className="w-3 h-3" />
-            <span>{t('events:badges.info', 'Info')}</span>
+            <span>{t('events:badges.info')}</span>
           </span>
         );
     }
@@ -225,10 +225,10 @@ export const Events: React.FC<EventsProps> = ({
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-base sm:text-lg font-bold text-slate-100 tracking-tight">
-            {t('events:title', 'Events List')}
+            {t('events:title')}
           </h2>
           <p className="text-xs text-slate-400">
-            {t('events:subtitle', 'Telemetry hardware transitions, warning codes, and power state events')}
+            {t('events:subtitle')}
           </p>
         </div>
       </div>
@@ -238,11 +238,11 @@ export const Events: React.FC<EventsProps> = ({
         {/* Tier 1: Severity Filter Pills with Live Counts */}
         <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 scrollbar-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-w-0">
           {[
-            { id: 'all', label: t('events:filterTabs.all', 'All Events'), count: severityCounts.all },
-            { id: 'critical', label: t('events:filterTabs.critical', 'Critical / Fault'), count: severityCounts.critical },
-            { id: 'warning', label: t('events:filterTabs.warning', 'Warnings'), count: severityCounts.warning },
-            { id: 'success', label: t('events:filterTabs.success', 'Recoveries'), count: severityCounts.success },
-            { id: 'info', label: t('events:filterTabs.info', 'Informational'), count: severityCounts.info },
+            { id: 'all', label: t('events:filterTabs.all'), count: severityCounts.all },
+            { id: 'critical', label: t('events:filterTabs.critical'), count: severityCounts.critical },
+            { id: 'warning', label: t('events:filterTabs.warning'), count: severityCounts.warning },
+            { id: 'success', label: t('events:filterTabs.success'), count: severityCounts.success },
+            { id: 'info', label: t('events:filterTabs.info'), count: severityCounts.info },
           ].map((tab) => {
             const isActive = filterSeverity === tab.id;
             return (
@@ -287,7 +287,7 @@ export const Events: React.FC<EventsProps> = ({
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder={t('events:searchPlaceholder', 'Search events, port, warnings, codes...')}
+                placeholder={t('events:searchPlaceholder')}
                 className="w-full bg-white/[0.04] border border-white/[0.08] rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-green-500 transition"
               />
             </div>
@@ -301,9 +301,9 @@ export const Events: React.FC<EventsProps> = ({
               }}
               className="bg-white/[0.04] border border-white/[0.08] rounded-lg px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-green-500 cursor-pointer shrink-0"
             >
-              <option value="all" className="bg-slate-900 text-slate-200">{t('events:timeframe.all', 'All Time')}</option>
-              <option value="today" className="bg-slate-900 text-slate-200">{t('events:timeframe.today', 'Last 24 Hours')}</option>
-              <option value="week" className="bg-slate-900 text-slate-200">{t('events:timeframe.week', 'Last 7 Days')}</option>
+              <option value="all" className="bg-slate-900 text-slate-200">{t('events:timeframe.all')}</option>
+              <option value="today" className="bg-slate-900 text-slate-200">{t('events:timeframe.today')}</option>
+              <option value="week" className="bg-slate-900 text-slate-200">{t('events:timeframe.week')}</option>
             </select>
           </div>
 
@@ -314,7 +314,7 @@ export const Events: React.FC<EventsProps> = ({
               onClick={onRefresh}
               disabled={isRefreshing}
               className="p-1.5 rounded-lg border border-white/[0.08] text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] transition shrink-0 cursor-pointer"
-              title={t('common:buttons.refresh', 'Refresh')}
+              title={t('common:buttons.refresh')}
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
             </button>
@@ -328,10 +328,10 @@ export const Events: React.FC<EventsProps> = ({
                   ? 'border-emerald-700/50 bg-emerald-950/40 text-emerald-300 hover:bg-emerald-900/50 hover:text-emerald-200 shadow-sm'
                   : 'border-white/[0.08] text-slate-500 opacity-40 cursor-not-allowed'
               }`}
-              title={t('events:markAllRead', 'Mark All Read')}
+              title={t('events:markAllRead')}
             >
               <CheckCheck className={`w-3.5 h-3.5 shrink-0 ${isMarkingAllRead ? 'animate-pulse' : 'text-emerald-400'}`} />
-              <span className="hidden md:inline">{t('events:markAllRead', 'Mark All Read')}</span>
+              <span className="hidden md:inline">{t('events:markAllRead')}</span>
               {unreadCount > 0 && (
                 <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">
                   {unreadCount}
@@ -344,10 +344,10 @@ export const Events: React.FC<EventsProps> = ({
               onClick={exportCsv}
               disabled={filteredEvents.length === 0}
               className="flex items-center space-x-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-white/[0.08] text-xs font-medium text-slate-300 hover:text-white hover:bg-white/[0.04] disabled:opacity-40 transition shrink-0 cursor-pointer"
-              title={t('common:buttons.exportCsv', 'Export CSV')}
+              title={t('common:buttons.exportCsv')}
             >
               <Download className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span className="hidden md:inline">{t('common:buttons.exportCsv', 'Export CSV')}</span>
+              <span className="hidden md:inline">{t('common:buttons.exportCsv')}</span>
             </button>
 
             {/* Clear History Button */}
@@ -355,10 +355,10 @@ export const Events: React.FC<EventsProps> = ({
               onClick={() => setShowClearConfirm(true)}
               disabled={events.length === 0 || isClearing}
               className="flex items-center space-x-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-rose-900/40 text-xs font-medium text-rose-400 hover:bg-rose-950/40 disabled:opacity-40 transition shrink-0 cursor-pointer"
-              title={t('events:clearHistory', 'Clear History')}
+              title={t('events:clearHistory')}
             >
               <Trash2 className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden lg:inline">{t('events:clearHistory', 'Clear History')}</span>
+              <span className="hidden lg:inline">{t('events:clearHistory')}</span>
             </button>
           </div>
         </div>
@@ -385,12 +385,12 @@ export const Events: React.FC<EventsProps> = ({
                     className="rounded border-slate-700 bg-slate-900/80 text-green-500 focus:ring-0 focus:ring-offset-0 cursor-pointer"
                   />
                 </th>
-                <th className="py-3.5 px-4 font-semibold">{t('events:tableHeaders.port', 'Device ID / Port')}</th>
-                <th className="py-3.5 px-4 font-semibold">{t('events:tableHeaders.timestamp', 'Timestamp')}</th>
-                <th className="py-3.5 px-4 font-semibold">{t('events:tableHeaders.eventCode', 'Event Type')}</th>
-                <th className="py-3.5 px-4 font-semibold">{t('events:tableHeaders.severity', 'Status')}</th>
-                <th className="py-3.5 px-4 font-semibold">{t('events:tableHeaders.titleDesc', 'Title & Description')}</th>
-                <th className="py-3.5 px-4 text-right font-semibold">{t('events:tableHeaders.action', 'Action')}</th>
+                <th className="py-3.5 px-4 font-semibold">{t('events:tableHeaders.port')}</th>
+                <th className="py-3.5 px-4 font-semibold">{t('events:tableHeaders.timestamp')}</th>
+                <th className="py-3.5 px-4 font-semibold">{t('events:tableHeaders.eventCode')}</th>
+                <th className="py-3.5 px-4 font-semibold">{t('events:tableHeaders.severity')}</th>
+                <th className="py-3.5 px-4 font-semibold">{t('events:tableHeaders.titleDesc')}</th>
+                <th className="py-3.5 px-4 text-right font-semibold">{t('events:tableHeaders.action')}</th>
               </tr>
             </thead>
 
@@ -399,7 +399,7 @@ export const Events: React.FC<EventsProps> = ({
               {paginatedEvents.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-slate-500">
-                    {t('events:empty', 'No matching events recorded.')}
+                    {t('events:empty')}
                   </td>
                 </tr>
               ) : (
@@ -466,15 +466,15 @@ export const Events: React.FC<EventsProps> = ({
                           <button
                             onClick={() => handleAcknowledge(ev.id)}
                             className="inline-flex items-center space-x-1 px-2.5 py-1 bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-400 rounded-lg text-xs transition border border-emerald-700/50"
-                            title={t('events:actions.ack', 'Acknowledge alarm')}
+                            title={t('events:actions.ack')}
                           >
                             <Check className="w-3 h-3" />
-                            <span>{t('events:actions.ack', 'Ack')}</span>
+                            <span>{t('events:actions.ack')}</span>
                           </button>
                         ) : (
                           <button
                             className="p-1 text-slate-500 hover:text-slate-300 transition"
-                            title="Event details"
+                            title={t('events:actions.detailsTooltip')}
                           >
                             <MoreHorizontal className="w-4 h-4 inline" />
                           </button>
@@ -500,7 +500,7 @@ export const Events: React.FC<EventsProps> = ({
             className="flex items-center space-x-1 px-3 py-1.5 rounded-lg border border-white/[0.08] text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] disabled:opacity-30 disabled:pointer-events-none transition"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
-            <span>{t('events:pagination.prev', 'Previous')}</span>
+            <span>{t('events:pagination.prev')}</span>
           </button>
 
           {/* Page Indicators */}
@@ -546,7 +546,7 @@ export const Events: React.FC<EventsProps> = ({
             disabled={safePage >= totalPages}
             className="flex items-center space-x-1 px-3 py-1.5 rounded-lg border border-white/[0.08] text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] disabled:opacity-30 disabled:pointer-events-none transition"
           >
-            <span>{t('events:pagination.next', 'Next')}</span>
+            <span>{t('events:pagination.next')}</span>
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -559,13 +559,13 @@ export const Events: React.FC<EventsProps> = ({
         onConfirm={handleConfirmClear}
         isLoading={isClearing}
         itemCount={events.length}
-        title={t('events:clearHistoryTitle', 'Clear Event History?')}
-        confirmLabel={t('events:clearHistory', 'Clear All Events')}
-        cancelLabel={t('common:buttons.cancel', 'Keep History')}
+        title={t('events:clearHistoryTitle')}
+        confirmLabel={t('events:clearHistory')}
+        cancelLabel={t('common:buttons.cancel')}
         variant="danger"
         description={
           <p>
-            {t('events:clearHistoryConfirm', 'Are you sure you want to permanently clear all stored event logs from the local database?')}
+            {t('events:clearHistoryConfirm')}
           </p>
         }
       />

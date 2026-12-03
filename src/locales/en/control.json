@@ -55,6 +55,8 @@
     "test10sTitle": "10s Battery Test",
     "test10sDesc": "Discharges battery for 10 seconds under load to verify battery health.",
     "test10sBtn": "Start 10s Test (T)",
+    "timedDurationLabel": "Timed Test Duration:",
+    "startTimedBtn": "Start Timed Test ({{code}})",
     "cancelTestTitle": "Cancel Self-Test",
     "cancelTestDesc": "Immediately terminates any ongoing battery discharge test.",
     "cancelTestBtn": "Cancel Test (CT)"
@@ -121,7 +123,11 @@
     "confirmOutletOffDesc": "Equipment plugged into Outlet Group {{group}} will lose power immediately.",
     "confirmOutletOffBtn": "Turn OFF Group {{group}}",
     "turnOff": "Turn OFF",
-    "turnOn": "Turn ON"
+    "turnOn": "Turn ON",
+    "refreshOutlets": "Refresh Outlet States"
+  },
+  "features": {
+    "refreshTooltip": "Refresh features from UPS"
   }
 }
 

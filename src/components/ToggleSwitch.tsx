@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 export interface ToggleSwitchProps {
   checked: boolean;
@@ -19,6 +20,7 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
   className = '',
   size = 'md',
 }) => {
+  const { t } = useTranslation(['common']);
   const isLocked = disabled || readOnly;
 
   return (
@@ -26,7 +28,7 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
       className={`relative inline-flex items-center transition-opacity ${
         isLocked ? 'cursor-not-allowed opacity-45' : 'cursor-pointer'
       } ${className}`}
-      title={title || (isLocked ? 'Read-only' : undefined)}
+      title={title || (isLocked ? t('common:status.readOnly') : undefined)}
     >
       <input
         type="checkbox"

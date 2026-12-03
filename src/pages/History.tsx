@@ -446,10 +446,10 @@ export const History: React.FC<HistoryProps> = ({
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-base sm:text-lg font-bold text-slate-100 tracking-tight">
-            {t('history:title', 'History & Telemetry Records')}
+            {t('history:title')}
           </h2>
           <p className="text-xs text-slate-400">
-            {t('history:subtitle', 'Recorded telemetry frames and time-series snapshots saved in local SQLite storage')}
+            {t('history:subtitle')}
           </p>
         </div>
       </div>
@@ -467,7 +467,7 @@ export const History: React.FC<HistoryProps> = ({
             }`}
           >
             <Table className="w-3.5 h-3.5" />
-            <span>{t('history:tabs.telemetry', 'Telemetry Table')} ({activeTelemetry.length})</span>
+            <span>{t('history:tabs.telemetry')} ({activeTelemetry.length})</span>
           </button>
 
           <button
@@ -479,7 +479,7 @@ export const History: React.FC<HistoryProps> = ({
             }`}
           >
             <BarChart2 className="w-3.5 h-3.5" />
-            <span>{t('history:visualAnalytics', 'Visual Analytics')}</span>
+            <span>{t('history:visualAnalytics')}</span>
           </button>
 
           <button
@@ -491,7 +491,7 @@ export const History: React.FC<HistoryProps> = ({
             }`}
           >
             <Activity className="w-3.5 h-3.5" />
-            <span>{t('history:tabs.events', 'Audit & Events Log')} ({events.length})</span>
+            <span>{t('history:tabs.events')} ({events.length})</span>
           </button>
         </div>
 
@@ -504,7 +504,7 @@ export const History: React.FC<HistoryProps> = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-                placeholder={activeTab === 'events' ? t('history:searchEventsPlaceholder', 'Filter event entries...') : t('history:searchPlaceholder', 'Filter history entries...')}
+                placeholder={activeTab === 'events' ? t('history:searchEventsPlaceholder') : t('history:searchPlaceholder')}
                 className="w-full bg-white/[0.04] border border-white/[0.08] rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-green-500 transition"
               />
             </div>
@@ -515,7 +515,7 @@ export const History: React.FC<HistoryProps> = ({
             className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-white/[0.08] text-xs font-medium text-slate-300 hover:text-white hover:bg-white/[0.04] whitespace-nowrap shrink-0 transition"
           >
             <Download className="w-3.5 h-3.5 text-slate-400" />
-            <span>{t('common:buttons.exportCsv', 'Export CSV')}</span>
+            <span>{t('common:buttons.exportCsv')}</span>
           </button>
 
           <button
@@ -525,7 +525,7 @@ export const History: React.FC<HistoryProps> = ({
             }}
             disabled={isRefreshing || isLoadingTelemetry}
             className="p-1.5 rounded-lg border border-white/[0.08] text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] shrink-0 transition"
-            title={t('common:buttons.refresh', 'Refresh records')}
+            title={t('common:buttons.refresh')}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing || isLoadingTelemetry ? 'animate-spin' : ''}`} />
           </button>
@@ -538,7 +538,7 @@ export const History: React.FC<HistoryProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-slate-400 font-medium flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-cyan-400" />
-              <span>{t('history:timeRange', 'Time Range')}:</span>
+              <span>{t('history:timeRange')}:</span>
             </span>
             <div className="flex flex-wrap items-center bg-slate-950/80 border border-slate-800 rounded-lg p-0.5">
               {(['1h', '6h', '24h', '7d', '30d', 'all'] as const).map((dur) => (
@@ -554,7 +554,7 @@ export const History: React.FC<HistoryProps> = ({
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  {dur === 'all' ? t('history:durations.all', 'All') : dur}
+                  {dur === 'all' ? t('history:durations.all') : dur}
                 </button>
               ))}
               <button
@@ -565,7 +565,7 @@ export const History: React.FC<HistoryProps> = ({
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                {selectedDuration === 'custom' && customRange ? customRange.label : t('history:durations.custom', 'Custom...')}
+                {selectedDuration === 'custom' && customRange ? customRange.label : t('history:durations.custom')}
               </button>
             </div>
           </div>
@@ -574,7 +574,7 @@ export const History: React.FC<HistoryProps> = ({
             {isLoadingTelemetry ? (
               <span className="flex items-center space-x-1.5 text-cyan-400 animate-pulse font-mono">
                 <RefreshCw className="w-3 h-3 animate-spin" />
-                <span>{t('history:durations.loading', 'Loading records...')}</span>
+                <span>{t('history:durations.loading')}</span>
               </span>
             ) : (
               <span className="font-mono text-[11px] text-slate-400">
@@ -595,7 +595,7 @@ export const History: React.FC<HistoryProps> = ({
           <div className="p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                {t('history:metricStream', 'Metric Stream')}
+                {t('history:metricStream')}
               </span>
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <ChartZoomBadge
@@ -632,7 +632,7 @@ export const History: React.FC<HistoryProps> = ({
             >
               {activeTelemetry.length === 0 ? (
                 <div className="h-full flex items-center justify-center text-slate-500 text-xs">
-                  {isLoadingTelemetry ? t('history:durations.loading', 'Loading records...') : t('history:noRecords', 'No telemetry records recorded yet.')}
+                  {isLoadingTelemetry ? t('history:durations.loading') : t('history:noRecords')}
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
@@ -765,31 +765,31 @@ export const History: React.FC<HistoryProps> = ({
 
                     {chartMetric === 'voltage' && (
                       <>
-                        <Area connectNulls={false} type="monotone" dataKey="grid_voltage" name={t('history:chartLegends.gridV', 'Grid Voltage (V)')} stroke="#22c55e" strokeWidth={2} fill="url(#histGrad1)" unit="V" />
-                        <Area connectNulls={false} type="monotone" dataKey="output_voltage" name={t('history:chartLegends.outV', 'Output Voltage (V)')} stroke="#3b82f6" strokeWidth={2} fill="url(#histGrad2)" unit="V" />
+                        <Area connectNulls={false} type="monotone" dataKey="grid_voltage" name={t('history:chartLegends.gridV')} stroke="#22c55e" strokeWidth={2} fill="url(#histGrad1)" unit="V" />
+                        <Area connectNulls={false} type="monotone" dataKey="output_voltage" name={t('history:chartLegends.outV')} stroke="#3b82f6" strokeWidth={2} fill="url(#histGrad2)" unit="V" />
                       </>
                     )}
 
                     {chartMetric === 'frequency' && (
                       <>
-                        <Area connectNulls={false} type="monotone" dataKey="grid_frequency" name={t('history:chartLegends.gridHz', 'Grid Freq (Hz)')} stroke="#22c55e" strokeWidth={2} fill="url(#histGrad1)" unit="Hz" />
-                        <Area connectNulls={false} type="monotone" dataKey="output_frequency" name={t('history:chartLegends.outHz', 'Output Freq (Hz)')} stroke="#818cf8" strokeWidth={2} fill="url(#histGrad2)" unit="Hz" />
+                        <Area connectNulls={false} type="monotone" dataKey="grid_frequency" name={t('history:chartLegends.gridHz')} stroke="#22c55e" strokeWidth={2} fill="url(#histGrad1)" unit="Hz" />
+                        <Area connectNulls={false} type="monotone" dataKey="output_frequency" name={t('history:chartLegends.outHz')} stroke="#818cf8" strokeWidth={2} fill="url(#histGrad2)" unit="Hz" />
                       </>
                     )}
 
                     {chartMetric === 'power' && (
                       <>
-                        <Area connectNulls={false} type="monotone" dataKey="load_pct" name={t('history:chartLegends.loadPct', 'Load (%)')} stroke="#22c55e" strokeWidth={2} fill="url(#histGrad1)" unit="%" />
-                        <Area connectNulls={false} type="monotone" dataKey="output_watts" name={t('history:chartLegends.outW', 'Active Watts (W)')} stroke="#3b82f6" strokeWidth={2} fill="url(#histGrad2)" unit="W" />
+                        <Area connectNulls={false} type="monotone" dataKey="load_pct" name={t('history:chartLegends.loadPct')} stroke="#22c55e" strokeWidth={2} fill="url(#histGrad1)" unit="%" />
+                        <Area connectNulls={false} type="monotone" dataKey="output_watts" name={t('history:chartLegends.outW')} stroke="#3b82f6" strokeWidth={2} fill="url(#histGrad2)" unit="W" />
                       </>
                     )}
 
                     {chartMetric === 'battery' && (
-                      <Area connectNulls={false} type="monotone" dataKey="battery_voltage" name={t('history:chartLegends.batV', 'Battery Voltage (V)')} stroke="#22c55e" strokeWidth={2} fill="url(#histGrad1)" unit="V" />
+                      <Area connectNulls={false} type="monotone" dataKey="battery_voltage" name={t('history:chartLegends.batV')} stroke="#22c55e" strokeWidth={2} fill="url(#histGrad1)" unit="V" />
                     )}
 
                     {chartMetric === 'temperature' && (
-                      <Area connectNulls={false} type="monotone" dataKey="temperature_c" name={t('history:chartLegends.tempC', 'Temperature (°C)')} stroke="#f97316" strokeWidth={2} fill="url(#histGrad1)" unit="°C" />
+                      <Area connectNulls={false} type="monotone" dataKey="temperature_c" name={t('history:chartLegends.tempC')} stroke="#f97316" strokeWidth={2} fill="url(#histGrad1)" unit="°C" />
                     )}
                   </AreaChart>
                 </ResponsiveContainer>
@@ -816,9 +816,9 @@ export const History: React.FC<HistoryProps> = ({
                       <button
                         onClick={() => handleTelemetrySort('timestamp')}
                         className="group flex items-center space-x-1.5 text-slate-400 hover:text-slate-200 transition font-medium cursor-pointer"
-                        title="Sort by timestamp"
+                        title={t('history:sort.timestamp')}
                       >
-                        <span>{t('history:tableHeaders.timestamp', 'Time')}</span>
+                        <span>{t('history:tableHeaders.timestamp')}</span>
                         {renderTelemetrySortIcon('timestamp')}
                       </button>
                     </th>
@@ -826,9 +826,9 @@ export const History: React.FC<HistoryProps> = ({
                       <button
                         onClick={() => handleTelemetrySort('ups_id')}
                         className="group flex items-center space-x-1.5 text-slate-400 hover:text-slate-200 transition font-medium cursor-pointer"
-                        title="Sort by UPS ID"
+                        title={t('history:sort.upsId')}
                       >
-                        <span>{t('history:tableHeaders.port', 'UPS Device')}</span>
+                        <span>{t('history:tableHeaders.port')}</span>
                         {renderTelemetrySortIcon('ups_id')}
                       </button>
                     </th>
@@ -836,9 +836,9 @@ export const History: React.FC<HistoryProps> = ({
                       <button
                         onClick={() => handleTelemetrySort('grid_voltage')}
                         className="group flex items-center space-x-1.5 text-slate-400 hover:text-slate-200 transition font-medium cursor-pointer"
-                        title="Sort by grid voltage"
+                        title={t('history:sort.gridVoltage')}
                       >
-                        <span>{t('history:tableHeaders.gridV', 'Grid In (V)')}</span>
+                        <span>{t('history:tableHeaders.gridV')}</span>
                         {renderTelemetrySortIcon('grid_voltage')}
                       </button>
                     </th>
@@ -846,9 +846,9 @@ export const History: React.FC<HistoryProps> = ({
                       <button
                         onClick={() => handleTelemetrySort('grid_frequency')}
                         className="group flex items-center space-x-1.5 text-slate-400 hover:text-slate-200 transition font-medium cursor-pointer"
-                        title="Sort by grid frequency"
+                        title={t('history:sort.gridFrequency')}
                       >
-                        <span>{t('history:tableHeaders.gridHz', 'Grid (Hz)')}</span>
+                        <span>{t('history:tableHeaders.gridHz')}</span>
                         {renderTelemetrySortIcon('grid_frequency')}
                       </button>
                     </th>
@@ -856,9 +856,9 @@ export const History: React.FC<HistoryProps> = ({
                       <button
                         onClick={() => handleTelemetrySort('output_voltage')}
                         className="group flex items-center space-x-1.5 text-slate-400 hover:text-slate-200 transition font-medium cursor-pointer"
-                        title="Sort by output voltage"
+                        title={t('history:sort.outputVoltage')}
                       >
-                        <span>{t('history:tableHeaders.outV', 'Output (V)')}</span>
+                        <span>{t('history:tableHeaders.outV')}</span>
                         {renderTelemetrySortIcon('output_voltage')}
                       </button>
                     </th>
@@ -866,9 +866,9 @@ export const History: React.FC<HistoryProps> = ({
                       <button
                         onClick={() => handleTelemetrySort('output_frequency')}
                         className="group flex items-center space-x-1.5 text-slate-400 hover:text-slate-200 transition font-medium cursor-pointer"
-                        title="Sort by output frequency"
+                        title={t('history:sort.outputFrequency')}
                       >
-                        <span>{t('history:tableHeaders.outHz', 'Out (Hz)')}</span>
+                        <span>{t('history:tableHeaders.outHz')}</span>
                         {renderTelemetrySortIcon('output_frequency')}
                       </button>
                     </th>
@@ -876,9 +876,9 @@ export const History: React.FC<HistoryProps> = ({
                       <button
                         onClick={() => handleTelemetrySort('load_pct')}
                         className="group flex items-center space-x-1.5 text-slate-400 hover:text-slate-200 transition font-medium cursor-pointer"
-                        title="Sort by load percentage"
+                        title={t('history:sort.loadPct')}
                       >
-                        <span>{t('history:tableHeaders.loadPct', 'Load (%)')}</span>
+                        <span>{t('history:tableHeaders.loadPct')}</span>
                         {renderTelemetrySortIcon('load_pct')}
                       </button>
                     </th>
@@ -886,9 +886,9 @@ export const History: React.FC<HistoryProps> = ({
                       <button
                         onClick={() => handleTelemetrySort('output_watts')}
                         className="group flex items-center space-x-1.5 text-slate-400 hover:text-slate-200 transition font-medium cursor-pointer"
-                        title="Sort by active power watts"
+                        title={t('history:sort.activeWatts')}
                       >
-                        <span>{t('history:tableHeaders.outW', 'Power (W)')}</span>
+                        <span>{t('history:tableHeaders.outW')}</span>
                         {renderTelemetrySortIcon('output_watts')}
                       </button>
                     </th>
@@ -896,9 +896,9 @@ export const History: React.FC<HistoryProps> = ({
                       <button
                         onClick={() => handleTelemetrySort('battery_voltage')}
                         className="group flex items-center space-x-1.5 text-slate-400 hover:text-slate-200 transition font-medium cursor-pointer"
-                        title="Sort by battery voltage"
+                        title={t('history:sort.batteryVoltage')}
                       >
-                        <span>{t('history:tableHeaders.batV', 'Battery (V)')}</span>
+                        <span>{t('history:tableHeaders.batV')}</span>
                         {renderTelemetrySortIcon('battery_voltage')}
                       </button>
                     </th>
@@ -906,9 +906,9 @@ export const History: React.FC<HistoryProps> = ({
                       <button
                         onClick={() => handleTelemetrySort('temperature_c')}
                         className="group flex items-center space-x-1.5 text-slate-400 hover:text-slate-200 transition font-medium cursor-pointer"
-                        title="Sort by temperature"
+                        title={t('history:sort.temperature')}
                       >
-                        <span>{t('history:tableHeaders.tempC', 'Temp (°C)')}</span>
+                        <span>{t('history:tableHeaders.tempC')}</span>
                         {renderTelemetrySortIcon('temperature_c')}
                       </button>
                     </th>
@@ -918,7 +918,7 @@ export const History: React.FC<HistoryProps> = ({
                   {paginatedTelemetry.length === 0 ? (
                     <tr>
                       <td colSpan={11} className="py-12 text-center text-slate-500 font-sans">
-                        {t('history:noRecords', 'No telemetry records recorded yet.')}
+                        {t('history:noRecords')}
                       </td>
                     </tr>
                   ) : (
@@ -995,7 +995,7 @@ export const History: React.FC<HistoryProps> = ({
                 className="flex items-center space-x-1 px-3 py-1.5 rounded-lg border border-white/[0.08] text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] disabled:opacity-30 disabled:pointer-events-none transition"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
-                <span>{t('history:pagination.prev', 'Previous')}</span>
+                <span>{t('history:pagination.prev')}</span>
               </button>
 
               <div className="flex items-center space-x-1">
@@ -1029,7 +1029,7 @@ export const History: React.FC<HistoryProps> = ({
                 disabled={safePage >= totalPages}
                 className="flex items-center space-x-1 px-3 py-1.5 rounded-lg border border-white/[0.08] text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] disabled:opacity-30 disabled:pointer-events-none transition"
               >
-                <span>{t('history:pagination.next', 'Next')}</span>
+                <span>{t('history:pagination.next')}</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -1046,7 +1046,7 @@ export const History: React.FC<HistoryProps> = ({
               }}
             >
               <span className="text-[11px] font-sans text-slate-400 font-medium mr-1">
-                {t('history:eventFilter.label', 'Filter:')}
+                {t('history:eventFilter.label')}
               </span>
               <button
                 type="button"
@@ -1057,7 +1057,7 @@ export const History: React.FC<HistoryProps> = ({
                     : 'text-slate-400 hover:text-slate-200 border border-transparent'
                 }`}
               >
-                {t('history:eventFilter.all', 'All Entries')} ({events.length})
+                {t('history:eventFilter.all')} ({events.length})
               </button>
               <button
                 type="button"
@@ -1069,7 +1069,7 @@ export const History: React.FC<HistoryProps> = ({
                 }`}
               >
                 <span>👤</span>
-                <span>{t('history:eventFilter.userActions', 'User Audit Log')} ({userActionCount})</span>
+                <span>{t('history:eventFilter.userActions')} ({userActionCount})</span>
               </button>
               <button
                 type="button"
@@ -1081,7 +1081,7 @@ export const History: React.FC<HistoryProps> = ({
                 }`}
               >
                 <span>⚡</span>
-                <span>{t('history:eventFilter.systemEvents', 'System Alarms & Hardware')} ({systemEventCount})</span>
+                <span>{t('history:eventFilter.systemEvents')} ({systemEventCount})</span>
               </button>
             </div>
 
@@ -1102,9 +1102,9 @@ export const History: React.FC<HistoryProps> = ({
                       <button
                         onClick={() => handleEventSort('timestamp')}
                         className="group flex items-center space-x-1.5 text-slate-400 hover:text-slate-200 transition font-medium cursor-pointer"
-                        title="Sort by timestamp"
+                        title={t('history:sort.timestamp')}
                       >
-                        <span>{t('history:tableHeaders.timestamp', 'Time')}</span>
+                        <span>{t('history:tableHeaders.timestamp')}</span>
                         {renderEventSortIcon('timestamp')}
                       </button>
                     </th>
@@ -1112,9 +1112,9 @@ export const History: React.FC<HistoryProps> = ({
                       <button
                         onClick={() => handleEventSort('ups_id')}
                         className="group flex items-center space-x-1.5 text-slate-400 hover:text-slate-200 transition font-medium cursor-pointer"
-                        title="Sort by UPS ID"
+                        title={t('history:sort.upsId')}
                       >
-                        <span>{t('history:tableHeaders.port', 'UPS Device')}</span>
+                        <span>{t('history:tableHeaders.port')}</span>
                         {renderEventSortIcon('ups_id')}
                       </button>
                     </th>
@@ -1122,9 +1122,9 @@ export const History: React.FC<HistoryProps> = ({
                       <button
                         onClick={() => handleEventSort('event_type')}
                         className="group flex items-center space-x-1.5 text-slate-400 hover:text-slate-200 transition font-medium cursor-pointer"
-                        title="Sort by event type"
+                        title={t('history:sort.eventType')}
                       >
-                        <span>{t('history:tableHeaders.type', 'Event Type')}</span>
+                        <span>{t('history:tableHeaders.type')}</span>
                         {renderEventSortIcon('event_type')}
                       </button>
                     </th>
@@ -1132,9 +1132,9 @@ export const History: React.FC<HistoryProps> = ({
                       <button
                         onClick={() => handleEventSort('message')}
                         className="group flex items-center space-x-1.5 text-slate-400 hover:text-slate-200 transition font-medium cursor-pointer"
-                        title="Sort by message details"
+                        title={t('history:sort.message')}
                       >
-                        <span>{t('history:tableHeaders.message', 'Details')}</span>
+                        <span>{t('history:tableHeaders.message')}</span>
                         {renderEventSortIcon('message')}
                       </button>
                     </th>
@@ -1145,8 +1145,8 @@ export const History: React.FC<HistoryProps> = ({
                     <tr>
                       <td colSpan={5} className="py-12 text-center text-slate-500 font-sans">
                         {eventFilterType === 'user'
-                          ? t('history:noUserActions', 'No user actions recorded in audit log yet.')
-                          : t('history:noEvents', 'No system events logged yet.')}
+                          ? t('history:noUserActions')
+                          : t('history:noEvents')}
                       </td>
                     </tr>
                   ) : (
@@ -1214,7 +1214,7 @@ export const History: React.FC<HistoryProps> = ({
                 className="flex items-center space-x-1 px-3 py-1.5 rounded-lg border border-white/[0.08] text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] disabled:opacity-30 disabled:pointer-events-none transition"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
-                <span>{t('history:pagination.prev', 'Previous')}</span>
+                <span>{t('history:pagination.prev')}</span>
               </button>
 
               <div className="flex items-center space-x-1">
@@ -1242,7 +1242,7 @@ export const History: React.FC<HistoryProps> = ({
                 disabled={safePage >= totalPages}
                 className="flex items-center space-x-1 px-3 py-1.5 rounded-lg border border-white/[0.08] text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] disabled:opacity-30 disabled:pointer-events-none transition"
               >
-                <span>{t('history:pagination.next', 'Next')}</span>
+                <span>{t('history:pagination.next')}</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>

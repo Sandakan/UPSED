@@ -24,6 +24,7 @@
     "title": "Configurer les spécifications matérielles",
     "subtitle": "Calibrez les caractéristiques de {{port}} pour fiabiliser l'estimation d'autonomie.",
     "deviceName": "Nom de l'onduleur",
+    "deviceNamePlaceholder": "ex. Prolink PRO906-ES / Onduleur poste de travail",
     "presets": "Préréglages VA",
     "customVa": "Personnalisé (VA)",
     "topology": "Topologie de fonctionnement",
@@ -39,6 +40,39 @@
     "estSoc": "Niveau est.",
     "quickDefaults": "Appliquer les valeurs recommandées",
     "saveProfile": "Enregistrer & Continuer"
+  },
+  "about": {
+    "subtitle": "Gestionnaire multiplateforme pour onduleurs Voltronic",
+    "refreshChangelog": "Actualiser les notes de version",
+    "tabs": {
+      "overview": "Aperçu",
+      "changelog": "Notes de version"
+    },
+    "overviewPrefix": "Un gestionnaire de bureau haute performance et sûr en mémoire pour les onduleurs",
+    "overviewSuffix": "et marques dérivées (Axpert, Mecer, MPP Solar, Effekta, RCT, Prolink).",
+    "architectureTitle": "Architecture matérielle directe",
+    "architectureDesc": "Basé sur Tauri v2, le runtime asynchrone Rust et React 19. Communique directement avec le matériel via USB HID natif ou port série RS-232, sans serveur web externe, avec une porte de sécurité à 4 niveaux.",
+    "specs": {
+      "protocols": "Protocoles supportés",
+      "transports": "Interfaces matérielles",
+      "transportsValue": "USB HID (0665:5161), Série COM",
+      "database": "Base de télémétrie",
+      "databaseValue": "SQLite WAL (upsed.db)",
+      "safetyGate": "Porte de sécurité",
+      "safetyGateValue": "4 niveaux actifs (T1–T4)"
+    },
+    "loadingChangelog": "Récupération des dernières notes de version depuis GitHub...",
+    "changelogErrorTitle": "Impossible de charger les notes de version",
+    "changelogFetchFailed": "Échec du chargement du journal des modifications depuis GitHub ({{status}} {{statusText}})",
+    "retryConnection": "Réessayer la connexion",
+    "viewOnGithub": "Voir sur GitHub",
+    "githubRepo": "Dépôt GitHub",
+    "downloading": "Téléchargement {{percent}} %",
+    "updateTo": "Mettre à jour vers v{{version}}",
+    "checking": "Vérification...",
+    "upToDate": "À jour",
+    "checkFailed": "Échec de la vérification",
+    "checkForUpdates": "Vérifier les mises à jour"
   }
 }
 

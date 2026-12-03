@@ -113,7 +113,7 @@ export const TypedConfirmModal: React.FC<TypedConfirmModalProps> = ({
                     : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
                 }`}
               >
-                {t('control:stageT4.risk', 'High Risk - Stage T4')}
+                {t('control:stageT4.risk')}
               </span>
             </div>
           </div>
@@ -132,13 +132,10 @@ export const TypedConfirmModal: React.FC<TypedConfirmModalProps> = ({
           <Laptop className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <p className="font-semibold text-rose-200">
-              {t('control:power.hostWarningTitle', 'Host PC Power Warning')}
+              {t('control:power.hostWarningTitle')}
             </p>
             <p className="text-[11px] text-rose-300/90 leading-relaxed">
-              {t(
-                'control:power.hostWarningDesc',
-                'If this computer is connected to this UPS, shutting down or cutting output power will abruptly terminate this machine and cause unsaved data loss.'
-              )}
+              {t('control:power.hostWarningDesc')}
             </p>
           </div>
         </div>
@@ -150,11 +147,11 @@ export const TypedConfirmModal: React.FC<TypedConfirmModalProps> = ({
         <div className="space-y-2 mb-5">
           <label className="text-[11px] text-slate-400 flex items-center justify-between">
             <span>
-              {t('control:power.typePrompt', 'Type ')}
+              {t('control:power.typePrompt')}
               <span className="font-mono font-semibold text-slate-200 select-all bg-white/[0.06] px-1.5 py-0.5 rounded border border-white/[0.1]">
                 {expectedConfirmationText}
               </span>
-              {t('control:power.typePromptSuffix', ' to confirm:')}
+              {t('control:power.typePromptSuffix')}
             </span>
             {isMatch && (
               <span className="text-emerald-400 text-[10px] font-medium">✓ Verified</span>
@@ -179,7 +176,7 @@ export const TypedConfirmModal: React.FC<TypedConfirmModalProps> = ({
             disabled={isLoading}
             className="flex-1 py-2 px-3 bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 border border-white/[0.08] text-xs font-semibold rounded-xl transition cursor-pointer disabled:opacity-40"
           >
-            {cancelLabel || t('common:buttons.cancel', 'Cancel')}
+            {cancelLabel || t('common:buttons.cancel')}
           </button>
           <button
             type="button"
@@ -192,7 +189,7 @@ export const TypedConfirmModal: React.FC<TypedConfirmModalProps> = ({
             }`}
           >
             {isLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-            <span>{confirmLabel || t('common:buttons.confirm', 'Confirm Action')}</span>
+            <span>{confirmLabel || t('common:buttons.confirm')}</span>
           </button>
         </div>
       </div>

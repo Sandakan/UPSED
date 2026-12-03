@@ -136,10 +136,10 @@ export const DurationPickerModal: React.FC<DurationPickerModalProps> = ({
             </div>
             <div>
               <h3 className="text-sm font-semibold text-slate-100">
-                {t('common:duration.customTitle', 'Custom Time Duration')}
+                {t('common:duration.customTitle')}
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                {t('common:duration.customSubtitle', 'Inspect history and graph metrics for specific hours or date ranges')}
+                {t('common:duration.customSubtitle')}
               </p>
             </div>
           </div>
@@ -163,7 +163,7 @@ export const DurationPickerModal: React.FC<DurationPickerModalProps> = ({
             }`}
           >
             <Clock className="w-3.5 h-3.5" />
-            <span>{t('common:duration.relativeMode', 'Relative Duration')}</span>
+            <span>{t('common:duration.relativeMode')}</span>
           </button>
           <button
             type="button"
@@ -175,7 +175,7 @@ export const DurationPickerModal: React.FC<DurationPickerModalProps> = ({
             }`}
           >
             <Calendar className="w-3.5 h-3.5" />
-            <span>{t('common:duration.absoluteMode', 'Date-Time Range')}</span>
+            <span>{t('common:duration.absoluteMode')}</span>
           </button>
         </div>
 
@@ -186,7 +186,7 @@ export const DurationPickerModal: React.FC<DurationPickerModalProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <label className="text-xs font-medium text-slate-300">
-                    {t('common:duration.days', 'Days')}
+                    {t('common:duration.days')}
                   </label>
                   <input
                     type="number"
@@ -199,7 +199,7 @@ export const DurationPickerModal: React.FC<DurationPickerModalProps> = ({
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-xs font-medium text-slate-300">
-                    {t('common:duration.hours', 'Hours')}
+                    {t('common:duration.hours')}
                   </label>
                   <input
                     type="number"
@@ -239,7 +239,7 @@ export const DurationPickerModal: React.FC<DurationPickerModalProps> = ({
             <div className="space-y-3">
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-slate-300">
-                  {t('common:duration.startDateTime', 'Start Date & Time')}
+                  {t('common:duration.startDateTime')}
                 </label>
                 <input
                   type="datetime-local"
@@ -251,7 +251,7 @@ export const DurationPickerModal: React.FC<DurationPickerModalProps> = ({
 
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-slate-300">
-                  {t('common:duration.endDateTime', 'End Date & Time')}
+                  {t('common:duration.endDateTime')}
                 </label>
                 <input
                   type="datetime-local"
@@ -271,14 +271,14 @@ export const DurationPickerModal: React.FC<DurationPickerModalProps> = ({
             onClick={onClose}
             className="px-3.5 py-1.5 rounded-xl border border-white/[0.08] text-xs font-medium text-slate-300 hover:text-white hover:bg-white/[0.05] transition"
           >
-            {t('common:buttons.cancel', 'Cancel')}
+            {t('common:buttons.cancel')}
           </button>
           <button
             type="button"
             onClick={handleApply}
             className="px-4 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-xs font-semibold text-white shadow-sm flex items-center space-x-1.5 transition"
           >
-            <span>{t('common:buttons.apply', 'Apply Duration')}</span>
+            <span>{t('common:buttons.apply')}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>

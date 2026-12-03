@@ -48,16 +48,6 @@ interface HeaderProps {
   isScanning?: boolean;
 }
 
-const PAGE_LABELS: Record<string, string> = {
-  dashboard: 'Dashboard',
-  events:    'Events',
-  control:   'Hardware Control',
-  config:    'Configuration',
-  history:   'History & Graphs',
-  iot:       'IoT Bridge',
-  settings:  'Settings',
-};
-
 export const Header: React.FC<HeaderProps> = React.memo(({
   currentTab,
   selectedUpsId,
@@ -116,7 +106,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const pageLabel = t(`nav:items.${currentTab}`, { defaultValue: PAGE_LABELS[currentTab] ?? currentTab });
+  const pageLabel = t(`nav:items.${currentTab}` as any);
 
   const currentLang = i18n.language?.startsWith('fr') ? 'fr' : 'en';
 
@@ -147,12 +137,12 @@ export const Header: React.FC<HeaderProps> = React.memo(({
           >
             <div className="flex items-center space-x-1.5 text-xs text-slate-300 font-medium min-w-0">
               {activeProfile?.is_primary && (
-                <span title="Primary Master UPS" className="inline-flex shrink-0">
+                <span title={t('nav:device.primaryMaster')} className="inline-flex shrink-0">
                   <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
                 </span>
               )}
               <span className="font-semibold text-white truncate max-w-[120px] sm:max-w-[160px] md:max-w-[200px]">
-                {activeProfile?.name || t('nav:device.noDevice', 'No UPS Selected')}
+                {activeProfile?.name || t('nav:device.noDevice')}
               </span>
             </div>
 
@@ -162,10 +152,10 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             {isScanning && (
               <span
                 className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-cyan-950/80 text-cyan-400 border border-cyan-700/50 text-[10px] font-medium tracking-wide animate-pulse shrink-0"
-                title="Scanning hardware interfaces for connected UPS devices..."
+                title={t('nav:device.scanningTooltip')}
               >
                 <RefreshCw className="w-2.5 h-2.5 animate-spin shrink-0" />
-                <span>Scanning...</span>
+                <span>{t('nav:device.scanningShort')}</span>
               </span>
             )}
 
@@ -192,7 +182,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               >
                 <div className="flex items-center space-x-2">
                   <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
-                    Connected UPS Devices
+                    {t('nav:device.connectedDevices')}
                   </span>
                   {profiles && profiles.length > 0 && (
                     <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-white/[0.06] text-slate-400">
@@ -209,10 +199,10 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                     }}
                     disabled={isScanning}
                     className="flex items-center space-x-1 px-2 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-cyan-300 hover:bg-white/[0.06] transition disabled:opacity-50 cursor-pointer"
-                    title="Scan for hardware"
+                    title={t('nav:device.scanForHardware')}
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isScanning ? 'animate-spin text-cyan-400' : ''}`} />
-                    <span className="text-[11px]">{isScanning ? 'Scanning...' : 'Recheck'}</span>
+                    <span className="text-[11px]">{isScanning ? t('nav:device.scanningShort') : t('nav:device.recheck')}</span>
                   </button>
                 )}
               </div>
@@ -221,8 +211,8 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               <div className="max-h-60 overflow-y-auto py-1.5 custom-scrollbar space-y-0.5">
                 {!profiles || profiles.length === 0 ? (
                   <div className="p-4 text-center space-y-1.5">
-                    <p className="text-xs text-slate-400 italic">No UPS profiles detected.</p>
-                    <p className="text-[11px] text-slate-500">Connect a UPS to set up real-time monitoring.</p>
+                    <p className="text-xs text-slate-400 italic">{t('nav:device.noProfiles')}</p>
+                    <p className="text-[11px] text-slate-500">{t('nav:device.connectPrompt')}</p>
                   </div>
                 ) : (
                   profiles.map((p) => {
@@ -255,7 +245,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                         <div className="flex items-center justify-between min-w-0">
                           <div className="flex items-center space-x-1.5 min-w-0">
                             {p.is_primary && (
-                              <span title="Primary UPS" className="inline-flex shrink-0">
+                              <span title={t('nav:device.primary')} className="inline-flex shrink-0">
                                 <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
                               </span>
                             )}
@@ -301,7 +291,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                     className="w-full flex items-center justify-center space-x-1.5 py-1.5 px-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] transition cursor-pointer disabled:opacity-50"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isScanning ? 'animate-spin text-cyan-400' : ''}`} />
-                    <span>{isScanning ? 'Scanning Interfaces...' : 'Recheck Connected Hardware'}</span>
+                    <span>{isScanning ? t('nav:device.scanningInterfaces') : t('nav:device.recheckHardware')}</span>
                   </button>
                 )}
 
@@ -314,7 +304,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                   className="w-full flex items-center justify-center space-x-1.5 py-1.5 px-2 rounded-xl text-xs font-medium text-emerald-400 hover:text-emerald-300 hover:bg-emerald-950/40 border border-emerald-700/40 transition cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Connect Another UPS Device</span>
+                  <span>{t('nav:device.connectAnother')}</span>
                 </button>
               </div>
             </div>
@@ -330,31 +320,31 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             type="button"
             onClick={() => auth.logout()}
             className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-indigo-950/80 text-indigo-300 border-indigo-700/50 hover:bg-indigo-900/60 transition cursor-pointer"
-            title={`Authenticated as ${auth.status.username}. Click to log out.`}
+            title={t('nav:safetyGate.authenticatedTitle', { username: auth.status.username })}
           >
             <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" />
             <span className="font-mono">{auth.status.username}</span>
-            <span className="text-[10px] text-indigo-400 font-normal opacity-80">· Log Out</span>
+            <span className="text-[10px] text-indigo-400 font-normal opacity-80">· {t('nav:safetyGate.logOut')}</span>
           </button>
         ) : !auth.status?.configured && !auth.status?.os_auth_available ? (
           <button
             type="button"
             onClick={() => auth.openLoginModal()}
             className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-amber-950/80 text-amber-300 border-amber-700/50 hover:bg-amber-900/60 transition cursor-pointer"
-            title="Administrator credentials not configured. Click to initialize."
+            title={t('nav:safetyGate.setupRequiredTitle')}
           >
             <ShieldAlert className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
-            <span>Setup Required</span>
+            <span>{t('nav:safetyGate.setupRequired')}</span>
           </button>
         ) : (
           <button
             type="button"
-            onClick={() => auth.requireAuth(() => {}, 'Unlock UPSED Hardware Operations')}
+            onClick={() => auth.requireAuth(() => {}, t('nav:safetyGate.unlockPrompt'))}
             className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-slate-900/80 text-slate-300 border-white/[0.1] hover:bg-white/[0.06] transition cursor-pointer"
-            title="Write commands protected. Click to unlock."
+            title={t('nav:safetyGate.protectedUnlockTitle')}
           >
             <Lock className="w-3.5 h-3.5 text-slate-400" />
-            <span>Protected · Unlock</span>
+            <span>{t('nav:safetyGate.protectedUnlock')}</span>
           </button>
         )}
 
@@ -364,10 +354,10 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             type="button"
             onClick={onAppUpdateClick}
             className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-emerald-950/80 text-emerald-300 border-emerald-600/50 hover:bg-emerald-900/60 transition cursor-pointer"
-            title={`UPSED v${appUpdateVersion} is available! Click to view and install update.`}
+            title={t('nav:updates.appAvailableTitle', { version: appUpdateVersion })}
           >
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span>App Update · v{appUpdateVersion}</span>
+            <span>{t('nav:updates.appUpdatePill', { version: appUpdateVersion })}</span>
           </button>
         )}
 
@@ -376,10 +366,10 @@ export const Header: React.FC<HeaderProps> = React.memo(({
           <button
             onClick={() => onTabChange('iot')}
             className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-emerald-950/80 text-emerald-300 border-emerald-600/50 hover:bg-emerald-900/60 transition cursor-pointer"
-            title="ESP32 Bridge firmware update available! Click to open IoT firmware panel."
+            title={t('nav:updates.bridgeAvailableTitle')}
           >
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Bridge Update</span>
+            <span>{t('nav:updates.bridgeUpdatePill')}</span>
           </button>
         )}
 
@@ -388,10 +378,10 @@ export const Header: React.FC<HeaderProps> = React.memo(({
           <button
             onClick={() => onTabChange('iot')}
             className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-rose-950/80 text-rose-300 border-rose-600/50 hover:bg-rose-900/60 transition cursor-pointer"
-            title="ESP32 Bridge firmware is outdated and incompatible! Click to update."
+            title={t('nav:updates.bridgeIncompatibleTitle')}
           >
             <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse" />
-            <span>Bridge Incompatible</span>
+            <span>{t('nav:updates.bridgeIncompatiblePill')}</span>
           </button>
         )}
 
@@ -405,10 +395,10 @@ export const Header: React.FC<HeaderProps> = React.memo(({
         <PrimaryButton
           onClick={onOpenAddDeviceModal}
           icon={<Plus className="w-3.5 h-3.5" />}
-          title={t('modals:connect.title', 'Connect UPS Device')}
+          title={t('modals:connect.title')}
         >
-          <span className="hidden xl:inline">{t('modals:connect.title', 'Connect UPS Device')}</span>
-          <span className="hidden sm:inline xl:hidden">{t('common:buttons.connect', 'Connect')}</span>
+          <span className="hidden xl:inline">{t('modals:connect.title')}</span>
+          <span className="hidden sm:inline xl:hidden">{t('common:buttons.connect')}</span>
         </PrimaryButton>
 
         {/* Overflow menu (Actions & Language Switcher) */}
@@ -416,7 +406,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
           <button
             onClick={() => setOverflowOpen((o) => !o)}
             className="p-1.5 rounded-lg text-slate-500 hover:text-slate-200 hover:bg-white/[0.06] transition cursor-pointer"
-            title={t('common:buttons.more', 'More Options')}
+            title={t('common:buttons.more')}
           >
             <MoreHorizontal className="w-4 h-4" />
           </button>
@@ -437,7 +427,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                 <RefreshCw
                   className={`w-3.5 h-3.5 text-slate-400 ${isRefreshing ? 'animate-spin' : ''}`}
                 />
-                <span>{t('common:buttons.refresh', 'Refresh Telemetry')}</span>
+                <span>{t('common:buttons.refresh')}</span>
               </button>
 
               <div className="my-1 border-t" style={{ borderColor: 'var(--border-subtle)' }} />
@@ -445,7 +435,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               {/* Language Switcher Section */}
               <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                 <Languages className="w-3 h-3 text-slate-400" />
-                <span>{t('common:language.label', 'Language')}</span>
+                <span>{t('common:language.label')}</span>
               </div>
 
               <button
@@ -455,7 +445,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               >
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-slate-400 font-semibold">EN</span>
-                  <span>{t('common:language.en', 'English')}</span>
+                  <span>{t('common:language.en')}</span>
                 </div>
                 {currentLang === 'en' && <Check className="w-3.5 h-3.5 text-emerald-400" />}
               </button>
@@ -467,7 +457,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               >
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-slate-400 font-semibold">FR</span>
-                  <span>{t('common:language.fr', 'Français')}</span>
+                  <span>{t('common:language.fr')}</span>
                 </div>
                 {currentLang === 'fr' && <Check className="w-3.5 h-3.5 text-emerald-400" />}
               </button>

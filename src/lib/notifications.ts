@@ -260,7 +260,7 @@ export function getEventInfo(event: EventLogRecord): {
 
   return {
     title: formattedTitle,
-    description: event.message || i18n.t('notifications:defaultHardwareEvent', 'Hardware event reported by UPS.'),
+    description: event.message || i18n.t('notifications:defaultHardwareEvent'),
   };
 }
 

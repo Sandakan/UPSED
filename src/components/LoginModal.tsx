@@ -62,20 +62,20 @@ export const LoginModal: React.FC = () => {
 
     const trimmedUser = username.trim();
     if (!trimmedUser) {
-      setErrorMessage(t('control:auth.usernameRequired', 'Username is required'));
+      setErrorMessage(t('control:auth.usernameRequired'));
       return;
     }
 
     if (password.length < 8) {
       setErrorMessage(
-        t('control:auth.passwordMinLength', 'Password must be at least 8 characters long')
+        t('control:auth.passwordMinLength')
       );
       return;
     }
 
     if (!isConfigured) {
       if (password !== confirmPassword) {
-        setErrorMessage(t('control:auth.passwordMismatch', 'Passwords do not match'));
+        setErrorMessage(t('control:auth.passwordMismatch'));
         return;
       }
     }
@@ -120,16 +120,13 @@ export const LoginModal: React.FC = () => {
             <div>
               <h3 className="text-base font-semibold text-slate-100">
                 {isConfigured
-                  ? t('control:auth.loginTitle', 'Authentication Required')
-                  : t('control:auth.setupTitle', 'Initial Security Setup')}
+                  ? t('control:auth.loginTitle')
+                  : t('control:auth.setupTitle')}
               </h3>
               <p className="text-xs text-slate-400">
                 {isConfigured
-                  ? t('control:auth.loginSubtitle', 'Log in to execute protected hardware commands')
-                  : t(
-                      'control:auth.setupSubtitle',
-                      'Create administrator credentials to protect write operations'
-                    )}
+                  ? t('control:auth.loginSubtitle')
+                  : t('control:auth.setupSubtitle')}
               </p>
             </div>
           </div>
@@ -148,13 +145,10 @@ export const LoginModal: React.FC = () => {
           <KeyRound className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
           <div className="space-y-0.5">
             <p className="font-semibold text-indigo-200">
-              {t('control:auth.barrierTitle', 'Hardware Safety Barrier')}
+              {t('control:auth.barrierTitle')}
             </p>
             <p className="text-[11px] text-indigo-300/90 leading-relaxed">
-              {t(
-                'control:auth.barrierDesc',
-                'Stage T1 telemetry queries remain available to all users. Diagnostic self-tests, persistent parameter modifications, and live power cuts require authenticated credentials.'
-              )}
+              {t('control:auth.barrierDesc')}
             </p>
           </div>
         </div>
@@ -205,7 +199,7 @@ export const LoginModal: React.FC = () => {
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
             <label className="text-[11px] font-mono text-slate-300 block mb-1">
-              {t('control:auth.username', 'Username')}
+              {t('control:auth.username')}
             </label>
             <input
               type="text"
@@ -220,7 +214,7 @@ export const LoginModal: React.FC = () => {
 
           <div>
             <label className="text-[11px] font-mono text-slate-300 block mb-1">
-              {t('control:auth.password', 'Password')}
+              {t('control:auth.password')}
             </label>
             <div className="relative">
               <input
@@ -241,7 +235,7 @@ export const LoginModal: React.FC = () => {
             </div>
             {!isConfigured && (
               <span className="text-[10px] text-slate-400 mt-1 block">
-                {t('control:auth.minLengthHint', 'Minimum 8 characters')}
+                {t('control:auth.passwordPlaceholder')}
               </span>
             )}
           </div>
@@ -249,7 +243,7 @@ export const LoginModal: React.FC = () => {
           {!isConfigured && (
             <div>
               <label className="text-[11px] font-mono text-slate-300 block mb-1">
-                {t('control:auth.confirmPassword', 'Confirm Password')}
+                {t('control:auth.confirmPassword')}
               </label>
               <input
                 type={showPassword ? 'text' : 'password'}
@@ -270,7 +264,7 @@ export const LoginModal: React.FC = () => {
               disabled={isSubmitting}
               className="flex-1 py-2 px-3 bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 border border-white/[0.08] text-xs font-semibold rounded-xl transition cursor-pointer disabled:opacity-40"
             >
-              {t('common:buttons.cancel', 'Cancel')}
+              {t('common:buttons.cancel')}
             </button>
             <button
               type="submit"
@@ -280,8 +274,8 @@ export const LoginModal: React.FC = () => {
               {isSubmitting && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
               <span>
                 {isConfigured
-                  ? t('control:auth.loginBtn', 'Log In')
-                  : t('control:auth.setupBtn', 'Create Credentials')}
+                  ? t('control:auth.loginSubmit')
+                  : t('control:auth.setupSubmit')}
               </span>
             </button>
           </div>

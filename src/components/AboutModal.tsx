@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { X, Cpu, ExternalLink, History, RefreshCw, AlertCircle, Info, Download, CheckCircle2 } from 'lucide-react';
 import { getVersion } from '@tauri-apps/api/app';
 import { marked } from 'marked';
@@ -16,6 +17,7 @@ export interface AboutModalProps {
 type AboutTab = 'overview' | 'changelog';
 
 export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, updater }) => {
+  const { t } = useTranslation(['modals', 'common']);
   const [shouldRender, setShouldRender] = useState(isOpen);
   const [isClosing, setIsClosing] = useState(false);
   const [appVersion, setAppVersion] = useState('0.1.0');
@@ -37,7 +39,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, updater
     try {
       const res = await fetch(APP_CHANGELOG_RAW_URL);
       if (!res.ok) {
-        throw new Error(`Failed to load changelog from GitHub (${res.status} ${res.statusText})`);
+        throw new Error(t('modals:about.changelogFetchFailed', { status: res.status, statusText: res.statusText }));
       }
       const text = await res.text();
       setChangelogContent(text);
@@ -47,7 +49,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, updater
     } finally {
       setIsChangelogLoading(false);
     }
-  }, []);
+  }, [t]);
 
   // Manage enter and exit animation lifecycle (matching DeviceConnectModal)
   useEffect(() => {
@@ -113,7 +115,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, updater
               </span>
             </div>
             <p className="text-xs text-slate-400">
-              Cross-Platform Voltronic UPS Manager
+              {t('modals:about.subtitle')}
             </p>
           </div>
           <div className="flex items-center space-x-1.5">
@@ -123,8 +125,8 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, updater
                 onClick={() => fetchChangelog()}
                 disabled={isChangelogLoading}
                 className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-white/[0.06] rounded-lg transition cursor-pointer disabled:opacity-50"
-                title="Refresh Changelog"
-                aria-label="Refresh Changelog"
+                title={t('modals:about.refreshChangelog')}
+                aria-label={t('modals:about.refreshChangelog')}
               >
                 <RefreshCw
                   className={`w-4 h-4 ${isChangelogLoading ? 'animate-spin text-emerald-400' : ''}`}
@@ -135,7 +137,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, updater
               type="button"
               onClick={onClose}
               className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-white/[0.06] rounded-lg transition cursor-pointer"
-              aria-label="Close dialog"
+              aria-label={t('common:buttons.closeDialog')}
             >
               <X className="w-4 h-4" />
             </button>
@@ -154,7 +156,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, updater
             }`}
           >
             <Info className="w-3.5 h-3.5" />
-            <span>Overview</span>
+            <span>{t('modals:about.tabs.overview')}</span>
           </button>
           <button
             type="button"
@@ -171,7 +173,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, updater
             }`}
           >
             <History className="w-3.5 h-3.5" />
-            <span>Release Notes</span>
+            <span>{t('modals:about.tabs.changelog')}</span>
           </button>
         </div>
 
@@ -180,48 +182,45 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, updater
           <div className="p-5 space-y-4 text-xs overflow-y-auto max-h-[60vh] custom-scrollbar">
             {/* Overview */}
             <p className="text-slate-300 leading-relaxed text-xs">
-              A high-performance, memory-safe desktop manager for{' '}
-              <strong className="text-slate-100 font-semibold">Voltronic Power</strong> and
-              rebranded uninterruptible power supplies (Axpert, Mecer, MPP Solar, Effekta, RCT,
-              Prolink).
+              {t('modals:about.overviewPrefix')}{' '}
+              <strong className="text-slate-100 font-semibold">Voltronic Power</strong>{' '}
+              {t('modals:about.overviewSuffix')}
             </p>
 
             {/* Architecture Highlights Card */}
             <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3.5 space-y-1.5">
               <div className="flex items-center space-x-2 text-slate-200 font-medium">
                 <Cpu className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Direct Hardware Architecture</span>
+                <span>{t('modals:about.architectureTitle')}</span>
               </div>
               <p className="text-slate-400 text-[11px] leading-relaxed">
-                Built on Tauri v2, Rust async runtime, and React 19. Communicates directly with
-                hardware via native USB HID or RS-232 serial with zero external web servers and an
-                incremental 4-stage safety command gate.
+                {t('modals:about.architectureDesc')}
               </p>
             </div>
 
             {/* Technical Specifications */}
             <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3.5 space-y-2">
               <div className="flex justify-between items-center py-1 border-b border-white/[0.05]">
-                <span className="text-slate-400">Supported Protocols</span>
+                <span className="text-slate-400">{t('modals:about.specs.protocols')}</span>
                 <span className="font-mono text-slate-200 text-[11px]">
                   Megatec, P00, P01, P02, P03, P04
                 </span>
               </div>
               <div className="flex justify-between items-center py-1 border-b border-white/[0.05]">
-                <span className="text-slate-400">Hardware Transports</span>
+                <span className="text-slate-400">{t('modals:about.specs.transports')}</span>
                 <span className="font-mono text-slate-200 text-[11px]">
-                  USB HID (0665:5161), Serial COM
+                  {t('modals:about.specs.transportsValue')}
                 </span>
               </div>
               <div className="flex justify-between items-center py-1 border-b border-white/[0.05]">
-                <span className="text-slate-400">Telemetry Database</span>
+                <span className="text-slate-400">{t('modals:about.specs.database')}</span>
                 <span className="font-mono text-slate-200 text-[11px]">
-                  SQLite WAL (upsed.db)
+                  {t('modals:about.specs.databaseValue')}
                 </span>
               </div>
               <div className="flex justify-between items-center py-1">
-                <span className="text-slate-400">Safety Command Gate</span>
-                <span className="font-mono text-emerald-400 text-[11px]">4-Tier Active (T1–T4)</span>
+                <span className="text-slate-400">{t('modals:about.specs.safetyGate')}</span>
+                <span className="font-mono text-emerald-400 text-[11px]">{t('modals:about.specs.safetyGateValue')}</span>
               </div>
             </div>
           </div>
@@ -230,13 +229,13 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, updater
             {isChangelogLoading ? (
               <div className="py-20 flex flex-col items-center justify-center space-y-3 text-slate-400">
                 <RefreshCw className="w-7 h-7 animate-spin text-emerald-400" />
-                <span className="text-xs">Fetching latest release notes from GitHub...</span>
+                <span className="text-xs">{t('modals:about.loadingChangelog')}</span>
               </div>
             ) : changelogError ? (
               <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 space-y-3">
                 <div className="flex items-center space-x-2.5 text-red-400">
                   <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                  <span className="text-xs font-semibold">Unable to Load Release Notes</span>
+                  <span className="text-xs font-semibold">{t('modals:about.changelogErrorTitle')}</span>
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">{changelogError}</p>
                 <div className="pt-1">
@@ -245,7 +244,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, updater
                     onClick={() => fetchChangelog()}
                     className="px-3 py-1.5 rounded-lg text-xs font-medium bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/30 transition cursor-pointer"
                   >
-                    Retry Connection
+                    {t('modals:about.retryConnection')}
                   </button>
                 </div>
               </div>
@@ -269,7 +268,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, updater
               rel="noopener noreferrer"
               className="flex items-center space-x-1.5 px-3 py-2 text-xs font-medium text-slate-300 hover:text-white hover:bg-white/[0.06] rounded-xl border border-white/[0.08] transition cursor-pointer"
             >
-              <span>{activeTab === 'changelog' ? 'View on GitHub' : 'GitHub Repository'}</span>
+              <span>{activeTab === 'changelog' ? t('modals:about.viewOnGithub') : t('modals:about.githubRepo')}</span>
               <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
             </a>
 
@@ -284,8 +283,8 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, updater
                   <Download className="w-3.5 h-3.5" />
                   <span>
                     {updater.status === 'downloading'
-                      ? `Downloading ${updater.progress.percent}%`
-                      : `Update to v${updater.update.version}`}
+                      ? t('modals:about.downloading', { percent: updater.progress.percent })
+                      : t('modals:about.updateTo', { version: updater.update.version })}
                   </span>
                 </button>
               ) : (
@@ -305,12 +304,12 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, updater
                   )}
                   <span>
                     {updater.status === 'checking'
-                      ? 'Checking...'
+                      ? t('modals:about.checking')
                       : updater.status === 'up-to-date'
-                      ? 'Up to date'
+                      ? t('modals:about.upToDate')
                       : updater.status === 'error'
-                      ? 'Update check failed'
-                      : 'Check for Updates'}
+                      ? t('modals:about.checkFailed')
+                      : t('modals:about.checkForUpdates')}
                   </span>
                 </button>
               )
@@ -318,7 +317,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, updater
           </div>
 
           <PrimaryButton onClick={onClose} size="md">
-            Close
+            {t('common:buttons.close')}
           </PrimaryButton>
           {updater?.status === 'error' && updater.error && (
             <p className="w-full text-[11px] text-rose-400 pt-1 break-words">

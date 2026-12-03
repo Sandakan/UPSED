@@ -3,6 +3,7 @@ import { check, Update } from '@tauri-apps/plugin-updater';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { getVersion } from '@tauri-apps/api/app';
 import { toast } from 'react-hot-toast';
+import i18n from './i18n';
 import { version as pkgVersion } from '../../package.json';
 import type { EventSeverity } from './types';
 
@@ -138,8 +139,10 @@ export function useAppUpdater(): AppUpdaterState {
           setStatus('available');
           if (manual) {
             emitUpdateToast(
-              `UPSED v${available.version} Available`,
-              'A new signed release is ready to download and install.',
+              i18n.t('settings:updates.toasts.availableTitle', {
+                version: available.version,
+              }),
+              i18n.t('settings:updates.toasts.availableDesc'),
               'info',
               'APP_UPDATE_AVAILABLE'
             );
@@ -149,8 +152,10 @@ export function useAppUpdater(): AppUpdaterState {
           setStatus(manual ? 'up-to-date' : 'idle');
           if (manual) {
             emitUpdateToast(
-              'UPSED is Up to Date',
-              `You are running the latest version (v${currentVersion}).`,
+              i18n.t('settings:updates.toasts.upToDateTitle'),
+              i18n.t('settings:updates.toasts.upToDateDesc', {
+                version: currentVersion,
+              }),
               'success',
               'APP_UP_TO_DATE'
             );
@@ -162,7 +167,12 @@ export function useAppUpdater(): AppUpdaterState {
         if (manual) {
           setError(msg);
           setStatus('error');
-          emitUpdateToast('Update Check Failed', msg, 'critical', 'APP_UPDATE_ERR');
+          emitUpdateToast(
+            i18n.t('settings:updates.toasts.checkFailedTitle'),
+            msg,
+            'critical',
+            'APP_UPDATE_ERR'
+          );
         } else {
           setStatus('idle');
         }
@@ -203,7 +213,12 @@ export function useAppUpdater(): AppUpdaterState {
       const msg = err instanceof Error ? err.message : String(err);
       setError(msg);
       setStatus('error');
-      emitUpdateToast('Update Install Failed', msg, 'critical', 'APP_UPDATE_INSTALL_ERR');
+      emitUpdateToast(
+        i18n.t('settings:updates.toasts.installFailedTitle'),
+        msg,
+        'critical',
+        'APP_UPDATE_INSTALL_ERR'
+      );
     }
   }, [update]);
 

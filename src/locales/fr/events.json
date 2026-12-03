@@ -36,7 +36,8 @@
   },
   "actions": {
     "ack": "Acquitter",
-    "acknowledged": "Acquitté"
+    "acknowledged": "Acquitté",
+    "detailsTooltip": "Détails de l'événement"
   },
   "empty": "Aucun événement matériel ne correspond aux critères.",
   "pagination": {

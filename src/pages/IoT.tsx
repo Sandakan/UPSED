@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Cpu,
   Wifi,
@@ -76,124 +77,125 @@ export interface IoTProps {
 }
 
 const BridgeLedGuide: React.FC = () => {
+  const { t } = useTranslation(['iot', 'common']);
   const [isExpanded, setIsExpanded] = useState(false);
 
   const LED_STATES = [
     {
       color: 'bg-emerald-400',
       shadow: 'shadow-[0_0_10px_#34d399]',
-      pattern: 'Solid Green (Blue tick)',
-      title: 'Proxy Mode · UPSED Connected',
-      desc: 'Normal operation. AC grid is healthy, exchanging real-time telemetry with UPSED (brief 60ms Blue flash on each poll).',
-      badge: 'Normal',
+      pattern: t('iot:led.states.proxy.pattern'),
+      title: t('iot:led.states.proxy.title'),
+      desc: t('iot:led.states.proxy.desc'),
+      badge: t('iot:led.states.proxy.badge'),
       badgeClass: 'bg-emerald-950/60 text-emerald-400 border-emerald-700/40',
     },
     {
       color: 'bg-cyan-400 animate-pulse',
       shadow: 'shadow-[0_0_10px_#22d3ee]',
-      pattern: 'Breathing Cyan (2.4s pulse)',
-      title: 'Standalone Logging · PSRAM Active',
-      desc: 'Wi-Fi is connected, but UPSED desktop is offline. Bridge is autonomously buffering telemetry to 8MB PSRAM ring buffer.',
-      badge: 'Buffering',
+      pattern: t('iot:led.states.standalone.pattern'),
+      title: t('iot:led.states.standalone.title'),
+      desc: t('iot:led.states.standalone.desc'),
+      badge: t('iot:led.states.standalone.badge'),
       badgeClass: 'bg-cyan-950/60 text-cyan-400 border-cyan-700/40',
     },
     {
       color: 'bg-rose-600 animate-pulse',
       shadow: 'shadow-[0_0_12px_#e11d48]',
-      pattern: 'Pulsing Alert Red (700ms)',
-      title: 'Power Outage · Running on Battery',
-      desc: 'CRITICAL: Utility Fail bit detected. AC grid power is lost and UPS inverter is supplying power from battery.',
-      badge: 'On Battery',
+      pattern: t('iot:led.states.outage.pattern'),
+      title: t('iot:led.states.outage.title'),
+      desc: t('iot:led.states.outage.desc'),
+      badge: t('iot:led.states.outage.badge'),
       badgeClass: 'bg-rose-950/60 text-rose-400 border-rose-700/40',
     },
     {
       color: 'bg-amber-400 animate-pulse',
       shadow: 'shadow-[0_0_10px_#f59e0b]',
-      pattern: 'Pulsing Yellow (1.5s pulse)',
-      title: 'UPS RS-232 Port Offline / NAK',
-      desc: 'Bridge is running, but the UPS RS-232 communication cable is disconnected, or the UPS is returning NAK.',
-      badge: 'UPS Offline',
+      pattern: t('iot:led.states.upsOffline.pattern'),
+      title: t('iot:led.states.upsOffline.title'),
+      desc: t('iot:led.states.upsOffline.desc'),
+      badge: t('iot:led.states.upsOffline.badge'),
       badgeClass: 'bg-amber-950/60 text-amber-400 border-amber-700/40',
     },
     {
       color: 'bg-amber-500 animate-ping',
       shadow: 'shadow-[0_0_10px_#f59e0b]',
-      pattern: 'Pulsing Amber (900ms pulse)',
-      title: 'Wi-Fi Connecting / Associating',
-      desc: 'Bridge is actively associating with the configured 2.4GHz Wi-Fi access point and waiting for DHCP IP assignment.',
-      badge: 'Connecting',
+      pattern: t('iot:led.states.wifiConnecting.pattern'),
+      title: t('iot:led.states.wifiConnecting.title'),
+      desc: t('iot:led.states.wifiConnecting.desc'),
+      badge: t('iot:led.states.wifiConnecting.badge'),
       badgeClass: 'bg-amber-950/60 text-amber-400 border-amber-700/40',
     },
     {
       color: 'bg-rose-500 animate-bounce',
       shadow: 'shadow-[0_0_10px_#f43f5e]',
-      pattern: 'Fast Double-Blink Red (1.2s)',
-      title: 'Wi-Fi Auth Error (AUTH_FAIL)',
-      desc: 'Incorrect Wi-Fi password (AUTH_FAIL) or router AP rejected connection (Reason 202). Check network credentials.',
-      badge: 'Auth Error',
+      pattern: t('iot:led.states.wifiAuthError.pattern'),
+      title: t('iot:led.states.wifiAuthError.title'),
+      desc: t('iot:led.states.wifiAuthError.desc'),
+      badge: t('iot:led.states.wifiAuthError.badge'),
       badgeClass: 'bg-rose-950/60 text-rose-400 border-rose-700/40',
     },
     {
       color: 'bg-amber-600 animate-pulse',
       shadow: 'shadow-[0_0_10px_#d97706]',
-      pattern: 'Slow Blinking Amber (1s cycle)',
-      title: 'Wi-Fi Disconnected / Retrying',
-      desc: 'Bridge disconnected from Wi-Fi access point. Performing periodic automatic reconnect attempts every 30 seconds.',
-      badge: 'Wi-Fi Down',
+      pattern: t('iot:led.states.wifiDown.pattern'),
+      title: t('iot:led.states.wifiDown.title'),
+      desc: t('iot:led.states.wifiDown.desc'),
+      badge: t('iot:led.states.wifiDown.badge'),
       badgeClass: 'bg-amber-950/60 text-amber-500 border-amber-700/40',
     },
     {
       color: 'bg-fuchsia-500 animate-ping',
       shadow: 'shadow-[0_0_10px_#d946ef]',
-      pattern: 'Blinking Magenta (200ms cycle)',
-      title: 'OTA Authenticating / Lease Staged',
-      desc: 'ArduinoOTA UDP invite/handshake received or 90-second HTTP OTA lease active on port 8080 awaiting upload token.',
-      badge: 'OTA Auth',
+      pattern: t('iot:led.states.otaAuth.pattern'),
+      title: t('iot:led.states.otaAuth.title'),
+      desc: t('iot:led.states.otaAuth.desc'),
+      badge: t('iot:led.states.otaAuth.badge'),
       badgeClass: 'bg-fuchsia-950/60 text-fuchsia-300 border-fuchsia-700/40',
     },
     {
       color: 'bg-fuchsia-400 animate-pulse',
       shadow: 'shadow-[0_0_12px_#e879f9]',
-      pattern: 'Pulsing Magenta (800ms wave)',
-      title: 'Wireless Firmware Streaming',
-      desc: 'Active firmware streaming and flash write in progress over Wi-Fi (ArduinoOTA port 3232 or HTTP port 8080). LED refreshes on each chunk.',
-      badge: 'OTA Flashing',
+      pattern: t('iot:led.states.otaFlashing.pattern'),
+      title: t('iot:led.states.otaFlashing.title'),
+      desc: t('iot:led.states.otaFlashing.desc'),
+      badge: t('iot:led.states.otaFlashing.badge'),
       badgeClass: 'bg-fuchsia-950/60 text-fuchsia-400 border-fuchsia-700/40',
     },
     {
       color: 'bg-emerald-500',
       shadow: 'shadow-[0_0_12px_#10b981]',
-      pattern: 'Solid Green Flash (250ms)',
-      title: 'OTA Flashing Complete · Rebooting',
-      desc: 'Firmware binary committed cleanly to flash partition without checksum errors. Bridge is rebooting into new firmware.',
-      badge: 'Rebooting',
+      pattern: t('iot:led.states.otaComplete.pattern'),
+      title: t('iot:led.states.otaComplete.title'),
+      desc: t('iot:led.states.otaComplete.desc'),
+      badge: t('iot:led.states.otaComplete.badge'),
       badgeClass: 'bg-emerald-950/60 text-emerald-300 border-emerald-700/40',
     },
     {
       color: 'bg-purple-500 animate-pulse',
       shadow: 'shadow-[0_0_10px_#a855f7]',
-      pattern: 'Periodic Violet Pulse (450ms)',
-      title: 'Tuya Cloud Connecting / Syncing',
-      desc: 'ESP32 is acquiring NTP time, resolving broker DNS, or establishing TLS handshake with TuyaLink Cloud (overlaid on base mode).',
-      badge: 'Tuya Sync',
+      pattern: t('iot:led.states.tuyaSync.pattern'),
+      title: t('iot:led.states.tuyaSync.title'),
+      desc: t('iot:led.states.tuyaSync.desc'),
+      badge: t('iot:led.states.tuyaSync.badge'),
       badgeClass: 'bg-purple-950/60 text-purple-400 border-purple-700/40',
     },
     {
       color: 'bg-orange-500 animate-ping',
       shadow: 'shadow-[0_0_10px_#f97316]',
-      pattern: 'Periodic Orange Double-Blink',
-      title: 'Tuya Cloud Error / Auth Failure',
-      desc: 'Tuya connection failed or credentials rejected (rc=4/5). Reconnecting with exponential backoff (overlaid on base mode).',
-      badge: 'Tuya Fault',
+      pattern: t('iot:led.states.tuyaFault.pattern'),
+      title: t('iot:led.states.tuyaFault.title'),
+      desc: t('iot:led.states.tuyaFault.desc'),
+      badge: t('iot:led.states.tuyaFault.badge'),
       badgeClass: 'bg-orange-950/60 text-orange-400 border-orange-700/40',
     },
     {
       color: 'bg-emerald-200',
       shadow: 'shadow-[0_0_8px_#a7f3d0]',
-      pattern: 'Momentary Mint Flash (80ms)',
-      title: 'Tuya Telemetry Published',
-      desc: 'Brief mint/white tick rendered each time a 19-DP telemetry snapshot report is successfully delivered to TuyaLink.',
-      badge: 'Tuya Publish',
+      pattern: t('iot:led.states.tuyaPublish.pattern'),
+      title: t('iot:led.states.tuyaPublish.title'),
+      desc: t('iot:led.states.tuyaPublish.desc'),
+      badge: t('iot:led.states.tuyaPublish.badge'),
       badgeClass: 'bg-emerald-950/60 text-emerald-300 border-emerald-700/40',
     },
   ];
@@ -204,15 +206,15 @@ const BridgeLedGuide: React.FC = () => {
         <div className="flex items-center space-x-2.5">
           <Radio className="w-5 h-5 text-amber-400 shrink-0" />
           <div>
-            <h3 className="text-base font-semibold text-white">ESP32 Hardware Status LED Diagnostic Guide</h3>
-            <p className="text-xs text-slate-400">Onboard WS2812 RGB LED color and blink pattern reference</p>
+            <h3 className="text-base font-semibold text-white">{t('iot:led.guideTitle')}</h3>
+            <p className="text-xs text-slate-400">{t('iot:led.guideSubtitle')}</p>
           </div>
         </div>
         <button
           onClick={() => setIsExpanded(!isExpanded)}
           className="text-xs text-slate-300 hover:text-white px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.08] transition cursor-pointer"
         >
-          {isExpanded ? 'Hide Guide' : 'View Status LED Guide'}
+          {isExpanded ? t('iot:led.hideGuide') : t('iot:led.viewGuide')}
         </button>
       </div>
 
@@ -270,6 +272,7 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
   onStatusUpdate,
   onRefresh,
 }) => {
+  const { t } = useTranslation(['iot', 'common']);
   const auth = useAuth();
   const isAuthenticated = Boolean(auth.status?.authenticated);
 
@@ -337,11 +340,11 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
       onStatusUpdate(updated);
       await onRefresh();
       if (nextVal === 1) {
-        toast.success('Bridge manual night mode activated');
+        toast.success(t('iot:led.toastManualNight'));
       } else if (nextVal === -1) {
-        toast.success('Bridge manual daylight mode activated');
+        toast.success(t('iot:led.toastManualDay'));
       } else {
-        toast.success('Bridge returned to automatic schedule');
+        toast.success(t('iot:led.toastAutoSchedule'));
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
@@ -370,13 +373,13 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
         onStatusUpdate(updated);
         await onRefresh();
         setIsDirty(false);
-        toast.success('Hardware LED illumination policy saved to ESP32 NVS');
+        toast.success(t('iot:led.toastSaved'));
       } catch (err) {
         toast.error(err instanceof Error ? err.message : String(err));
       } finally {
         setIsSaving(false);
       }
-    }, 'Authorize Hardware LED Illumination Policy Update');
+    }, t('iot:led.authPrompt'));
   };
 
   return (
@@ -387,36 +390,40 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
           <Moon className="w-5 h-5 text-indigo-400 shrink-0" />
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-base font-semibold text-white">Hardware LED Illumination & Sleep Policies</h3>
+              <h3 className="text-base font-semibold text-white">{t('iot:led.policyTitle')}</h3>
               {status?.night_mode_active ? (
                 <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
                   <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
-                  Night Active ({status.night_mode_type === 'off' ? 'Dark' : `${status.night_dim_pct}% Dim`})
+                  {t('iot:led.nightActive', {
+                    mode: status.night_mode_type === 'off' ? t('iot:led.dark') : t('iot:led.dimPct', { pct: status.night_dim_pct }),
+                  })}
                 </span>
               ) : status?.proxy_stealth_active ? (
                 <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
                   <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-                  Desk Stealth Active ({status.proxy_stealth_type === 'off' ? 'Dark' : `${status.proxy_stealth_dim_pct}% Dim`})
+                  {t('iot:led.stealthActive', {
+                    mode: status.proxy_stealth_type === 'off' ? t('iot:led.dark') : t('iot:led.dimPct', { pct: status.proxy_stealth_dim_pct }),
+                  })}
                 </span>
               ) : (
                 <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                   <Sun className="w-3.5 h-3.5 text-amber-400" />
-                  Daylight Active (100%)
+                  {t('iot:led.daylightActive')}
                 </span>
               )}
               {status?.night_override === 1 && (
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-indigo-950/80 text-indigo-300 border border-indigo-700/50">
-                  Manual Night
+                  {t('iot:led.manualNight')}
                 </span>
               )}
               {status?.night_override === -1 && (
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-950/80 text-amber-300 border border-amber-700/50">
-                  Manual Day
+                  {t('iot:led.manualDay')}
                 </span>
               )}
             </div>
             <p className="text-xs text-slate-400">
-              Automated bedtime dimming, desktop distraction-free stealth mode, and critical alarm bypass
+              {t('iot:led.policySubtitle')}
             </p>
           </div>
         </div>
@@ -433,17 +440,17 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
           ) : status?.night_override !== 0 && status?.night_override !== undefined ? (
             <>
               <RotateCcw className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Resume Clock Schedule</span>
+              <span>{t('iot:led.resumeSchedule')}</span>
             </>
           ) : status?.night_mode_active ? (
             <>
               <Sun className="w-3.5 h-3.5 text-amber-400" />
-              <span>Force Daylight Mode</span>
+              <span>{t('iot:led.forceDaylight')}</span>
             </>
           ) : (
             <>
               <Moon className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Force Night Mode Now</span>
+              <span>{t('iot:led.forceNight')}</span>
             </>
           )}
         </button>
@@ -456,7 +463,7 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <Clock className="w-4 h-4 text-indigo-400" />
-              <span className="text-sm font-semibold text-white">Automated Night Schedule</span>
+              <span className="text-sm font-semibold text-white">{t('iot:led.nightScheduleTitle')}</span>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
               <input
@@ -473,13 +480,13 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
           </div>
 
           <p className="text-xs text-slate-400 leading-relaxed">
-            Automatically dims or turns off the bridge status LED during sleeping hours. Ideal when your UPS is in or near a bedroom.
+            {t('iot:led.nightScheduleDesc')}
           </p>
 
           {/* Time Span Inputs */}
           <div className="grid grid-cols-2 gap-3 pt-1">
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">Night Begins (Bedtime)</label>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">{t('iot:led.nightBegins')}</label>
               <input
                 type="time"
                 value={nightStartTime}
@@ -492,7 +499,7 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">Night Ends (Sunrise)</label>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">{t('iot:led.nightEnds')}</label>
               <input
                 type="time"
                 value={nightEndTime}
@@ -508,7 +515,7 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
 
           {/* Night Style Mode Options */}
           <div className="space-y-1.5 pt-1">
-            <label className="block text-[11px] font-medium text-slate-300">Night Illumination Style</label>
+            <label className="block text-[11px] font-medium text-slate-300">{t('iot:led.nightStyleLabel')}</label>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -523,8 +530,8 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
                     : 'border-white/[0.06] bg-white/[0.02] text-slate-400 hover:text-white'
                 }`}
               >
-                <div className="text-xs font-semibold mb-0.5">Dimmed Glow</div>
-                <div className="text-[10px] text-slate-400">Subtle ambient glow</div>
+                <div className="text-xs font-semibold mb-0.5">{t('iot:led.dimmedGlow')}</div>
+                <div className="text-[10px] text-slate-400">{t('iot:led.dimmedGlowSub')}</div>
               </button>
               <button
                 type="button"
@@ -539,8 +546,8 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
                     : 'border-white/[0.06] bg-white/[0.02] text-slate-400 hover:text-white'
                 }`}
               >
-                <div className="text-xs font-semibold mb-0.5">Completely Dark</div>
-                <div className="text-[10px] text-slate-400">0% brightness (Off)</div>
+                <div className="text-xs font-semibold mb-0.5">{t('iot:led.completelyDark')}</div>
+                <div className="text-[10px] text-slate-400">{t('iot:led.completelyDarkSub')}</div>
               </button>
             </div>
           </div>
@@ -549,7 +556,7 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
           {nightType === 'dimmed' && (
             <div className="space-y-1.5 pt-1">
               <div className="flex items-center justify-between text-[11px]">
-                <span className="text-slate-300">Night Glow Brightness</span>
+                <span className="text-slate-300">{t('iot:led.nightBrightness')}</span>
                 <span className="text-indigo-400 font-mono font-semibold">{nightDimPct}%</span>
               </div>
               <input
@@ -566,9 +573,9 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
                 className="w-full accent-indigo-500 disabled:opacity-40 cursor-pointer"
               />
               <div className="flex justify-between text-[9px] text-slate-500 font-mono">
-                <span>5% (Minimum)</span>
-                <span>10% (Default)</span>
-                <span>30% (Max)</span>
+                <span>{t('iot:led.minPct')}</span>
+                <span>{t('iot:led.defaultPct')}</span>
+                <span>{t('iot:led.maxPct')}</span>
               </div>
             </div>
           )}
@@ -588,10 +595,10 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
               />
               <div>
                 <span className="text-xs font-medium text-slate-200">
-                  Wake LED on Power Failure & Faults (Recommended)
+                  {t('iot:led.wakeOnAlarmTitle')}
                 </span>
                 <p className="text-[10px] text-slate-400 leading-normal">
-                  Critical alarms (utility grid outage / running on battery, inverter errors, OTA flash) immediately wake the LED at 100% full brightness.
+                  {t('iot:led.wakeOnAlarmDesc')}
                 </p>
               </div>
             </label>
@@ -604,7 +611,7 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
                 <Sliders className="w-4 h-4 text-cyan-400" />
-                <span className="text-sm font-semibold text-white">Desk Stealth Mode (When In Use)</span>
+                <span className="text-sm font-semibold text-white">{t('iot:led.stealthTitle')}</span>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
                 <input
@@ -621,12 +628,12 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
             </div>
 
             <p className="text-xs text-slate-400 leading-relaxed">
-              Mutes or dims the LED while the UPSED desktop app is actively connected on your desk. Prevents peripheral glare while you work.
+              {t('iot:led.stealthDesc')}
             </p>
 
             {/* Stealth Style Mode Options */}
             <div className="space-y-1.5 pt-1">
-              <label className="block text-[11px] font-medium text-slate-300">Desk Stealth Style</label>
+              <label className="block text-[11px] font-medium text-slate-300">{t('iot:led.stealthStyleLabel')}</label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -641,8 +648,8 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
                       : 'border-white/[0.06] bg-white/[0.02] text-slate-400 hover:text-white'
                   }`}
                 >
-                  <div className="text-xs font-semibold mb-0.5">Dimmed Glow</div>
-                  <div className="text-[10px] text-slate-400">Gentle desk lighting</div>
+                  <div className="text-xs font-semibold mb-0.5">{t('iot:led.dimmedGlow')}</div>
+                  <div className="text-[10px] text-slate-400">{t('iot:led.stealthDimSub')}</div>
                 </button>
                 <button
                   type="button"
@@ -657,8 +664,8 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
                       : 'border-white/[0.06] bg-white/[0.02] text-slate-400 hover:text-white'
                   }`}
                 >
-                  <div className="text-xs font-semibold mb-0.5">Completely Dark</div>
-                  <div className="text-[10px] text-slate-400">Zero glare (Off)</div>
+                  <div className="text-xs font-semibold mb-0.5">{t('iot:led.completelyDark')}</div>
+                  <div className="text-[10px] text-slate-400">{t('iot:led.stealthDarkSub')}</div>
                 </button>
               </div>
             </div>
@@ -667,7 +674,7 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
             {stealthType === 'dimmed' && (
               <div className="space-y-1.5 pt-1">
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-slate-300">Stealth Glow Brightness</span>
+                  <span className="text-slate-300">{t('iot:led.stealthBrightness')}</span>
                   <span className="text-cyan-400 font-mono font-semibold">{stealthDimPct}%</span>
                 </div>
                 <input
@@ -684,16 +691,16 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
                   className="w-full accent-cyan-500 disabled:opacity-40 cursor-pointer"
                 />
                 <div className="flex justify-between text-[9px] text-slate-500 font-mono">
-                  <span>5% (Subtle)</span>
-                  <span>10% (Default)</span>
-                  <span>30% (Max)</span>
+                  <span>{t('iot:led.subtlePct')}</span>
+                  <span>{t('iot:led.defaultPct')}</span>
+                  <span>{t('iot:led.maxPct')}</span>
                 </div>
               </div>
             )}
           </div>
 
           <div className="pt-3 border-t border-white/[0.06] text-[11px] text-slate-400 leading-relaxed">
-            <span className="font-semibold text-slate-300">Automatic Restore:</span> When you shut down or put your computer to sleep, the bridge transitions back to its standard daylight or bedtime schedule.
+            <span className="font-semibold text-slate-300">{t('iot:led.autoRestoreLabel')}</span> {t('iot:led.autoRestoreDesc')}
           </div>
         </div>
       </div>
@@ -702,9 +709,9 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
       <div className="pt-4 border-t border-white/[0.08] flex items-center justify-between">
         <div className="flex items-center space-x-2">
           {isDirty ? (
-            <span className="text-xs text-amber-400 font-medium">Unsaved changes</span>
+            <span className="text-xs text-amber-400 font-medium">{t('iot:led.unsavedChanges')}</span>
           ) : (
-            <span className="text-xs text-slate-500">Settings synced with ESP32 NVS</span>
+            <span className="text-xs text-slate-500">{t('iot:led.syncedNvs')}</span>
           )}
         </div>
         <div className="flex items-center space-x-2">
@@ -714,7 +721,7 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
               onClick={handleReset}
               className="px-3 py-1.5 rounded-xl text-xs text-slate-400 hover:text-white transition cursor-pointer"
             >
-              Discard Changes
+              {t('iot:led.discardChanges')}
             </button>
           )}
           <PrimaryButton
@@ -726,7 +733,7 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
             {isSaving ? (
               <>
                 <RefreshCw className="w-3.5 h-3.5 animate-spin mr-1.5" />
-                Saving to Bridge...
+                {t('iot:led.savingBridge')}
               </>
             ) : (
               <>
@@ -735,7 +742,7 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
                 ) : (
                   <Send className="w-3.5 h-3.5 mr-1.5" />
                 )}
-                Save Illumination Policy
+                {t('iot:led.savePolicy')}
               </>
             )}
           </PrimaryButton>
@@ -746,6 +753,7 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
 };
 
 export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, onFirmwareUpdateState }) => {
+  const { t, i18n } = useTranslation(['iot', 'common']);
   const queryClient = useQueryClient();
   const auth = useAuth();
   const isAuthenticated = Boolean(auth.status?.authenticated);
@@ -928,13 +936,13 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
           device_secret: updated.has_secret ? '********' : '',
         });
         await refreshStatus();
-        toast.success('TuyaLink MQTT configuration saved to ESP32 NVS');
+        toast.success(t('iot:toasts.tuyaSaved'));
       } catch (err) {
         toast.error(err instanceof Error ? err.message : String(err));
       } finally {
         setIsSavingTuya(false);
       }
-    }, 'Authorize Bridge TuyaLink Configuration Update');
+    }, t('iot:smartHome.authPrompt'));
   };
 
   const handleTestTuyaPublish = async () => {
@@ -946,9 +954,9 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
         device_secret: res.has_secret ? (prev.device_secret || '********') : '',
       }));
       if (res.published) {
-        toast.success('Published 19-DP telemetry snapshot to TuyaLink MQTT');
+        toast.success(t('iot:toasts.tuyaPublished'));
       } else {
-        toast.error(`TuyaLink publish failed: ${res.last_error || 'MQTT not connected'}`);
+        toast.error(t('iot:toasts.tuyaPublishFailed', { error: res.last_error || t('iot:toasts.mqttNotConnected') }));
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
@@ -966,9 +974,9 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
         ...res,
         device_secret: res.has_secret ? (prev.device_secret || '********') : '',
       }));
-      toast.success('Immediate TuyaLink reconnection triggered on ESP32');
+      toast.success(t('iot:toasts.tuyaReconnecting'));
     } catch (err: unknown) {
-      toast.error(`Failed to trigger Tuya reconnection: ${err instanceof Error ? err.message : String(err)}`);
+      toast.error(t('iot:toasts.tuyaReconnectFailed', { error: err instanceof Error ? err.message : String(err) }));
     } finally {
       setIsReconnectingTuya(false);
     }
@@ -1000,7 +1008,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
       ],
     };
     navigator.clipboard.writeText(JSON.stringify(schema, null, 2));
-    toast.success('Copied 19-DP TuyaLink Things Data Model JSON to clipboard');
+    toast.success(t('iot:toasts.tuyaSchemaCopied'));
   };
 
   const getTuyaBatchRows = (): (string | number | undefined)[][] => [
@@ -1081,7 +1089,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
 
       const savedPath = await api.saveFileWithDialog(
         'tuya_upsed_bridge_dps.xlsx',
-        'Excel Workbook (*.xlsx)',
+        t('iot:toasts.excelFilter'),
         ['xlsx'],
         new Uint8Array(wbArray)
       );
@@ -1089,10 +1097,10 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
       if (savedPath) {
         toast.custom(
           JSON.stringify({
-            title: 'Tuya Batch Excel Template Saved',
-            description: `Saved to ${savedPath}`,
+            title: t('iot:toasts.excelSavedTitle'),
+            description: t('iot:toasts.savedToPath', { path: savedPath }),
             action: {
-              label: 'Reveal in Finder / Explorer',
+              label: t('iot:toasts.revealInExplorer'),
               onClick: () => {
                 revealItemInDir(savedPath).catch(() => {});
               },
@@ -1102,7 +1110,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      toast.error(`Failed to save Excel file: ${msg}`);
+      toast.error(t('iot:toasts.excelSaveFailed', { error: msg }));
     }
   };
 
@@ -1116,7 +1124,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
 
       const savedPath = await api.saveFileWithDialog(
         'tuya_upsed_bridge_dps.csv',
-        'CSV Document (*.csv)',
+        t('iot:toasts.csvFilter'),
         ['csv'],
         csvBytes
       );
@@ -1124,10 +1132,10 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
       if (savedPath) {
         toast.custom(
           JSON.stringify({
-            title: 'Tuya Batch CSV Template Saved',
-            description: `Saved to ${savedPath}`,
+            title: t('iot:toasts.csvSavedTitle'),
+            description: t('iot:toasts.savedToPath', { path: savedPath }),
             action: {
-              label: 'Reveal in Finder / Explorer',
+              label: t('iot:toasts.revealInExplorer'),
               onClick: () => {
                 revealItemInDir(savedPath).catch(() => {});
               },
@@ -1137,7 +1145,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      toast.error(`Failed to save CSV file: ${msg}`);
+      toast.error(t('iot:toasts.csvSaveFailed', { error: msg }));
     }
   };
 
@@ -1200,8 +1208,8 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
           if (newState === 'connected') {
             toast.custom(
               JSON.stringify({
-                title: 'TuyaLink Cloud Connected',
-                description: `ESP32 connected to TuyaLink (${st.tuya_region?.toUpperCase() || 'EU'}). Remote Smart Life control active.`,
+                title: t('iot:toasts.tuyaConnectedTitle'),
+                description: t('iot:toasts.tuyaConnectedDesc', { region: st.tuya_region?.toUpperCase() || 'EU' }),
                 event: {
                   severity: 'success',
                   event_type: 'TUYA_CONNECTED',
@@ -1212,8 +1220,8 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
           } else if (newState === 'auth_failed') {
             toast.custom(
               JSON.stringify({
-                title: 'TuyaLink Authentication Failed',
-                description: `Tuya rejected credentials: ${st.tuya_last_error || 'Check Product ID, Device ID, and Device Secret'}.`,
+                title: t('iot:toasts.tuyaAuthFailedTitle'),
+                description: t('iot:toasts.tuyaAuthFailedDesc', { error: st.tuya_last_error || t('iot:toasts.tuyaAuthFallback') }),
                 event: {
                   severity: 'critical',
                   event_type: 'TUYA_AUTH_FAIL',
@@ -1274,8 +1282,8 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
         queryClient.invalidateQueries({ queryKey: ['connectedDevices'] });
         toast.custom(
           JSON.stringify({
-            title: 'ESP32 Bridge Connected to Wi-Fi',
-            description: `Successfully associated with "${evSsid}". IP assigned: ${evIp || 'N/A'}.`,
+            title: t('iot:toasts.wifiConnectedTitle'),
+            description: t('iot:toasts.wifiConnectedDesc', { ssid: evSsid, ip: evIp || 'N/A' }),
             event: {
               severity: 'success',
               event_type: 'BRIDGE_WIFI_OK',
@@ -1288,8 +1296,8 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
         refreshStatus();
         toast.custom(
           JSON.stringify({
-            title: 'Wi-Fi Connection Rolled Back',
-            description: `Could not connect to "${evSsid}" (${evError || 'Auth error/timeout'}). Bridge safely restored previous working network to prevent lockout.`,
+            title: t('iot:toasts.wifiRollbackTitle'),
+            description: t('iot:toasts.wifiRollbackDesc', { ssid: evSsid, error: evError || t('iot:wifi.authErrorTimeout') }),
             event: {
               severity: 'warning',
               event_type: 'BRIDGE_WIFI_ROLLBACK',
@@ -1301,8 +1309,8 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
         setIsConfiguringWifi(false);
         toast.custom(
           JSON.stringify({
-            title: 'Wi-Fi Transition Timed Out',
-            description: `ESP32 did not report back after 18s. Check 2.4GHz network status or reconnect via USB.`,
+            title: t('iot:toasts.wifiTimeoutTitle'),
+            description: t('iot:toasts.wifiTimeoutDesc'),
             event: {
               severity: 'error',
               event_type: 'BRIDGE_WIFI_ERR',
@@ -1401,8 +1409,8 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
       refreshStatus();
       toast.custom(
         JSON.stringify({
-          title: 'Remote UPS Command Executed',
-          description: `Client "${source}" dispatched command "${cmd}" to the UPS. Local telemetry cache refreshed.`,
+          title: t('iot:toasts.remoteCmdTitle'),
+          description: t('iot:toasts.remoteCmdDesc', { source, cmd }),
           event: {
             severity: 'info',
             event_type: 'BRIDGE_REMOTE_CMD',
@@ -1454,8 +1462,8 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
       if (result.update_available) {
         toast.custom(
           JSON.stringify({
-            title: 'Bridge Update Available',
-            description: `New firmware ${result.latest_version} is available on GitHub.`,
+            title: t('iot:toasts.updateAvailableTitle'),
+            description: t('iot:toasts.updateAvailableDesc', { version: result.latest_version }),
             event: {
               severity: 'info',
               event_type: 'BRIDGE_OTA_AVAILABLE',
@@ -1464,11 +1472,11 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
           })
         );
       } else {
-        toast.success('Bridge firmware is up to date.');
+        toast.success(t('iot:toasts.upToDate'));
       }
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e);
-      toast.error(`Update check failed: ${msg}`);
+      toast.error(t('iot:toasts.updateCheckFailed', { error: msg }));
     } finally {
       setIsCheckingUpdate(false);
     }
@@ -1481,14 +1489,14 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
     try {
       const res = await fetch(BRIDGE_CHANGELOG_RAW_URL);
       if (!res.ok) {
-        throw new Error(`Failed to load changelog from GitHub (${res.status} ${res.statusText})`);
+        throw new Error(t('iot:ota.changelogFetchFailed', { status: res.status, statusText: res.statusText }));
       }
       const text = await res.text();
       setChangelogContent(text);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       setChangelogError(
-        msg || 'Unable to fetch changelog. Please check your internet connectivity.'
+        msg || t('iot:ota.changelogNetworkError')
       );
     } finally {
       setIsChangelogLoading(false);
@@ -1510,7 +1518,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
         percentage: 5,
         bytes_transferred: 0,
         total_bytes: 0,
-        message: 'Requesting on-demand OTA lease from ESP32...',
+        message: t('iot:ota.leasingMsg'),
       });
 
       try {
@@ -1524,8 +1532,8 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
 
         toast.custom(
           JSON.stringify({
-            title: 'Bridge Firmware Flashed',
-            description: res || 'ESP32 successfully updated and rebooted.',
+            title: t('iot:toasts.otaFlashedTitle'),
+            description: res || t('iot:toasts.otaFlashedFallback'),
             event: {
               severity: 'info',
               event_type: 'BRIDGE_OTA_SUCCESS',
@@ -1546,7 +1554,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
         const msg = e instanceof Error ? e.message : String(e);
         toast.custom(
           JSON.stringify({
-            title: 'OTA Flash Failed',
+            title: t('iot:toasts.otaFlashFailedTitle'),
             description: msg,
             event: {
               severity: 'critical',
@@ -1565,7 +1573,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
       } finally {
         setIsFlashingOta(false);
       }
-    }, 'Authorize ESP32 Bridge Firmware Flash');
+    }, t('iot:ota.authPrompt'));
   };
 
   // Wi-Fi Scan
@@ -1576,8 +1584,8 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
       setScannedNetworks(networks);
       toast.custom(
         JSON.stringify({
-          title: 'Wi-Fi Scan Completed',
-          description: `Discovered ${networks.length} 2.4GHz Wi-Fi networks in range.`,
+          title: t('iot:toasts.wifiScanTitle'),
+          description: t('iot:toasts.wifiScanDesc', { count: networks.length }),
           event: {
             severity: 'info',
             event_type: 'BRIDGE_WIFI_SCAN',
@@ -1589,7 +1597,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
       const msg = e instanceof Error ? e.message : String(e);
       toast.custom(
         JSON.stringify({
-          title: 'Wi-Fi Scan Failed',
+          title: t('iot:toasts.wifiScanFailedTitle'),
           description: msg,
           event: {
             severity: 'warning',
@@ -1624,7 +1632,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
         setProvisioningResult({ error: msg });
         toast.custom(
           JSON.stringify({
-            title: 'ESP32 Wi-Fi Provisioning Failed',
+            title: t('iot:toasts.wifiProvisionFailedTitle'),
             description: msg,
             event: {
               severity: 'critical',
@@ -1634,7 +1642,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
           })
         );
       }
-    }, 'Authorize ESP32 Wi-Fi Provisioning');
+    }, t('iot:wifi.authPrompt'));
   };
 
   // Test WebSocket
@@ -1647,8 +1655,8 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
       if (res.reachable) {
         toast.custom(
           JSON.stringify({
-            title: 'WebSocket Bridge Reachable',
-            description: `Ping round-trip took ${res.latency_ms}ms at ws://${res.host}:${res.port}.`,
+            title: t('iot:toasts.wsReachableTitle'),
+            description: t('iot:toasts.wsReachableDesc', { ms: res.latency_ms, host: res.host, port: res.port }),
             event: {
               severity: 'success',
               event_type: 'BRIDGE_WS_OK',
@@ -1659,8 +1667,8 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
       } else {
         toast.custom(
           JSON.stringify({
-            title: 'WebSocket Connection Failed',
-            description: res.error || 'Connection timed out.',
+            title: t('iot:toasts.wsFailedTitle'),
+            description: res.error || t('iot:toasts.wsTimeout'),
             event: {
               severity: 'warning',
               event_type: 'BRIDGE_WS_FAIL',
@@ -1696,8 +1704,8 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
         queryClient.invalidateQueries({ queryKey: ['connectedDevices'] });
         toast.custom(
           JSON.stringify({
-            title: 'ESP32 Bridge Discovered on LAN',
-            description: `Found active bridge at ${bestIp}:81 (MAC: ${bestStatus.mac}). Updated failover host.`,
+            title: t('iot:toasts.lanFoundTitle'),
+            description: t('iot:toasts.lanFoundDesc', { ip: bestIp, mac: bestStatus.mac }),
             event: {
               severity: 'success',
               event_type: 'BRIDGE_LAN_FOUND',
@@ -1708,8 +1716,8 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
       } else {
         toast.custom(
           JSON.stringify({
-            title: 'No Bridge Detected on Local Subnet',
-            description: 'Scanned local subnet port 81. Make sure ESP32 and PC are on the same Wi-Fi network.',
+            title: t('iot:toasts.lanNotFoundTitle'),
+            description: t('iot:toasts.lanNotFoundDesc'),
             event: {
               severity: 'warning',
               event_type: 'BRIDGE_LAN_NOT_FOUND',
@@ -1722,7 +1730,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
       const msg = e instanceof Error ? e.message : String(e);
       toast.custom(
         JSON.stringify({
-          title: 'LAN Discovery Sweep Failed',
+          title: t('iot:toasts.lanSweepFailedTitle'),
           description: msg,
           event: {
             severity: 'critical',
@@ -1747,8 +1755,8 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
         queryClient.invalidateQueries({ queryKey: ['connectedDevices'] });
         toast.custom(
           JSON.stringify({
-            title: 'Bridge Failover Host Saved',
-            description: `Dual-Mode WebSocket failover will target ws://${cleanHost}:81 when USB is unplugged.`,
+            title: t('iot:toasts.hostSavedTitle'),
+            description: t('iot:toasts.hostSavedDesc', { host: cleanHost }),
             event: {
               severity: 'success',
               event_type: 'BRIDGE_HOST_SAVED',
@@ -1758,11 +1766,11 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
         );
       } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : String(e);
-        toast.error(`Failed to save host: ${msg}`);
+        toast.error(t('iot:toasts.hostSaveFailed', { error: msg }));
       } finally {
         setIsSavingHost(false);
       }
-    }, 'Authorize Bridge Host Configuration');
+    }, t('iot:ws.authPromptHost'));
   };
 
   // Reset Fallback Host to Default
@@ -1774,14 +1782,14 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
         await api.setBridgeFallbackHost('upsed-bridge.local');
         queryClient.invalidateQueries({ queryKey: ['ports'] });
         queryClient.invalidateQueries({ queryKey: ['connectedDevices'] });
-        toast.success('Reset failover endpoint to default (upsed-bridge.local)');
+        toast.success(t('iot:toasts.hostReset'));
       } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : String(e);
-        toast.error(`Reset failed: ${msg}`);
+        toast.error(t('iot:toasts.hostResetFailed', { error: msg }));
       } finally {
         setIsSavingHost(false);
       }
-    }, 'Authorize Bridge Host Configuration');
+    }, t('iot:ws.authPromptHost'));
   };
 
   // Sync Host Time to ESP32 RTC
@@ -1791,7 +1799,10 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
       const res = await api.bridgeSyncTime(portName ?? undefined);
       setStatus(res);
       toast.success(
-        `ESP32 RTC synchronized: ${res.rtc_iso ? new Date(res.rtc_iso).toLocaleTimeString() : 'OK'} (${res.time_source || 'Host'})`
+        t('iot:toasts.rtcSynced', {
+          time: res.rtc_iso ? new Date(res.rtc_iso).toLocaleTimeString(i18n.language) : 'OK',
+          source: res.time_source || t('iot:toasts.rtcHost'),
+        })
       );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
@@ -1806,7 +1817,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
     try {
       const count = await api.bridgeClearCache(portName ?? undefined);
       await refreshStatus();
-      toast.success(`Bridge query cache cleared (${count} entries removed)`);
+      toast.success(t('iot:toasts.cacheCleared', { count }));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
@@ -1822,11 +1833,11 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
       await refreshStatus();
       toast.custom(
         JSON.stringify({
-          title: 'ESP32 Telemetry Buffer Synced',
+          title: t('iot:toasts.backlogSyncedTitle'),
           description:
             imported > 0
-              ? `Imported ${imported} MessagePack telemetry samples from ESP32 RAM into UPSED History.`
-              : 'Local database is already up to date with ESP32 telemetry buffer.',
+              ? t('iot:toasts.backlogSyncedImported', { count: imported })
+              : t('iot:toasts.backlogSyncedUpToDate'),
           event: {
             severity: 'info',
             event_type: 'BRIDGE_SYNC',
@@ -1838,7 +1849,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
       const msg = e instanceof Error ? e.message : String(e);
       toast.custom(
         JSON.stringify({
-          title: 'Buffer Sync Failed',
+          title: t('iot:toasts.backlogSyncFailedTitle'),
           description: msg,
           event: {
             severity: 'critical',
@@ -1866,8 +1877,8 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
         await refreshStatus();
         toast.custom(
           JSON.stringify({
-            title: 'ESP32 Telemetry Buffer Cleared',
-            description: 'Telemetry ring buffer has been reset to 0 records.',
+            title: t('iot:toasts.backlogClearedTitle'),
+            description: t('iot:toasts.backlogClearedDesc'),
             event: {
               severity: 'info',
               event_type: 'BRIDGE_CLEARED',
@@ -1879,7 +1890,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
         const msg = e instanceof Error ? e.message : String(e);
         toast.custom(
           JSON.stringify({
-            title: 'Failed to Clear Buffer',
+            title: t('iot:toasts.backlogClearFailedTitle'),
             description: msg,
             event: {
               severity: 'critical',
@@ -1891,7 +1902,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
       } finally {
         setIsClearingBacklog(false);
       }
-    }, 'Authorize Clearing Bridge Telemetry Buffer');
+    }, t('iot:backlog.authPrompt'));
   };
 
   // Copy Logs
@@ -1900,7 +1911,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
       .map((l) => `[${l.timestamp}] [#${l.seq}] [${l.level}] [${l.source}] ${l.msg}`)
       .join('\n');
     navigator.clipboard.writeText(text);
-    toast.success('Logs copied to clipboard');
+    toast.success(t('iot:logs.copiedToast'));
   };
 
   // Filtered Logs
@@ -1933,14 +1944,14 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
           <div className="flex items-center space-x-3">
             <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
               <Cpu className="w-7 h-7 text-emerald-400" />
-              IoT Bridge & Diagnostics Hub
+              {t('iot:header.title')}
             </h1>
             <span className="px-2.5 py-0.5 text-xs font-mono font-medium rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              ESP32-S3 Dual-Mode
+              {t('iot:header.badge')}
             </span>
           </div>
           <p className="text-sm text-slate-400 mt-1">
-            Real-time JSON-RPC 2.0 telemetry bridge, Wi-Fi provisioning, WebSocket failover & PSRAM telemetry buffer.
+            {t('iot:header.subtitle')}
           </p>
         </div>
 
@@ -1951,7 +1962,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
             className="flex items-center space-x-2 px-3.5 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] transition cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoadingStatus ? 'animate-spin text-emerald-400' : ''}`} />
-            <span>Refresh Status</span>
+            <span>{t('iot:header.refreshStatus')}</span>
           </button>
         </div>
       </div>
@@ -1965,14 +1976,15 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
             </div>
             <div>
               <h3 className="text-sm font-semibold text-rose-300 flex items-center gap-2">
-                <span>Incompatible ESP32 Bridge Firmware</span>
+                <span>{t('iot:incompatibleBanner.title')}</span>
                 <span className="px-2 py-0.2 rounded text-[10px] font-mono bg-rose-500/30 text-rose-200">
-                  Installed: v{status.fw} • Required: &gt;= v{status.min_supported_fw || '1.0.0'}
+                  {t('iot:incompatibleBanner.versions', { installed: status.fw, required: status.min_supported_fw || '1.0.0' })}
                 </span>
               </h3>
               <p className="text-xs text-rose-300/80 mt-1 leading-relaxed">
-                Hardware telemetry commands are suspended to prevent protocol errors and serial data corruption.
-                Please update your bridge firmware to version {status.min_supported_fw || '1.0.0'} or newer using the <strong>Firmware &amp; OTA</strong> panel below.
+                {t('iot:incompatibleBanner.descPrefix', { required: status.min_supported_fw || '1.0.0' })}{' '}
+                <strong>{t('iot:incompatibleBanner.descTab')}</strong>{' '}
+                {t('iot:incompatibleBanner.descSuffix')}
               </p>
             </div>
           </div>
@@ -1980,7 +1992,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
             onClick={() => setActiveTab('ota')}
             className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-500 text-white hover:bg-rose-600 transition shrink-0 cursor-pointer shadow-lg shadow-rose-950/40"
           >
-            Update Firmware Now
+            {t('iot:incompatibleBanner.updateNow')}
           </button>
         </div>
       )}
@@ -1990,36 +2002,36 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
         {/* Card 1: Active Transport & Hardware Mode */}
         <div className="rounded-2xl p-4 border border-white/[0.08] bg-[#1e232d]/80 flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Transport & Link</span>
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{t('iot:cards.transportTitle')}</span>
             {status?.active_transport === 'websocket' ? (
               <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-mono bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
                 <Radio className="w-3 h-3 animate-pulse" />
-                WebSocket
+                {t('iot:cards.websocket')}
               </span>
             ) : status ? (
               <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                 <Usb className="w-3 h-3" />
-                USB CDC
+                {t('iot:cards.usbCdc')}
               </span>
             ) : (
               <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-mono bg-slate-800 text-slate-400 border border-white/5">
-                Offline
+                {t('iot:cards.offline')}
               </span>
             )}
           </div>
           <div className="mt-3">
             <div className="text-lg font-bold text-white font-mono truncate">
-              {status ? status.bridge : 'Bridge Not Detected'}
+              {status ? status.bridge : t('iot:cards.notDetected')}
             </div>
             <div className="text-xs text-slate-400 flex items-center gap-2 mt-1">
-              <span>FW: <strong className={status?.is_compatible === false ? 'text-rose-400 font-bold' : 'text-slate-200'}>{status?.fw || '—'}</strong></span>
+              <span>{t('iot:cards.fwLabel')} <strong className={status?.is_compatible === false ? 'text-rose-400 font-bold' : 'text-slate-200'}>{status?.fw || '—'}</strong></span>
               {status?.is_compatible === false ? (
                 <button
                   onClick={() => setActiveTab('ota')}
                   className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 transition cursor-pointer flex items-center gap-1"
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse" />
-                  Incompatible
+                  {t('iot:cards.incompatibleBadge')}
                 </button>
               ) : firmwareCheck?.update_available ? (
                 <button
@@ -2027,11 +2039,11 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                   className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition cursor-pointer flex items-center gap-1"
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  Update
+                  {t('iot:cards.updateBadge')}
                 </button>
               ) : null}
               <span>•</span>
-              <span className="truncate">MAC: <strong className="text-slate-200 font-mono">{status?.mac || '—'}</strong></span>
+              <span className="truncate">{t('iot:cards.macLabel')} <strong className="text-slate-200 font-mono">{status?.mac || '—'}</strong></span>
             </div>
           </div>
         </div>
@@ -2039,7 +2051,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
         {/* Card 2: 2.4GHz Wi-Fi Radio */}
         <div className="rounded-2xl p-4 border border-white/[0.08] bg-[#1e232d]/80 flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Wi-Fi Connection</span>
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{t('iot:cards.wifiTitle')}</span>
             {status?.wifi_connected ? (
               <span className="flex items-center gap-1 text-[11px] font-mono text-emerald-400">
                 {getRssiIcon(status.rssi)}
@@ -2048,22 +2060,22 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
             ) : (
               <span className="text-[11px] text-slate-500 flex items-center gap-1">
                 <WifiOff className="w-3 h-3 text-rose-400" />
-                Disconnected
+                {t('iot:cards.disconnected')}
               </span>
             )}
           </div>
           <div className="mt-3">
             <div className="text-lg font-bold text-white truncate flex items-center gap-1.5">
               <Wifi className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span className="truncate">{status?.wifi_connected ? status.ssid : 'No Wi-Fi'}</span>
+              <span className="truncate">{status?.wifi_connected ? status.ssid : t('iot:cards.noWifi')}</span>
             </div>
             <div className="text-xs text-slate-400 mt-1 truncate">
               {status?.wifi_connected ? (
-                <span>IP: <strong className="text-slate-200 font-mono">{status.ip}</strong></span>
+                <span>{t('iot:cards.ipLabel')} <strong className="text-slate-200 font-mono">{status.ip}</strong></span>
               ) : status?.wifi_last_error ? (
-                <span className="text-amber-400 truncate">Err: {status.wifi_last_error}</span>
+                <span className="text-amber-400 truncate">{t('iot:cards.errLabel', { error: status.wifi_last_error })}</span>
               ) : (
-                <span>Provisioning required</span>
+                <span>{t('iot:cards.provisioningRequired')}</span>
               )}
             </div>
           </div>
@@ -2072,13 +2084,13 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
         {/* Card 3: PSRAM Telemetry Buffer */}
         <div className="rounded-2xl p-4 border border-white/[0.08] bg-[#1e232d]/80 flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{status?.psram_active ? 'PSRAM Buffer' : 'SRAM Buffer'}</span>
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{status?.psram_active ? t('iot:cards.psramBuffer') : t('iot:cards.sramBuffer')}</span>
             <span className={`text-[11px] font-mono px-2 py-0.5 rounded-full ${
               (status?.backlog_records ?? 0) > 0
                 ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                 : 'bg-slate-500/10 text-slate-400 border border-slate-500/20'
             }`}>
-              {(status?.backlog_records ?? 0) > 0 ? `${status?.backlog_records} Buffered` : 'Standby'}
+              {(status?.backlog_records ?? 0) > 0 ? t('iot:cards.bufferedCount', { count: status?.backlog_records }) : t('iot:cards.standby')}
             </span>
           </div>
           <div className="mt-3">
@@ -2088,7 +2100,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
             <div className="text-xs text-slate-400 mt-1 flex items-center gap-1.5">
               <HardDrive className="w-3.5 h-3.5 text-slate-500" />
               <span>
-                PSRAM: {status?.psram_active ? `${Math.round((status.psram_free ?? 0) / 1024)} KB free` : 'Internal SRAM'}
+                PSRAM: {status?.psram_active ? t('iot:cards.psramFree', { kb: Math.round((status.psram_free ?? 0) / 1024) }) : t('iot:cards.internalSram')}
               </span>
             </div>
           </div>
@@ -2097,13 +2109,13 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
         {/* Card 4: Uptime & RTC Diagnostics */}
         <div className="rounded-2xl p-4 border border-white/[0.08] bg-[#1e232d]/80 flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">ESP32 Uptime &amp; RTC</span>
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{t('iot:cards.uptimeTitle')}</span>
             <span className={`text-[11px] font-mono px-2 py-0.5 rounded-full ${
               status?.time_synced
                 ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                 : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
             }`}>
-              {status?.time_synced ? `${status.time_source || 'NTP'} Synced` : 'Unsynced'}
+              {status?.time_synced ? t('iot:cards.synced', { source: status.time_source || 'NTP' }) : t('iot:cards.unsynced')}
             </span>
           </div>
           <div className="mt-3">
@@ -2112,22 +2124,22 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               <button
                 onClick={handleSyncTime}
                 disabled={isSyncingTime}
-                title="Synchronize host real-world time to ESP32 RTC"
+                title={t('iot:cards.syncTooltip')}
                 className="text-[10px] text-emerald-400 hover:text-emerald-300 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 hover:bg-emerald-500/20 transition cursor-pointer disabled:opacity-50 flex items-center gap-1 font-sans"
               >
                 <Clock className={`w-3 h-3 ${isSyncingTime ? 'animate-spin' : ''}`} />
-                <span>Sync</span>
+                <span>{t('iot:cards.syncBtn')}</span>
               </button>
             </div>
             <div className="text-xs text-slate-400 mt-1 flex items-center justify-between gap-1.5 font-mono">
               <span className="flex items-center gap-1 truncate text-slate-300">
                 <Clock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                 <span className="truncate">
-                  {status?.rtc_iso ? new Date(status.rtc_iso).toLocaleTimeString() : 'RTC --:--'}
+                  {status?.rtc_iso ? new Date(status.rtc_iso).toLocaleTimeString(i18n.language) : t('iot:cards.rtcPlaceholder')}
                 </span>
               </span>
               <span className="text-[10px] text-slate-500 shrink-0">
-                Port {status?.ws_port ?? 81}
+                {t('iot:cards.portLabel', { port: status?.ws_port ?? 81 })}
               </span>
             </div>
           </div>
@@ -2143,23 +2155,23 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
             </div>
             <div className="text-xs">
               <h4 className="font-semibold text-indigo-300">
-                Hardware Bridge Settings are Protected
+                {t('iot:security.protectedTitle')}
               </h4>
               <p className="text-slate-400 mt-0.5 leading-relaxed">
-                Modifying Wi-Fi credentials, TuyaLink cloud settings, fallback hosts, or flashing bridge firmware requires authenticated authorization.
+                {t('iot:security.protectedDesc')}
               </p>
             </div>
           </div>
           <button
             type="button"
-            onClick={() => auth.requireAuth(() => {}, 'Unlock Bridge Settings')}
+            onClick={() => auth.requireAuth(() => {}, t('iot:security.unlockPrompt'))}
             className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white text-xs font-semibold shadow-lg shadow-indigo-950/40 transition cursor-pointer shrink-0 self-start sm:self-auto flex items-center gap-1.5"
           >
             <Unlock className="w-3.5 h-3.5" />
             <span>
               {auth.status?.os_auth_available
-                ? `Unlock with ${auth.status.provider_name}`
-                : 'Log In to Unlock'}
+                ? t('iot:security.unlockWith', { provider: auth.status.provider_name })
+                : t('iot:security.loginToUnlock')}
             </span>
           </button>
         </div>
@@ -2168,7 +2180,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>
-              Hardware Bridge Settings Unlocked · Verified via {auth.status?.provider_name || 'Administrator'}
+              {t('iot:security.unlockedBanner', { provider: auth.status?.provider_name || t('iot:security.defaultProvider') })}
             </span>
           </div>
           <button
@@ -2176,7 +2188,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
             onClick={() => auth.logout()}
             className="text-[11px] text-emerald-300 hover:text-emerald-100 transition cursor-pointer font-medium"
           >
-            Log Out
+            {t('iot:security.logOut')}
           </button>
         </div>
       )}
@@ -2192,7 +2204,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
           }`}
         >
           <Wifi className="w-3.5 h-3.5" />
-          <span>Wi-Fi Provisioning</span>
+          <span>{t('iot:tabs.wifi')}</span>
         </button>
 
         <button
@@ -2204,7 +2216,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
           }`}
         >
           <Radio className="w-3.5 h-3.5" />
-          <span>WebSocket & Failover</span>
+          <span>{t('iot:tabs.ws')}</span>
         </button>
 
         <button
@@ -2216,7 +2228,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
           }`}
         >
           <Moon className="w-3.5 h-3.5" />
-          <span>Status LED & Night Mode</span>
+          <span>{t('iot:tabs.led')}</span>
           {status?.night_mode_active && (
             <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
           )}
@@ -2231,7 +2243,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
           }`}
         >
           <Database className="w-3.5 h-3.5" />
-          <span>Telemetry Buffer</span>
+          <span>{t('iot:tabs.backlog')}</span>
           {(status?.backlog_records ?? 0) > 0 && (
             <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono">
               {status?.backlog_records}
@@ -2250,14 +2262,14 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
           }`}
         >
           <Cpu className="w-3.5 h-3.5" />
-          <span>Firmware & OTA</span>
+          <span>{t('iot:tabs.ota')}</span>
           {status?.is_compatible === false ? (
             <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500 text-white font-bold animate-pulse">
-              INCOMPATIBLE
+              {t('iot:tabs.incompatibleBadge')}
             </span>
           ) : firmwareCheck?.update_available ? (
             <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-500 text-black font-bold">
-              UPDATE
+              {t('iot:tabs.updateBadge')}
             </span>
           ) : null}
         </button>
@@ -2271,7 +2283,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
           }`}
         >
           <Terminal className="w-3.5 h-3.5" />
-          <span>Live Debug Console</span>
+          <span>{t('iot:tabs.logs')}</span>
           {logs.length > 0 && (
             <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-700 text-slate-300 font-mono">
               {logs.length}
@@ -2288,7 +2300,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
           }`}
         >
           <Share2 className="w-3.5 h-3.5" />
-          <span>Smart Home Integrations</span>
+          <span>{t('iot:tabs.smartHome')}</span>
         </button>
       </div>
 
@@ -2302,7 +2314,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-2.5">
                   <Signal className="w-5 h-5 text-emerald-400" />
-                  <h3 className="text-base font-semibold text-white">2.4GHz Wi-Fi Scanner</h3>
+                  <h3 className="text-base font-semibold text-white">{t('iot:wifi.scannerTitle')}</h3>
                 </div>
                 <button
                   onClick={handleScanWifi}
@@ -2310,18 +2322,18 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                   className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.08] transition cursor-pointer disabled:opacity-50"
                 >
                   <RefreshCw className={`w-3 h-3 ${isScanningWifi ? 'animate-spin text-emerald-400' : ''}`} />
-                  <span>{isScanningWifi ? 'Scanning Airwaves...' : 'Scan Networks'}</span>
+                  <span>{isScanningWifi ? t('iot:wifi.scanningBtn') : t('iot:wifi.scanBtn')}</span>
                 </button>
               </div>
 
               <p className="text-xs text-slate-400 mb-4">
-                Discovers 2.4GHz IEEE 802.11 b/g/n networks in range of the ESP32-S3 antenna. Click any network to auto-fill the SSID.
+                {t('iot:wifi.scannerDesc')}
               </p>
 
               <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
                 {scannedNetworks.length === 0 ? (
                   <div className="text-center py-10 border border-dashed border-white/[0.08] rounded-xl text-xs text-slate-500">
-                    {isScanningWifi ? 'Scanning 2.4GHz channels 1–13...' : 'No scan results yet. Click "Scan Networks" to probe.'}
+                    {isScanningWifi ? t('iot:wifi.scanningChannels') : t('iot:wifi.noResults')}
                   </div>
                 ) : (
                   scannedNetworks.map((net, i) => (
@@ -2343,7 +2355,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                         <span className="font-medium truncate">{net.ssid}</span>
                       </div>
                       <div className="flex items-center space-x-3 shrink-0 font-mono text-[11px] text-slate-400">
-                        <span>Ch {net.channel}</span>
+                        <span>{t('iot:wifi.channelPrefix', { channel: net.channel })}</span>
                         <div className="flex items-center space-x-1">
                           {getRssiIcon(net.rssi)}
                           <span>{net.rssi} dBm</span>
@@ -2357,7 +2369,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
 
             <div className="mt-4 pt-3 border-t border-white/[0.08] text-[11px] text-slate-500 flex items-center gap-1.5">
               <AlertCircle className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
-              <span>Note: ESP32-S3 hardware supports 2.4GHz Wi-Fi exclusively. 5GHz networks are not supported.</span>
+              <span>{t('iot:wifi.note24Ghz')}</span>
             </div>
           </div>
 
@@ -2366,37 +2378,37 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
             <div>
               <div className="flex items-center space-x-2.5 mb-4">
                 <Wifi className="w-5 h-5 text-emerald-400" />
-                <h3 className="text-base font-semibold text-white">NVS Credential Provisioning</h3>
+                <h3 className="text-base font-semibold text-white">{t('iot:wifi.provisioningTitle')}</h3>
               </div>
 
               <p className="text-xs text-slate-400 mb-4">
-                Saves credentials securely into ESP32 Non-Volatile Storage (NVS flash partition) over USB CDC or active WebSocket session.
+                {t('iot:wifi.provisioningDesc')}
               </p>
 
               <div className="space-y-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                    Network SSID (2.4GHz)
+                    {t('iot:wifi.ssidLabel')}
                   </label>
                   <input
                     type="text"
                     value={ssid}
                     onChange={(e) => setSsid(e.target.value)}
-                    placeholder="e.g. MyHomeNetwork_2.4G"
+                    placeholder={t('iot:wifi.ssidPlaceholder')}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                    Wi-Fi Password
+                    {t('iot:wifi.passwordLabel')}
                   </label>
                   <div className="relative">
                     <input
                       type={showPassword ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Enter WPA2 passphrase"
+                      placeholder={t('iot:wifi.passwordPlaceholder')}
                       className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-white/[0.04] border border-white/[0.08] text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50"
                     />
                     <button
@@ -2413,9 +2425,9 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                   <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-300 flex items-start gap-2">
                     <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
                     <div>
-                      <strong>Last Association Error:</strong> {status.wifi_last_error}
+                      <strong>{t('iot:wifi.lastAssocError')}</strong> {status.wifi_last_error}
                       <p className="text-amber-400/80 text-[11px] mt-0.5">
-                        Verify WPA passphrase or ensure access point operates on 20MHz channel width.
+                        {t('iot:wifi.lastAssocHint')}
                       </p>
                     </div>
                   </div>
@@ -2425,7 +2437,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                 {provisioningStep !== 'idle' && (
                   <div className="p-4 rounded-xl bg-slate-900/90 border border-white/10 space-y-3">
                     <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
-                      <span>Provisioning Progress</span>
+                      <span>{t('iot:wifi.progressTitle')}</span>
                       <span className="text-slate-400 font-mono text-[11px] capitalize">{provisioningStep}</span>
                     </div>
 
@@ -2436,7 +2448,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                           <CheckCircle2 className="w-3.5 h-3.5" />
                         </div>
                         <span className="text-slate-200">
-                          Credentials Staged & Written to NVS Flash
+                          {t('iot:wifi.step1')}
                         </span>
                       </div>
 
@@ -2465,14 +2477,14 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                         )}
                         <span className={provisioningStep === 'reconnecting' ? 'text-cyan-300 font-medium' : provisioningStep === 'rollback' ? 'text-amber-300' : 'text-slate-300'}>
                           {provisioningStep === 'saving'
-                            ? `Preparing association with "${provisioningTargetSsid}"`
+                            ? t('iot:wifi.step2Saving', { ssid: provisioningTargetSsid })
                             : provisioningStep === 'reconnecting'
-                            ? `Associating with "${provisioningTargetSsid}" (up to 12s)...`
+                            ? t('iot:wifi.step2Reconnecting', { ssid: provisioningTargetSsid })
                             : provisioningStep === 'connected'
-                            ? `Successfully associated with "${provisioningTargetSsid}"`
+                            ? t('iot:wifi.step2Connected', { ssid: provisioningTargetSsid })
                             : provisioningStep === 'rollback'
-                            ? `Failed to associate (${provisioningResult?.error || 'Auth error/timeout'})`
-                            : `Association failed`}
+                            ? t('iot:wifi.step2Rollback', { error: provisioningResult?.error || t('iot:wifi.authErrorTimeout') })
+                            : t('iot:wifi.step2Failed')}
                         </span>
                       </div>
 
@@ -2497,12 +2509,12 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                         )}
                         <span className={provisioningStep === 'connected' ? 'text-emerald-400 font-medium' : provisioningStep === 'rollback' ? 'text-amber-400 font-medium' : 'text-slate-400'}>
                           {provisioningStep === 'connected'
-                            ? `Connected & Verified (IP: ${provisioningResult?.ip || 'Assigned'})`
+                            ? t('iot:wifi.step3Connected', { ip: provisioningResult?.ip || t('iot:wifi.ipAssigned') })
                             : provisioningStep === 'rollback'
-                            ? `Safely restored previous connection (No lockout)`
+                            ? t('iot:wifi.step3Rollback')
                             : provisioningStep === 'failed'
-                            ? `Connection timed out`
-                            : `Awaiting link verification...`}
+                            ? t('iot:wifi.step3Failed')
+                            : t('iot:wifi.step3Waiting')}
                         </span>
                       </div>
                     </div>
@@ -2514,7 +2526,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                           onClick={() => setProvisioningStep('idle')}
                           className="text-[11px] text-slate-400 hover:text-white underline cursor-pointer"
                         >
-                          Dismiss
+                          {t('iot:wifi.dismiss')}
                         </button>
                       </div>
                     )}
@@ -2525,7 +2537,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
 
             <div className="mt-6 pt-4 border-t border-white/[0.08] flex items-center justify-between">
               <span className="text-xs text-slate-500 font-mono">
-                {status?.wifi_connected ? `Connected: ${status.ip}` : 'Status: Disconnected'}
+                {status?.wifi_connected ? t('iot:wifi.connectedIp', { ip: status.ip }) : t('iot:wifi.statusDisconnected')}
               </span>
               <PrimaryButton
                 onClick={handleConfigureWifi}
@@ -2536,7 +2548,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                 {isConfiguringWifi ? (
                   <>
                     <RefreshCw className="w-3.5 h-3.5 animate-spin mr-1.5" />
-                    Connecting...
+                    {t('iot:wifi.connectingBtn')}
                   </>
                 ) : (
                   <>
@@ -2545,7 +2557,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                     ) : (
                       <Send className="w-3.5 h-3.5 mr-1.5" />
                     )}
-                    Save & Connect
+                    {t('iot:wifi.saveAndConnectBtn')}
                   </>
                 )}
               </PrimaryButton>
@@ -2564,35 +2576,35 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center space-x-2.5">
                     <Globe className="w-5 h-5 text-cyan-400" />
-                    <h3 className="text-base font-semibold text-white">WebSocket Failover Target</h3>
+                    <h3 className="text-base font-semibold text-white">{t('iot:ws.failoverTitle')}</h3>
                   </div>
                   {status?.active_transport === 'websocket' ? (
                     <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      Active (In Use)
+                      {t('iot:ws.activeInUse')}
                     </span>
                   ) : status?.wifi_connected ? (
                     <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
                       <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400" />
-                      Ready (Standby)
+                      {t('iot:ws.readyStandby')}
                     </span>
                   ) : (
                     <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-white/5">
-                      Standby
+                      {t('iot:ws.standby')}
                     </span>
                   )}
                 </div>
 
                 <p className="text-xs text-slate-400 mb-4 leading-relaxed">
-                  When USB serial is unplugged or disconnected, UPSED seamlessly switches communication to this endpoint over Wi-Fi without dropping your UPS monitoring session.
+                  {t('iot:ws.failoverDesc')}
                 </p>
 
                 {/* Target URI Box */}
                 <div className="p-4 rounded-xl bg-black/40 border border-white/[0.06] space-y-2.5 mb-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-medium text-slate-400">Configured Failover URI</span>
+                    <span className="text-[11px] font-medium text-slate-400">{t('iot:ws.configuredUri')}</span>
                     <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/[0.06] text-cyan-300">
-                      Port 81
+                      {t('iot:ws.port81')}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -2602,10 +2614,10 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                     <button
                       onClick={() => {
                         navigator.clipboard.writeText(`ws://${fallbackHost}:81`);
-                        toast.success('Copied WebSocket URI to clipboard');
+                        toast.success(t('iot:ws.copiedUriToast'));
                       }}
                       className="p-1.5 text-slate-400 hover:text-white transition cursor-pointer"
-                      title="Copy WebSocket URI"
+                      title={t('iot:ws.copyUriTooltip')}
                     >
                       <Copy className="w-4 h-4" />
                     </button>
@@ -2615,20 +2627,20 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                 {/* Metadata & Origin Details */}
                 <div className="grid grid-cols-2 gap-3 text-xs mb-4">
                   <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.04]">
-                    <div className="text-[10px] text-slate-500 mb-0.5">Endpoint Origin</div>
+                    <div className="text-[10px] text-slate-500 mb-0.5">{t('iot:ws.endpointOrigin')}</div>
                     <div className="font-medium text-slate-200 truncate">
                       {status?.ip && fallbackHost === status.ip
-                        ? 'Auto-synced from USB'
+                        ? t('iot:ws.originUsb')
                         : fallbackHost === 'upsed-bridge.local'
-                        ? 'mDNS Multicast Default'
-                        : 'Manual Override'}
+                        ? t('iot:ws.originMdns')
+                        : t('iot:ws.originManual')}
                     </div>
                   </div>
                   <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.04]">
-                    <div className="text-[10px] text-slate-500 mb-0.5">Active Medium</div>
+                    <div className="text-[10px] text-slate-500 mb-0.5">{t('iot:ws.activeMedium')}</div>
                     <div className="font-medium text-slate-200 flex items-center gap-1.5">
                       <span className={`w-1.5 h-1.5 rounded-full ${status?.active_transport === 'websocket' ? 'bg-emerald-400 animate-pulse' : 'bg-cyan-400'}`} />
-                      {status?.active_transport === 'websocket' ? 'Wi-Fi WebSocket' : 'USB CDC Serial'}
+                      {status?.active_transport === 'websocket' ? t('iot:ws.mediumWifi') : t('iot:ws.mediumUsb')}
                     </div>
                   </div>
                 </div>
@@ -2641,7 +2653,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                     className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-medium text-slate-200 hover:text-white bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.08] transition cursor-pointer disabled:opacity-50"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isDiscoveringLan ? 'animate-spin text-cyan-400' : ''}`} />
-                    <span>{isDiscoveringLan ? 'Sweeping Subnet...' : 'Fast LAN Subnet Discovery'}</span>
+                    <span>{isDiscoveringLan ? t('iot:ws.sweepingSubnet') : t('iot:ws.fastLanDiscovery')}</span>
                   </button>
 
                   <button
@@ -2649,7 +2661,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                     className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.06] transition cursor-pointer"
                   >
                     <Sliders className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{isAdvancedWsOpen ? 'Hide Manual Config' : 'Manual IP Override'}</span>
+                    <span>{isAdvancedWsOpen ? t('iot:ws.hideManualConfig') : t('iot:ws.manualIpOverride')}</span>
                     {isAdvancedWsOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                   </button>
                 </div>
@@ -2657,7 +2669,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
 
               <div className="mt-5 pt-3 border-t border-white/[0.08] text-[11px] text-slate-500 flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span>Zero-config auto-sync keeps this address current when connected via USB.</span>
+                <span>{t('iot:ws.zeroConfigNote')}</span>
               </div>
             </div>
 
@@ -2667,7 +2679,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-2.5">
                   <Activity className="w-5 h-5 text-emerald-400" />
-                  <h3 className="text-base font-semibold text-white">WebSocket Ping & Latency Probe</h3>
+                  <h3 className="text-base font-semibold text-white">{t('iot:ws.probeTitle')}</h3>
                 </div>
                 <button
                   onClick={handleTestWebSocket}
@@ -2675,12 +2687,12 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                   className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-500 transition cursor-pointer disabled:opacity-50"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isTestingWs ? 'animate-spin' : ''}`} />
-                  <span>{isTestingWs ? 'Pinging...' : 'Test WebSocket'}</span>
+                  <span>{isTestingWs ? t('iot:ws.pingingBtn') : t('iot:ws.testWsBtn')}</span>
                 </button>
               </div>
 
               <p className="text-xs text-slate-400 mb-4">
-                Initiates a test TCP handshake and JSON-RPC 2.0 <code className="text-slate-300">bridge.ping</code> round-trip to <code className="text-emerald-400 font-mono">ws://{fallbackHost}:81</code>.
+                {t('iot:ws.probeDescPrefix')} <code className="text-slate-300">bridge.ping</code> {t('iot:ws.probeDescMiddle')} <code className="text-emerald-400 font-mono">ws://{fallbackHost}:81</code>.
               </p>
 
               {wsTestResult ? (
@@ -2697,7 +2709,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                         <AlertTriangle className="w-5 h-5 text-rose-400" />
                       )}
                       <span className="font-semibold text-sm">
-                        {wsTestResult.reachable ? 'Connection Succeeded' : 'Connection Failed'}
+                        {wsTestResult.reachable ? t('iot:ws.connSucceeded') : t('iot:ws.connFailed')}
                       </span>
                     </div>
                     {wsTestResult.reachable && (
@@ -2709,26 +2721,26 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
 
                   {wsTestResult.reachable ? (
                     <div className="mt-3 text-xs space-y-1 text-slate-300 font-mono">
-                      <div>Target: ws://{wsTestResult.host}:{wsTestResult.port}</div>
-                      <div>Firmware: {wsTestResult.status?.fw || 'ESP32-S3 UPSED'}</div>
-                      <div>Wi-Fi RSSI: {wsTestResult.status?.rssi} dBm</div>
+                      <div>{t('iot:ws.targetLabel', { host: wsTestResult.host, port: wsTestResult.port })}</div>
+                      <div>{t('iot:ws.firmwareLabel', { fw: wsTestResult.status?.fw || 'ESP32-S3 UPSED' })}</div>
+                      <div>{t('iot:ws.rssiLabel', { rssi: wsTestResult.status?.rssi })}</div>
                     </div>
                   ) : (
                     <div className="mt-2 text-xs text-rose-300">
-                      Error: {wsTestResult.error || 'Failed to connect. Check IP and Wi-Fi signal.'}
+                      {t('iot:ws.errorPrefix', { error: wsTestResult.error || t('iot:ws.defaultConnError') })}
                     </div>
                   )}
                 </div>
               ) : (
                 <div className="text-center py-10 border border-dashed border-white/[0.08] rounded-xl text-xs text-slate-500">
-                  Click "Test WebSocket" to measure LAN latency.
+                  {t('iot:ws.probeEmpty')}
                 </div>
               )}
             </div>
 
             <div className="mt-6 pt-3 border-t border-white/[0.08] text-[11px] text-slate-500 flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span>Standard local Wi-Fi latency is typically 5ms to 25ms over 802.11n.</span>
+              <span>{t('iot:ws.latencyHint')}</span>
             </div>
           </div>
         </div>
@@ -2739,26 +2751,26 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
                 <Sliders className="w-4 h-4 text-cyan-400" />
-                <h4 className="text-sm font-semibold text-white">Advanced Network & Manual IP Override</h4>
+                <h4 className="text-sm font-semibold text-white">{t('iot:ws.advancedTitle')}</h4>
               </div>
-              <span className="text-[10px] text-slate-400 font-mono">For Homelabs & VLANs</span>
+              <span className="text-[10px] text-slate-400 font-mono">{t('iot:ws.advancedBadge')}</span>
             </div>
 
             <p className="text-xs text-slate-400 leading-relaxed">
-              If your ESP32 bridge is deployed on an isolated IoT VLAN, separate subnet, or behind a VPN where mDNS multicast and LAN sweeps are blocked, enter the static IP or DNS hostname directly.
+              {t('iot:ws.advancedDesc')}
             </p>
 
             <div className="max-w-xl space-y-3">
               <div>
                 <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                  Custom Hostname or Static IP Address
+                  {t('iot:ws.customHostLabel')}
                 </label>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={fallbackHost}
                     onChange={(e) => setFallbackHost(e.target.value)}
-                    placeholder="upsed-bridge.local or 192.168.1.150"
+                    placeholder={t('iot:ws.customHostPlaceholder')}
                     className="flex-1 px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-sm text-white placeholder-slate-500 font-mono focus:outline-none focus:border-cyan-500/50"
                   />
                   <button
@@ -2767,26 +2779,26 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                     className="flex items-center px-4 py-2 rounded-xl text-xs font-medium text-white bg-cyan-600 hover:bg-cyan-500 transition cursor-pointer disabled:opacity-50 shrink-0"
                   >
                     {!isAuthenticated && <Lock className="w-3.5 h-3.5 mr-1.5 text-slate-300" />}
-                    <span>{isSavingHost ? 'Saving...' : 'Save Endpoint'}</span>
+                    <span>{isSavingHost ? t('iot:ws.savingHost') : t('iot:ws.saveEndpoint')}</span>
                   </button>
                   <button
                     onClick={handleResetFallbackHost}
                     disabled={isSavingHost}
                     className="flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] transition cursor-pointer shrink-0"
-                    title="Reset to default upsed-bridge.local"
+                    title={t('iot:ws.resetHostTooltip')}
                   >
                     {!isAuthenticated ? (
                       <Lock className="w-3.5 h-3.5 text-slate-400" />
                     ) : (
                       <RotateCcw className="w-3.5 h-3.5" />
                     )}
-                    <span>Reset</span>
+                    <span>{t('iot:ws.resetBtn')}</span>
                   </button>
                 </div>
               </div>
 
               <div className="text-[11px] text-slate-500">
-                Target will be saved to local SQLite app settings and used as the fallback destination when USB communication drops.
+                {t('iot:ws.hostSavedNote')}
               </div>
             </div>
           </div>
@@ -2798,17 +2810,17 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
             <div className="flex items-center space-x-2.5">
               <Users className="w-5 h-5 text-emerald-400" />
               <div>
-                <h3 className="text-base font-semibold text-white">Multi-App Concurrency Sessions</h3>
+                <h3 className="text-base font-semibold text-white">{t('iot:ws.concurrencyTitle')}</h3>
                 <p className="text-xs text-slate-400">
-                  The ESP32 bridge allows concurrent connections from multiple UPSED app instances across your LAN.
+                  {t('iot:ws.concurrencyDesc')}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <span className="px-2.5 py-1 rounded-full text-xs font-mono font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                {(status?.ws_clients ?? 0) + (status?.usb_client_active ? 1 : 0)} Active Client{(status?.ws_clients ?? 0) + (status?.usb_client_active ? 1 : 0) === 1 ? '' : 's'}
+                {t('iot:ws.activeClients', { count: (status?.ws_clients ?? 0) + (status?.usb_client_active ? 1 : 0) })}
               </span>
-              <span className="text-[11px] font-mono text-slate-500">Max: 8</span>
+              <span className="text-[11px] font-mono text-slate-500">{t('iot:ws.maxClients')}</span>
             </div>
           </div>
 
@@ -2817,11 +2829,11 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               <table className="w-full text-left text-xs text-slate-300">
                 <thead className="bg-black/30 text-slate-400 text-[11px] font-semibold uppercase tracking-wider border-b border-white/[0.06]">
                   <tr>
-                    <th className="py-2.5 px-3">Session ID</th>
-                    <th className="py-2.5 px-3">Transport Medium</th>
-                    <th className="py-2.5 px-3">Remote Address</th>
-                    <th className="py-2.5 px-3">Connected Duration</th>
-                    <th className="py-2.5 px-3 text-right">Requests Serviced</th>
+                    <th className="py-2.5 px-3">{t('iot:ws.colSessionId')}</th>
+                    <th className="py-2.5 px-3">{t('iot:ws.colMedium')}</th>
+                    <th className="py-2.5 px-3">{t('iot:ws.colRemoteAddr')}</th>
+                    <th className="py-2.5 px-3">{t('iot:ws.colDuration')}</th>
+                    <th className="py-2.5 px-3 text-right">{t('iot:ws.colRequests')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.04]">
@@ -2834,7 +2846,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                             ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20'
                             : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                         }`}>
-                          {client.medium === 'websocket' ? 'Wi-Fi WebSocket' : 'USB CDC'}
+                          {client.medium === 'websocket' ? t('iot:ws.mediumWifi') : t('iot:cards.usbCdc')}
                         </span>
                       </td>
                       <td className="py-2.5 px-3 font-mono text-slate-400">{client.ip}</td>
@@ -2847,7 +2859,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
             </div>
           ) : (
             <div className="p-4 rounded-xl bg-black/20 border border-white/[0.04] text-xs text-slate-500 text-center">
-              No active remote client sessions reported by ESP32.
+              {t('iot:ws.noClients')}
             </div>
           )}
         </div>
@@ -2858,9 +2870,9 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
             <div className="flex items-center space-x-2.5">
               <Zap className="w-5 h-5 text-amber-400" />
               <div>
-                <h3 className="text-base font-semibold text-white">Serial Bus Command Cache</h3>
+                <h3 className="text-base font-semibold text-white">{t('iot:ws.cacheTitle')}</h3>
                 <p className="text-xs text-slate-400">
-                  Caches previous UPS responses on the ESP32 to eliminate 2400-baud RS-232 serial contention across concurrent apps.
+                  {t('iot:ws.cacheDesc')}
                 </p>
               </div>
             </div>
@@ -2870,13 +2882,13 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-amber-400 hover:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 transition cursor-pointer disabled:opacity-40"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>{isClearingCache ? 'Clearing...' : 'Invalidate Cache'}</span>
+              <span>{isClearingCache ? t('iot:ws.clearingCache') : t('iot:ws.invalidateCache')}</span>
             </button>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.04]">
-              <div className="text-[10px] text-slate-500 mb-0.5">Cache Hit Ratio</div>
+              <div className="text-[10px] text-slate-500 mb-0.5">{t('iot:ws.cacheHitRatio')}</div>
               <div className="text-base font-bold text-emerald-400 font-mono">
                 {(status?.cache_hits ?? 0) + (status?.cache_misses ?? 0) > 0
                   ? `${Math.round(((status?.cache_hits ?? 0) / ((status?.cache_hits ?? 0) + (status?.cache_misses ?? 0))) * 100)}%`
@@ -2884,19 +2896,19 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               </div>
             </div>
             <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.04]">
-              <div className="text-[10px] text-slate-500 mb-0.5">Cache Hits / Misses</div>
+              <div className="text-[10px] text-slate-500 mb-0.5">{t('iot:ws.cacheHitsMisses')}</div>
               <div className="text-base font-bold text-slate-200 font-mono">
                 {status?.cache_hits ?? 0} <span className="text-xs text-slate-500 font-normal">/ {status?.cache_misses ?? 0}</span>
               </div>
             </div>
             <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.04]">
-              <div className="text-[10px] text-slate-500 mb-0.5">Occupied Slots</div>
+              <div className="text-[10px] text-slate-500 mb-0.5">{t('iot:ws.occupiedSlots')}</div>
               <div className="text-base font-bold text-slate-200 font-mono">
                 {status?.cache_entries ?? 0} <span className="text-xs text-slate-500 font-normal">/ {status?.cache_capacity ?? 16}</span>
               </div>
             </div>
             <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.04]">
-              <div className="text-[10px] text-slate-500 mb-0.5">Telemetry TTL</div>
+              <div className="text-[10px] text-slate-500 mb-0.5">{t('iot:ws.telemetryTtl')}</div>
               <div className="text-base font-bold text-cyan-400 font-mono">
                 {status?.cache_ttl_ms ?? 1500} ms
               </div>
@@ -2939,10 +2951,12 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               <div className="min-w-0 flex-1">
                 <div className="flex items-center space-x-2.5">
                   <Database className="w-5 h-5 text-emerald-400 shrink-0" />
-                  <h3 className="text-base font-semibold text-white">ESP32 {status?.psram_active ? 'PSRAM' : 'SRAM'} Telemetry Ring Buffer</h3>
+                  <h3 className="text-base font-semibold text-white">
+                    {t('iot:backlog.title', { memType: status?.psram_active ? 'PSRAM' : 'SRAM' })}
+                  </h3>
                 </div>
                 <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                  Continuously records high-resolution telemetry in RAM across active desktop monitoring and standalone sleep modes, enabling connecting apps to backfill historical gaps.
+                  {t('iot:backlog.desc')}
                 </p>
               </div>
 
@@ -2962,7 +2976,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                   size="md"
                   className="group whitespace-nowrap hover:border-rose-500/40 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
                 >
-                  <span>Clear Buffer</span>
+                  <span>{t('iot:backlog.clearBtn')}</span>
                 </PrimaryButton>
 
                 <PrimaryButton
@@ -2974,7 +2988,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                   size="md"
                   className="whitespace-nowrap"
                 >
-                  <span>Sync into UPSED History</span>
+                  <span>{t('iot:backlog.syncBtn')}</span>
                 </PrimaryButton>
               </div>
             </div>
@@ -2982,9 +2996,9 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
             {/* Buffer Capacity Visualizer */}
             <div className="p-5 rounded-xl bg-black/30 border border-white/[0.06] space-y-3">
               <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-slate-400">Buffer Utilization</span>
+                <span className="text-slate-400">{t('iot:backlog.utilization')}</span>
                 <span className="text-white font-bold">
-                  {records.toLocaleString()} / {capacity.toLocaleString()} records ({pct}%)
+                  {t('iot:backlog.recordsPct', { records: records.toLocaleString(), capacity: capacity.toLocaleString(), pct })}
                 </span>
               </div>
               <div className="w-full h-3 rounded-full bg-white/[0.05] overflow-hidden">
@@ -3002,33 +3016,33 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                 />
               </div>
               <div className="flex items-center justify-between text-[11px] text-slate-500">
-                <span>0 Records</span>
-                <span>{capacity.toLocaleString()} Capacity (~{hours10s}h @ 10s / ~{hours5s}h @ 5s cadence)</span>
+                <span>{t('iot:backlog.zeroRecords')}</span>
+                <span>{t('iot:backlog.capacityNote', { capacity: capacity.toLocaleString(), h10: hours10s, h5: hours5s })}</span>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
               <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.05]">
-                <span className="text-slate-400 block mb-1">Encoding Format</span>
-                <strong className="text-white font-mono">MessagePack (Binary)</strong>
+                <span className="text-slate-400 block mb-1">{t('iot:backlog.encodingTitle')}</span>
+                <strong className="text-white font-mono">{t('iot:backlog.encodingVal')}</strong>
                 <p className="text-slate-500 text-[11px] mt-1">
-                  4× more compact than JSON; stores up to {capacity.toLocaleString()} telemetry snapshots in {status?.psram_active ? 'PSRAM' : 'SRAM'}.
+                  {t('iot:backlog.encodingDesc', { capacity: capacity.toLocaleString(), memType: status?.psram_active ? 'PSRAM' : 'SRAM' })}
                 </p>
               </div>
 
               <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.05]">
-                <span className="text-slate-400 block mb-1">Catch-Up Ingestion</span>
-                <strong className="text-white font-mono">Fast Batch Insertion</strong>
+                <span className="text-slate-400 block mb-1">{t('iot:backlog.ingestionTitle')}</span>
+                <strong className="text-white font-mono">{t('iot:backlog.ingestionVal')}</strong>
                 <p className="text-slate-500 text-[11px] mt-1">
-                  Transfers in chunks of 50 records and inserts in single SQLite transactions.
+                  {t('iot:backlog.ingestionDesc')}
                 </p>
               </div>
 
               <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.05]">
-                <span className="text-slate-400 block mb-1">Overflow Protection</span>
-                <strong className="text-white font-mono">FIFO Overwrite</strong>
+                <span className="text-slate-400 block mb-1">{t('iot:backlog.overflowTitle')}</span>
+                <strong className="text-white font-mono">{t('iot:backlog.overflowVal')}</strong>
                 <p className="text-slate-500 text-[11px] mt-1">
-                  Circular ring buffer automatically evicts the oldest sample when full.
+                  {t('iot:backlog.overflowDesc')}
                 </p>
               </div>
             </div>
@@ -3042,9 +3056,9 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center space-x-2.5">
               <Terminal className="w-5 h-5 text-emerald-400" />
-              <h3 className="text-base font-semibold text-white">Real-Time Diagnostic Debug Console</h3>
+              <h3 className="text-base font-semibold text-white">{t('iot:logs.title')}</h3>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                Streaming
+                {t('iot:logs.streaming')}
               </span>
             </div>
 
@@ -3074,7 +3088,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                     ? 'bg-amber-500/20 border-amber-500/30 text-amber-300'
                     : 'bg-white/[0.04] border-white/[0.08] text-slate-400 hover:text-white'
                 }`}
-                title={isPaused ? 'Resume stream' : 'Pause stream'}
+                title={isPaused ? t('iot:logs.resumeTooltip') : t('iot:logs.pauseTooltip')}
               >
                 <Clock className="w-4 h-4" />
               </button>
@@ -3083,7 +3097,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               <button
                 onClick={handleCopyLogs}
                 className="p-1.5 rounded-lg border border-white/[0.08] bg-white/[0.04] hover:bg-white/[0.08] text-slate-400 hover:text-white transition cursor-pointer"
-                title="Copy all logs"
+                title={t('iot:logs.copyTooltip')}
               >
                 <Copy className="w-4 h-4" />
               </button>
@@ -3092,7 +3106,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               <button
                 onClick={() => setLogs([])}
                 className="p-1.5 rounded-lg border border-white/[0.08] bg-white/[0.04] hover:bg-white/[0.08] text-slate-400 hover:text-white transition cursor-pointer"
-                title="Clear console view"
+                title={t('iot:logs.clearTooltip')}
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -3103,7 +3117,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
           <div className="rounded-xl p-4 bg-black/75 border border-white/10 font-mono text-xs overflow-y-auto max-h-[460px] min-h-[300px] space-y-1.5 select-text">
             {filteredLogs.length === 0 ? (
               <div className="text-center py-16 text-slate-600 italic">
-                {logs.length === 0 ? 'Waiting for incoming bridge RPC notifications...' : 'No logs matching current filter.'}
+                {logs.length === 0 ? t('iot:logs.waiting') : t('iot:logs.noMatch')}
               </div>
             ) : (
               filteredLogs.map((entry, index) => {
@@ -3168,11 +3182,11 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                   onChange={(e) => setAutoScroll(e.target.checked)}
                   className="rounded bg-white/10 border-white/20 text-emerald-500 focus:ring-0"
                 />
-                <span>Auto-scroll to bottom</span>
+                <span>{t('iot:logs.autoScroll')}</span>
               </label>
-              {isPaused && <span className="text-amber-400 font-medium">(Stream paused)</span>}
+              {isPaused && <span className="text-amber-400 font-medium">{t('iot:logs.streamPaused')}</span>}
             </div>
-            <span>Buffered logs: {logs.length} (Max 300)</span>
+            <span>{t('iot:logs.bufferedCount', { count: logs.length })}</span>
           </div>
         </div>
       )}
@@ -3189,9 +3203,9 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               <div className="flex items-center space-x-2.5">
                 <Radio className="w-5 h-5 text-amber-400" />
                 <div>
-                  <h3 className="text-base font-semibold text-white">TuyaLink MQTT Cloud Controller</h3>
+                  <h3 className="text-base font-semibold text-white">{t('iot:smartHome.tuyaTitle')}</h3>
                   <p className="text-xs text-slate-400">
-                    Direct ESP32-S3 TLS 8883 connection for Smart Life scenes & remote UPS control
+                    {t('iot:smartHome.tuyaSubtitle')}
                   </p>
                 </div>
               </div>
@@ -3199,36 +3213,36 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               {tuyaConfig.connected ? (
                 <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  Connected ({tuyaConfig.region?.toUpperCase() || 'EU'})
+                  {t('iot:smartHome.connectedRegion', { region: tuyaConfig.region?.toUpperCase() || 'EU' })}
                 </span>
               ) : !tuyaConfig.enabled ? (
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-mono bg-slate-800 text-slate-400 border border-white/5">
-                  Disabled
+                  {t('iot:smartHome.disabled')}
                 </span>
               ) : tuyaConfig.state === 'auth_failed' ? (
                 <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20">
                   <AlertTriangle className="w-3.5 h-3.5" />
-                  Auth Failed
+                  {t('iot:smartHome.authFailed')}
                 </span>
               ) : tuyaConfig.state === 'waiting_ntp' ? (
                 <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/20">
                   <RefreshCw className="w-3.5 h-3.5 animate-spin text-purple-400" />
-                  Clock Syncing...
+                  {t('iot:smartHome.clockSyncing')}
                 </span>
               ) : tuyaConfig.state === 'connecting' ? (
                 <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/20">
                   <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-ping" />
-                  Connecting {tuyaConfig.retry_count ? `(#${tuyaConfig.retry_count})` : ''}
+                  {t('iot:smartHome.connecting')} {tuyaConfig.retry_count ? `(#${tuyaConfig.retry_count})` : ''}
                 </span>
               ) : tuyaConfig.state === 'retrying' ? (
                 <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
                   <Clock className="w-3.5 h-3.5" />
-                  Retrying {tuyaConfig.next_retry_sec ? `in ${tuyaConfig.next_retry_sec}s` : ''} {tuyaConfig.retry_count ? `(#${tuyaConfig.retry_count})` : ''}
+                  {t('iot:smartHome.retrying')} {tuyaConfig.next_retry_sec ? t('iot:smartHome.retryingIn', { sec: tuyaConfig.next_retry_sec }) : ''} {tuyaConfig.retry_count ? `(#${tuyaConfig.retry_count})` : ''}
                 </span>
               ) : (
                 <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
                   <AlertTriangle className="w-3.5 h-3.5" />
-                  Disconnected
+                  {t('iot:smartHome.disconnected')}
                 </span>
               )}
             </div>
@@ -3236,29 +3250,29 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
             {/* Live Interlock & Output Status Strip */}
             <div className="grid grid-cols-3 gap-2.5 text-xs">
               <div className="p-2.5 rounded-xl bg-black/30 border border-white/[0.06]">
-                <span className="text-slate-400 text-[11px] block">TLS Broker</span>
+                <span className="text-slate-400 text-[11px] block">{t('iot:smartHome.tlsBroker')}</span>
                 <span className="font-mono text-white font-medium text-[11px]">
                   {tuyaConfig.broker || `m1.tuya${tuyaConfig.region || 'eu'}.com`}:8883
                 </span>
               </div>
               <div className="p-2.5 rounded-xl bg-black/30 border border-white/[0.06]">
-                <span className="text-slate-400 text-[11px] block">UPS AC Output</span>
+                <span className="text-slate-400 text-[11px] block">{t('iot:smartHome.upsAcOutput')}</span>
                 <span
                   className={`font-semibold text-[11px] ${
                     tuyaConfig.output_enabled ? 'text-emerald-400' : 'text-slate-400'
                   }`}
                 >
-                  {tuyaConfig.output_enabled ? 'Energized (ON)' : 'Standby / Off'}
+                  {tuyaConfig.output_enabled ? t('iot:smartHome.energizedOn') : t('iot:smartHome.standbyOff')}
                 </span>
               </div>
               <div className="p-2.5 rounded-xl bg-black/30 border border-white/[0.06]">
-                <span className="text-slate-400 text-[11px] block">Host Interlock</span>
+                <span className="text-slate-400 text-[11px] block">{t('iot:smartHome.hostInterlock')}</span>
                 <span
                   className={`font-semibold text-[11px] ${
                     tuyaConfig.pc_online ? 'text-amber-400' : 'text-cyan-400'
                   }`}
                 >
-                  {tuyaConfig.pc_online ? 'PC Online (Protected)' : 'PC Offline (Ready)'}
+                  {tuyaConfig.pc_online ? t('iot:smartHome.pcOnline') : t('iot:smartHome.pcOffline')}
                 </span>
               </div>
             </div>
@@ -3274,8 +3288,8 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="flex items-center justify-between p-3 rounded-xl bg-black/25 border border-white/[0.06] cursor-pointer">
                 <div>
-                  <div className="text-xs font-semibold text-white">Enable TuyaLink MQTT</div>
-                  <div className="text-[11px] text-slate-400">24/7 autonomous ESP32 link</div>
+                  <div className="text-xs font-semibold text-white">{t('iot:smartHome.enableTuya')}</div>
+                  <div className="text-[11px] text-slate-400">{t('iot:smartHome.enableTuyaSub')}</div>
                 </div>
                 <input
                   type="checkbox"
@@ -3286,16 +3300,16 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               </label>
 
               <div>
-                <label className="block text-xs text-slate-300 mb-1">Tuya Data Center Region</label>
+                <label className="block text-xs text-slate-300 mb-1">{t('iot:smartHome.regionLabel')}</label>
                 <select
                   value={tuyaConfig.region}
                   onChange={(e) => setTuyaConfig({ ...tuyaConfig, region: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-500/50"
                 >
-                  <option value="eu">Central Europe (m1.tuyaeu.com)</option>
-                  <option value="us">Western America (m1.tuyaus.com)</option>
-                  <option value="cn">China Data Center (m1.tuyacn.com)</option>
-                  <option value="in">India Data Center (m1.tuyain.com)</option>
+                  <option value="eu">{t('iot:smartHome.regionEu')}</option>
+                  <option value="us">{t('iot:smartHome.regionUs')}</option>
+                  <option value="cn">{t('iot:smartHome.regionCn')}</option>
+                  <option value="in">{t('iot:smartHome.regionIn')}</option>
                 </select>
               </div>
             </div>
@@ -3304,7 +3318,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs text-slate-300 mb-1">Product ID (PID)</label>
+                  <label className="block text-xs text-slate-300 mb-1">{t('iot:smartHome.pidLabel')}</label>
                   <input
                     type="text"
                     value={tuyaConfig.product_id}
@@ -3314,7 +3328,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-300 mb-1">Device ID</label>
+                  <label className="block text-xs text-slate-300 mb-1">{t('iot:smartHome.deviceIdLabel')}</label>
                   <input
                     type="text"
                     value={tuyaConfig.device_id}
@@ -3326,13 +3340,13 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               </div>
 
               <div>
-                <label className="block text-xs text-slate-300 mb-1">Device Secret (HMAC-SHA256 Key)</label>
+                <label className="block text-xs text-slate-300 mb-1">{t('iot:smartHome.secretLabel')}</label>
                 <div className="relative">
                   <input
                     type={showTuyaSecret ? 'text' : 'password'}
                     value={tuyaConfig.device_secret}
                     onChange={(e) => setTuyaConfig({ ...tuyaConfig, device_secret: e.target.value })}
-                    placeholder={tuyaConfig.has_secret ? '******** (Stored in ESP32 NVS)' : 'Enter Tuya Device Secret'}
+                    placeholder={tuyaConfig.has_secret ? t('iot:smartHome.secretPlaceholderStored') : t('iot:smartHome.secretPlaceholderEnter')}
                     className="w-full pl-3 pr-9 py-2 rounded-xl bg-black/40 border border-white/10 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50"
                   />
                   <button
@@ -3351,29 +3365,29 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-white flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                  Smart Load & Host Safety Interlock
+                  {t('iot:smartHome.interlockTitle')}
                 </span>
                 <span className="text-[10px] font-mono text-emerald-400">
-                  Threshold: {tuyaConfig.interlock_pct}% Load
+                  {t('iot:smartHome.interlockThreshold', { pct: tuyaConfig.interlock_pct })}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">Power-Off Command Mode</label>
+                  <label className="block text-[11px] text-slate-400 mb-1">{t('iot:smartHome.offModeLabel')}</label>
                   <select
                     value={tuyaConfig.off_mode}
                     onChange={(e) => setTuyaConfig({ ...tuyaConfig, off_mode: e.target.value })}
                     className="w-full px-3 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-500/50"
                   >
-                    <option value="SOFF">SOFF (Standby Off — Online / P-Series)</option>
-                    <option value="S.2">S.2 (12s Delayed Shutdown — Megatec)</option>
+                    <option value="SOFF">{t('iot:smartHome.offModeSoff')}</option>
+                    <option value="S.2">{t('iot:smartHome.offModeS2')}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-[11px] text-slate-400 mb-1">
-                    Block Power-Off When Load &gt; {tuyaConfig.interlock_pct}%
+                    {t('iot:smartHome.blockWhenLoad', { pct: tuyaConfig.interlock_pct })}
                   </label>
                   <input
                     type="range"
@@ -3389,7 +3403,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               </div>
 
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                Turning the UPS <strong>ON</strong> (<code className="text-emerald-300">SON</code>) is always allowed. Turning the UPS <strong>OFF</strong> via <code className="text-cyan-300">ups_power_switch</code> is automatically blocked if UPSED Desktop is connected or load exceeds {tuyaConfig.interlock_pct}% (use <code className="text-rose-300">force_shutdown</code> DP to override).
+                {t('iot:smartHome.interlockNote', { pct: tuyaConfig.interlock_pct })}
               </p>
             </div>
 
@@ -3398,16 +3412,16 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <span className="text-xs font-semibold text-cyan-400 flex items-center gap-1.5">
                   <Sliders className="w-3.5 h-3.5" />
-                  Cloud Quota &amp; Adaptive Reporting
+                  {t('iot:smartHome.quotaTitle')}
                 </span>
                 <span className="text-[10px] font-mono text-slate-400">
-                  Est. Pace: ~{((tuyaConfig.messages_today ?? 0) * 30).toLocaleString()}/mo
+                  {t('iot:smartHome.estPace', { count: ((tuyaConfig.messages_today ?? 0) * 30).toLocaleString() })}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">Reporting Profile</label>
+                  <label className="block text-[11px] text-slate-400 mb-1">{t('iot:smartHome.reportingProfile')}</label>
                   <select
                     value={tuyaConfig.report_profile || 'eco'}
                     onChange={(e) => {
@@ -3421,15 +3435,15 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                     }}
                     className="w-full px-3 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500/50"
                   >
-                    <option value="eco">Eco (Free Tier — ~3–5k/mo, 60s cooldown)</option>
-                    <option value="balanced">Balanced (~9–14k/mo, 30s cooldown)</option>
-                    <option value="live">Live (~86k+/mo, 15s cooldown)</option>
+                    <option value="eco">{t('iot:smartHome.profileEco')}</option>
+                    <option value="balanced">{t('iot:smartHome.profileBalanced')}</option>
+                    <option value="live">{t('iot:smartHome.profileLive')}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-[11px] text-slate-400 mb-1">
-                    Idle Heartbeat Interval ({tuyaConfig.heartbeat_sec ?? 900}s)
+                    {t('iot:smartHome.heartbeatLabel', { sec: tuyaConfig.heartbeat_sec ?? 900 })}
                   </label>
                   <input
                     type="number"
@@ -3448,15 +3462,15 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
 
               <div className="grid grid-cols-3 gap-2 pt-1 text-[11px]">
                 <div className="rounded-lg bg-black/30 border border-white/[0.05] px-2.5 py-1.5">
-                  <div className="text-slate-500">Published Today</div>
+                  <div className="text-slate-500">{t('iot:smartHome.publishedToday')}</div>
                   <div className="font-mono text-white">{tuyaConfig.messages_today ?? 0}</div>
                 </div>
                 <div className="rounded-lg bg-black/30 border border-white/[0.05] px-2.5 py-1.5">
-                  <div className="text-slate-500">Session Total</div>
+                  <div className="text-slate-500">{t('iot:smartHome.sessionTotal')}</div>
                   <div className="font-mono text-white">{tuyaConfig.messages_session ?? 0}</div>
                 </div>
                 <div className="rounded-lg bg-black/30 border border-white/[0.05] px-2.5 py-1.5">
-                  <div className="text-slate-500">Last Reason</div>
+                  <div className="text-slate-500">{t('iot:smartHome.lastReason')}</div>
                   <div className="font-mono text-cyan-300 truncate">
                     {tuyaConfig.last_publish_reason || 'none'}
                     {tuyaConfig.last_publish_age_sec !== undefined && tuyaConfig.last_publish_reason && tuyaConfig.last_publish_reason !== 'none'
@@ -3467,7 +3481,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               </div>
 
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                Critical state transitions (power loss, low battery, output, PC online, alarms) publish immediately. Steady analog fluctuations are filtered by deadband thresholds until the idle heartbeat elapses.
+                {t('iot:smartHome.quotaNote')}
               </p>
             </div>
 
@@ -3478,7 +3492,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                 disabled={isSavingTuya}
                 icon={!isAuthenticated ? <Lock className="w-4 h-4 text-slate-400" /> : <CheckCircle2 className="w-4 h-4" />}
               >
-                {isSavingTuya ? 'Saving to ESP32...' : 'Save TuyaLink Config'}
+                {isSavingTuya ? t('iot:smartHome.savingEsp32') : t('iot:smartHome.saveConfigBtn')}
               </PrimaryButton>
 
               <button
@@ -3488,7 +3502,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                 className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-medium text-slate-200 hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] transition cursor-pointer disabled:opacity-50"
               >
                 <Send className={`w-3.5 h-3.5 text-cyan-400 ${isTestingTuya ? 'animate-pulse' : ''}`} />
-                <span>{isTestingTuya ? 'Publishing...' : 'Push Telemetry Now'}</span>
+                <span>{isTestingTuya ? t('iot:smartHome.publishing') : t('iot:smartHome.pushTelemetryBtn')}</span>
               </button>
 
               <button
@@ -3496,17 +3510,17 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                 onClick={handleReconnectTuya}
                 disabled={isReconnectingTuya || !tuyaConfig.enabled}
                 className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-medium text-amber-300 hover:text-white bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition cursor-pointer disabled:opacity-50"
-                title="Force an immediate reconnection attempt to Tuya Cloud"
+                title={t('iot:smartHome.reconnectTooltip')}
               >
                 <RefreshCw className={`w-3.5 h-3.5 text-amber-400 ${isReconnectingTuya ? 'animate-spin' : ''}`} />
-                <span>{isReconnectingTuya ? 'Reconnecting...' : 'Reconnect Now'}</span>
+                <span>{isReconnectingTuya ? t('iot:smartHome.reconnecting') : t('iot:smartHome.reconnectBtn')}</span>
               </button>
 
               <button
                 type="button"
                 onClick={refreshTuyaConfig}
                 className="p-2 rounded-xl text-slate-400 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] transition cursor-pointer"
-                title="Refresh Tuya status from ESP32"
+                title={t('iot:smartHome.refreshTooltip')}
               >
                 <RefreshCw className="w-4 h-4" />
               </button>
@@ -3520,9 +3534,9 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                 <div className="flex items-center space-x-2.5">
                   <Sliders className="w-5 h-5 text-cyan-400" />
                   <div>
-                    <h3 className="text-base font-semibold text-white">19-DP TuyaLink Things Data Model</h3>
+                    <h3 className="text-base font-semibold text-white">{t('iot:smartHome.schemaTitle')}</h3>
                     <p className="text-xs text-slate-400">
-                      Import directly into Tuya IoT Platform under Product $\rightarrow$ Function Definition
+                      {t('iot:smartHome.schemaSubtitle')}
                     </p>
                   </div>
                 </div>
@@ -3532,30 +3546,30 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                     type="button"
                     onClick={handleDownloadTuyaExcel}
                     className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition cursor-pointer"
-                    title="Download Excel (.xlsx) workbook formatted for Tuya Batch Import"
+                    title={t('iot:smartHome.downloadExcelTooltip')}
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>Download Excel (.xlsx)</span>
+                    <span>{t('iot:smartHome.downloadExcelBtn')}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={handleDownloadTuyaCsv}
                     className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300/90 border border-emerald-500/20 transition cursor-pointer"
-                    title="Download CSV (.csv) template formatted for Tuya Batch Import"
+                    title={t('iot:smartHome.downloadCsvTooltip')}
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>Download CSV (.csv)</span>
+                    <span>{t('iot:smartHome.downloadCsvBtn')}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={handleCopyTuyaSchema}
                     className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition cursor-pointer"
-                    title="Copy 19-DP TuyaLink Things Data Model JSON to clipboard"
+                    title={t('iot:smartHome.copyJsonTooltip')}
                   >
                     <Copy className="w-3.5 h-3.5" />
-                    <span>Copy JSON</span>
+                    <span>{t('iot:smartHome.copyJsonBtn')}</span>
                   </button>
                 </div>
               </div>
@@ -3563,7 +3577,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
                 <div className="p-3 rounded-xl bg-black/35 border border-white/[0.06] space-y-1">
                   <div className="text-amber-400 font-semibold uppercase tracking-wider text-[10px]">
-                    Power & Boot Control (R/W)
+                    {t('iot:smartHome.powerBootGroup')}
                   </div>
                   <div className="font-mono text-slate-300 space-y-0.5">
                     <div>• ups_power_switch (bool)</div>
@@ -3575,7 +3589,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
 
                 <div className="p-3 rounded-xl bg-black/35 border border-white/[0.06] space-y-1">
                   <div className="text-emerald-400 font-semibold uppercase tracking-wider text-[10px]">
-                    Diagnostics & Audio (R/W)
+                    {t('iot:smartHome.diagAudioGroup')}
                   </div>
                   <div className="font-mono text-slate-300 space-y-0.5">
                     <div>• buzzer_mute (bool)</div>
@@ -3587,7 +3601,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
 
                 <div className="p-3 rounded-xl bg-black/35 border border-white/[0.06] space-y-1 sm:col-span-2">
                   <div className="text-cyan-400 font-semibold uppercase tracking-wider text-[10px]">
-                    Live Telemetry & Scene Condition Triggers (Read-Only)
+                    {t('iot:smartHome.liveTelemetryGroup')}
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 font-mono text-slate-300">
                     <div>• output_enabled</div>
@@ -3612,30 +3626,30 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                   onClick={() => setIsTuyaRecipeOpen(!isTuyaRecipeOpen)}
                   className="w-full flex items-center justify-between text-xs font-medium text-slate-300 hover:text-white py-1.5 cursor-pointer"
                 >
-                  <span>Smart Plug + UPS + PCIe Wake Card Scene Setup Guide</span>
+                  <span>{t('iot:smartHome.recipeToggle')}</span>
                   {isTuyaRecipeOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                 </button>
 
                 {isTuyaRecipeOpen && (
                   <div className="mt-2 p-3.5 rounded-xl bg-black/40 border border-white/[0.06] text-xs text-slate-300 space-y-2 leading-relaxed">
                     <div className="font-semibold text-white">
-                      Single-Tap Cold Boot & Sleep Wake Workflow (Tuya Smart Life App):
+                      {t('iot:smartHome.recipeHeading')}
                     </div>
                     <ol className="list-decimal list-inside space-y-1.5 text-[11px] text-slate-300">
                       <li>
-                        <strong>Step 1 (Smart Plug):</strong> Set upstream Smart Plug switch to <code className="text-emerald-400">ON</code>.
+                        <strong>{t('iot:smartHome.recipeStep1Label')}</strong> {t('iot:smartHome.recipeStep1')} <code className="text-emerald-400">ON</code>.
                       </li>
                       <li>
-                        <strong>Step 2 (Timer Delay):</strong> Add a <code className="text-cyan-300">5s Delay</code> in the Tuya Scene so the UPS MCU stabilizes on AC mains.
+                        <strong>{t('iot:smartHome.recipeStep2Label')}</strong> {t('iot:smartHome.recipeStep2Add')} <code className="text-cyan-300">5s Delay</code> {t('iot:smartHome.recipeStep2')}
                       </li>
                       <li>
-                        <strong>Step 3 (UPSED Bridge):</strong> Set <code className="text-amber-300">ups_power_switch = true</code> (ESP32 dispatches <code className="text-emerald-400">SON\r</code> to energize UPS AC output).
+                        <strong>{t('iot:smartHome.recipeStep3Label')}</strong> {t('iot:smartHome.recipeStep3Set')} <code className="text-amber-300">ups_power_switch = true</code> {t('iot:smartHome.recipeStep3Mid')} <code className="text-emerald-400">SON\r</code> {t('iot:smartHome.recipeStep3End')}
                       </li>
                       <li>
-                        <strong>Step 4 (Timer Delay):</strong> Add a <code className="text-cyan-300">3s Delay</code> so the PC ATX PSU +5VSB standby rail charges the PCIe card.
+                        <strong>{t('iot:smartHome.recipeStep4Label')}</strong> {t('iot:smartHome.recipeStep2Add')} <code className="text-cyan-300">3s Delay</code> {t('iot:smartHome.recipeStep4')}
                       </li>
                       <li>
-                        <strong>Step 5 (PCIe Wake Card):</strong> Trigger PCIe Wake Card <code className="text-emerald-400">Power ON</code> to boot or wake the PC!
+                        <strong>{t('iot:smartHome.recipeStep5Label')}</strong> {t('iot:smartHome.recipeStep5Trigger')} <code className="text-emerald-400">Power ON</code> {t('iot:smartHome.recipeStep5End')}
                       </li>
                     </ol>
                   </div>
@@ -3648,14 +3662,14 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2.5">
                   <Share2 className="w-5 h-5 text-cyan-400" />
-                  <h3 className="text-sm font-semibold text-white">Home Assistant MQTT Auto-Discovery</h3>
+                  <h3 className="text-sm font-semibold text-white">{t('iot:smartHome.haTitle')}</h3>
                 </div>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-                  Companion
+                  {t('iot:smartHome.haBadge')}
                 </span>
               </div>
               <p className="text-xs text-slate-400">
-                The same telemetry snapshot parsed on the ESP32-S3 also powers local WebSocket failover and Home Assistant sensor discovery.
+                {t('iot:smartHome.haDesc')}
               </p>
             </div>
           </div>
@@ -3675,40 +3689,40 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2.5">
                   <Cpu className="w-5 h-5 text-emerald-400" />
-                  <h3 className="text-base font-semibold text-white">Bridge Firmware Version</h3>
+                  <h3 className="text-base font-semibold text-white">{t('iot:ota.versionTitle')}</h3>
                 </div>
                 {firmwareCheck?.update_available ? (
                   <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    Update Available
+                    {t('iot:ota.updateAvailable')}
                   </span>
                 ) : (
                   <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-white/5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                    Up To Date
+                    {t('iot:ota.upToDate')}
                   </span>
                 )}
               </div>
 
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div className="p-3.5 rounded-xl bg-black/30 border border-white/[0.06] space-y-1">
-                  <div className="text-slate-400 text-[11px]">Installed on ESP32</div>
+                  <div className="text-slate-400 text-[11px]">{t('iot:ota.installedOnEsp')}</div>
                   <div className="text-base font-bold text-white font-mono">
                     {status?.fw || '1.0.0'}
                   </div>
                   <div className="text-[10px] text-slate-500 truncate">
-                    Target: ESP32-S3 DevKitC-1
+                    {t('iot:ota.targetBoard')}
                   </div>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-black/30 border border-white/[0.06] space-y-1">
-                  <div className="text-slate-400 text-[11px]">Latest Release (GitHub)</div>
+                  <div className="text-slate-400 text-[11px]">{t('iot:ota.latestRelease')}</div>
                   <div className="text-base font-bold text-emerald-400 font-mono">
                     {firmwareCheck?.latest_version || status?.fw || 'v1.0.0'}
                   </div>
                   <div className="text-[10px] text-slate-500">
                     {firmwareCheck?.published_at
-                      ? new Date(firmwareCheck.published_at).toLocaleDateString()
+                      ? new Date(firmwareCheck.published_at).toLocaleDateString(i18n.language)
                       : 'Sandakan/UPSED'}
                   </div>
                 </div>
@@ -3718,7 +3732,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               {firmwareCheck?.release_notes && (
                 <div className="p-3.5 rounded-xl bg-black/30 border border-white/[0.06] space-y-1.5 text-xs">
                   <div className="font-semibold text-slate-300 flex items-center justify-between">
-                    <span>Release Notes ({firmwareCheck.latest_version})</span>
+                    <span>{t('iot:ota.releaseNotes', { version: firmwareCheck.latest_version })}</span>
                     {firmwareCheck.binary_size && (
                       <span className="text-[10px] text-slate-500 font-mono">
                         {Math.round(firmwareCheck.binary_size / 1024)} KB
@@ -3742,7 +3756,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                     className="flex items-center space-x-2 px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] transition cursor-pointer border border-white/[0.06] disabled:opacity-50"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isCheckingUpdate ? 'animate-spin text-emerald-400' : ''}`} />
-                    <span>{isCheckingUpdate ? 'Checking GitHub...' : 'Check Updates'}</span>
+                    <span>{isCheckingUpdate ? t('iot:ota.checkingGithub') : t('iot:ota.checkUpdates')}</span>
                   </button>
 
                   <button
@@ -3755,14 +3769,14 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                     className="flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] transition cursor-pointer border border-white/[0.06]"
                   >
                     <FileText className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>View Changelog</span>
+                    <span>{t('iot:ota.viewChangelog')}</span>
                   </button>
                 </div>
 
                 {firmwareCheck?.download_url && (
                   <span className="text-[11px] text-slate-500 font-mono flex items-center gap-1">
                     <Download className="w-3 h-3 text-emerald-400" />
-                    Asset Verified
+                    {t('iot:ota.assetVerified')}
                   </span>
                 )}
               </div>
@@ -3774,18 +3788,18 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2.5">
                     <FileCode className="w-5 h-5 text-cyan-400" />
-                    <h3 className="text-base font-semibold text-white">Local PlatformIO Build</h3>
+                    <h3 className="text-base font-semibold text-white">{t('iot:ota.localBuildTitle')}</h3>
                   </div>
                   {firmwareCheck?.local_binary_path ? (
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 flex items-center gap-1.5">
                       <span className="font-bold">
                         {firmwareCheck.local_binary_version ? `v${firmwareCheck.local_binary_version.replace(/^v/, '')}` : 'v1.3.0'}
                       </span>
-                      <span>• Compiled Ready</span>
+                      <span>{t('iot:ota.compiledReady')}</span>
                     </span>
                   ) : (
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-slate-800 text-slate-400 border border-white/5">
-                      Not Found
+                      {t('iot:ota.notFound')}
                     </span>
                   )}
                 </div>
@@ -3793,24 +3807,24 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                 {firmwareCheck?.local_binary_path ? (
                   <div className="p-3.5 rounded-xl bg-black/30 border border-white/[0.06] space-y-2 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-400 text-[11px]">Artifact:</span>
+                      <span className="text-slate-400 text-[11px]">{t('iot:ota.artifactLabel')}</span>
                       <span className="text-white font-mono font-medium">firmware.bin</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-400 text-[11px]">Build Version:</span>
+                      <span className="text-slate-400 text-[11px]">{t('iot:ota.buildVersionLabel')}</span>
                       <span className="text-cyan-400 font-mono font-bold">
                         {firmwareCheck.local_binary_version ? `v${firmwareCheck.local_binary_version.replace(/^v/, '')}` : 'v1.3.0'}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-400 text-[11px]">Size:</span>
+                      <span className="text-slate-400 text-[11px]">{t('iot:ota.sizeLabel')}</span>
                       <span className="text-cyan-400 font-mono font-semibold">
                         {Math.round((firmwareCheck.local_binary_size || 0) / 1024)} KB
                       </span>
                     </div>
                     {firmwareCheck.local_binary_modified && (
                       <div className="flex items-center justify-between">
-                        <span className="text-slate-400 text-[11px]">Last Built:</span>
+                        <span className="text-slate-400 text-[11px]">{t('iot:ota.lastBuiltLabel')}</span>
                         <span className="text-slate-300 font-mono text-[11px]">
                           {firmwareCheck.local_binary_modified}
                         </span>
@@ -3822,12 +3836,12 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                   </div>
                 ) : (
                   <div className="p-3.5 rounded-xl bg-black/30 border border-white/[0.06] text-xs text-slate-400 space-y-1">
-                    <div>No local PlatformIO build detected at:</div>
+                    <div>{t('iot:ota.noLocalBuild')}</div>
                     <div className="text-[11px] font-mono text-slate-300">
                       upsed-bridge/.pio/build/esp32-s3-devkitc-1/firmware.bin
                     </div>
                     <div className="text-[11px] text-slate-500 pt-1">
-                      Run <code className="text-cyan-300">npm run bridge:build</code> in terminal to compile locally.
+                      {t('iot:ota.runBuildHintPrefix')} <code className="text-cyan-300">npm run bridge:build</code> {t('iot:ota.runBuildHintSuffix')}
                     </div>
                   </div>
                 )}
@@ -3838,31 +3852,31 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
             <div className="rounded-2xl p-5 border border-white/[0.08] bg-[#1e232d]/80 space-y-3">
               <div className="flex items-center space-x-2 text-emerald-400">
                 <ShieldCheck className="w-5 h-5 shrink-0" />
-                <h4 className="text-sm font-semibold text-white">Hardware Safety & Security Guarantees</h4>
+                <h4 className="text-sm font-semibold text-white">{t('iot:ota.safetyTitle')}</h4>
               </div>
               <ul className="text-xs text-slate-400 space-y-2 leading-relaxed">
                 <li className="flex items-start gap-2">
                   <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-slate-200">On-Demand Port 8080 Lease:</strong> The HTTP OTA server is closed by default. It opens strictly for 90 seconds upon authenticated command and auto-closes on timeout or reboot.
+                    <strong className="text-slate-200">{t('iot:ota.safetyLeaseTitle')}</strong> {t('iot:ota.safetyLeaseDesc')}
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-slate-200">Strict Secret Enforcement:</strong> Transfers require <code className="text-cyan-300">UPSED_OTA_SECRET</code> matching between desktop and bridge via <code className="text-slate-300">X-UPSED-OTA-TOKEN</code>.
+                    <strong className="text-slate-200">{t('iot:ota.safetySecretTitle')}</strong> {t('iot:ota.safetySecretDescPrefix')} <code className="text-cyan-300">UPSED_OTA_SECRET</code> {t('iot:ota.safetySecretDescMid')} <code className="text-slate-300">X-UPSED-OTA-TOKEN</code>.
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-slate-200">RS-232 Telemetry Isolation:</strong> UPS communication is safely suspended during flash to eliminate hardware UART collisions and flash writes contention.
+                    <strong className="text-slate-200">{t('iot:ota.safetyIsoTitle')}</strong> {t('iot:ota.safetyIsoDesc')}
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-slate-200">Visual Status Indication:</strong> Onboard RGB LED blinks Magenta during authentication/staging, pulses Magenta while streaming chunks, and flashes solid Green upon completion before rebooting.
+                    <strong className="text-slate-200">{t('iot:ota.safetyLedTitle')}</strong> {t('iot:ota.safetyLedDesc')}
                   </span>
                 </li>
               </ul>
@@ -3875,20 +3889,20 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2.5">
                   <UploadCloud className="w-5 h-5 text-emerald-400" />
-                  <h3 className="text-base font-semibold text-white">Wireless Firmware Flashing</h3>
+                  <h3 className="text-base font-semibold text-white">{t('iot:ota.flashingTitle')}</h3>
                 </div>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  Dual-OTA Engine
+                  {t('iot:ota.engineBadge')}
                 </span>
               </div>
 
               <p className="text-xs text-slate-400">
-                Flash pre-compiled firmware binaries directly to the ESP32-S3 over local Wi-Fi without attaching physical USB cables.
+                {t('iot:ota.flashingDesc')}
               </p>
 
               {/* Source Selection */}
               <div className="space-y-2">
-                <label className="text-xs font-medium text-slate-300 block">Firmware Source</label>
+                <label className="text-xs font-medium text-slate-300 block">{t('iot:ota.sourceLabel')}</label>
                 <div className="space-y-2">
                   {/* GitHub option */}
                   <label
@@ -3909,7 +3923,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                     />
                     <div className="text-xs">
                       <div className="font-semibold text-white flex items-center gap-2">
-                        <span>Official GitHub Release</span>
+                        <span>{t('iot:ota.sourceGithub')}</span>
                         {firmwareCheck?.latest_version && (
                           <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-mono">
                             {firmwareCheck.latest_version}
@@ -3918,8 +3932,8 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                       </div>
                       <div className="text-slate-400 text-[11px] mt-0.5">
                         {firmwareCheck?.download_url
-                          ? 'Automated download from Sandakan/UPSED releases'
-                          : 'No remote release binary currently published on GitHub'}
+                          ? t('iot:ota.sourceGithubAvail')
+                          : t('iot:ota.sourceGithubNone')}
                       </div>
                     </div>
                   </label>
@@ -3944,7 +3958,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                       />
                       <div className="text-xs">
                         <div className="font-semibold text-white flex items-center gap-2">
-                          <span>Local PlatformIO Build</span>
+                          <span>{t('iot:ota.sourceLocal')}</span>
                           {firmwareCheck?.local_binary_version && (
                             <span className="text-[10px] px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 font-mono font-bold">
                               v{firmwareCheck.local_binary_version.replace(/^v/, '')}
@@ -3958,8 +3972,8 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                         </div>
                         <div className="text-slate-400 text-[11px] mt-0.5">
                           {firmwareCheck?.local_binary_path
-                            ? 'Flash latest locally compiled firmware.bin'
-                            : 'Run npm run bridge:build or npm run bridge:ota to generate local binary'}
+                            ? t('iot:ota.sourceLocalAvail')
+                            : t('iot:ota.sourceLocalNone')}
                         </div>
                       </div>
                     </label>
@@ -3983,9 +3997,9 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                       className="mt-0.5 accent-emerald-500"
                     />
                     <div className="text-xs w-full">
-                      <div className="font-semibold text-white">Custom Binary File (.bin)</div>
+                      <div className="font-semibold text-white">{t('iot:ota.sourceFile')}</div>
                       <div className="text-slate-400 text-[11px] mt-0.5">
-                        Select or enter path to an external ESP32-S3 firmware image
+                        {t('iot:ota.sourceFileDesc')}
                       </div>
                       {otaSource === 'file' && (
                         <div className="mt-2">
@@ -4017,7 +4031,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                   icon={<Zap className={`w-4 h-4 ${isFlashingOta ? 'animate-pulse text-amber-400' : ''}`} />}
                   className="w-full justify-center py-2.5"
                 >
-                  {isFlashingOta ? 'Flashing Bridge Wirelessly...' : 'Flash Firmware Wirelessly'}
+                  {isFlashingOta ? t('iot:ota.flashingBtn') : t('iot:ota.flashBtn')}
                 </PrimaryButton>
               </div>
 
@@ -4029,8 +4043,8 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                       {isFlashingOta && <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-400" />}
                       <span className="capitalize">
                         {otaProgress?.phase === 'awaiting_approval'
-                          ? 'Awaiting Physical BOOT Button'
-                          : otaProgress?.phase || 'Processing'}
+                          ? t('iot:ota.awaitingBoot')
+                          : otaProgress?.phase || t('iot:ota.processing')}
                       </span>
                     </span>
                     <span className="font-mono text-emerald-400 font-bold">
@@ -4056,7 +4070,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
 
                   <div className="flex items-center justify-between text-[11px] text-slate-400">
                     <span className={otaProgress?.phase === 'awaiting_approval' ? 'text-fuchsia-300 font-medium pr-2' : 'truncate pr-2'}>
-                      {otaProgress?.message || 'Executing wireless update pipeline...'}
+                      {otaProgress?.message || t('iot:ota.executingPipeline')}
                     </span>
                     {otaProgress?.total_bytes ? (
                       <span className="font-mono shrink-0">
@@ -4075,28 +4089,28 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
                     <Terminal className="w-4 h-4 text-cyan-400" />
-                    <h4 className="text-sm font-semibold text-white">PlatformIO CLI Flashing Alternative</h4>
+                    <h4 className="text-sm font-semibold text-white">{t('iot:ota.cliTitle')}</h4>
                   </div>
-                  <span className="text-[10px] font-mono text-slate-400">Port 3232</span>
+                  <span className="text-[10px] font-mono text-slate-400">{t('iot:ota.cliPort')}</span>
                 </div>
                 <p className="text-xs text-slate-400">
-                  Developers can also flash wireless updates directly from terminal using PlatformIO's <code className="text-cyan-300">espota</code> protocol:
+                  {t('iot:ota.cliDescPrefix')} <code className="text-cyan-300">espota</code> {t('iot:ota.cliDescSuffix')}
                 </p>
                 <div className="p-3 rounded-xl bg-black/50 border border-white/[0.06] font-mono text-xs text-emerald-400 flex items-center justify-between">
                   <span>npm run bridge:ota</span>
                   <button
                     onClick={() => {
                       navigator.clipboard.writeText('npm run bridge:ota');
-                      toast.success('Copied CLI command to clipboard');
+                      toast.success(t('iot:ota.copiedCmdToast'));
                     }}
                     className="p-1 hover:text-white transition cursor-pointer text-slate-400"
-                    title="Copy command"
+                    title={t('iot:ota.copyCmdTooltip')}
                   >
                     <Copy className="w-3.5 h-3.5" />
                   </button>
                 </div>
                 <div className="text-[11px] text-slate-500">
-                  Uses authentication token configured in <code className="text-slate-400">.env</code>.
+                  {t('iot:ota.cliEnvNotePrefix')} <code className="text-slate-400">.env</code>.
                 </div>
               </div>
             )}
@@ -4121,9 +4135,9 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                   <History className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-semibold text-white">Bridge Firmware Changelog</h3>
+                  <h3 className="text-base font-semibold text-white">{t('iot:ota.changelogTitle')}</h3>
                   <p className="text-xs text-slate-400">
-                    Live version history from <code className="text-cyan-300">Sandakan/UPSED</code> on GitHub
+                    {t('iot:ota.changelogSubtitlePrefix')} <code className="text-cyan-300">Sandakan/UPSED</code> {t('iot:ota.changelogSubtitleSuffix')}
                   </p>
                 </div>
               </div>
@@ -4132,14 +4146,14 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                   onClick={() => fetchChangelog()}
                   disabled={isChangelogLoading}
                   className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] transition cursor-pointer disabled:opacity-50"
-                  title="Refresh changelog"
+                  title={t('iot:ota.refreshChangelogTooltip')}
                 >
                   <RefreshCw className={`w-4 h-4 ${isChangelogLoading ? 'animate-spin text-cyan-400' : ''}`} />
                 </button>
                 <button
                   onClick={() => setIsChangelogOpen(false)}
                   className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] transition cursor-pointer"
-                  title="Close modal"
+                  title={t('iot:ota.closeModalTooltip')}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -4151,13 +4165,13 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               {isChangelogLoading ? (
                 <div className="py-16 flex flex-col items-center justify-center space-y-3 text-slate-400">
                   <RefreshCw className="w-7 h-7 animate-spin text-cyan-400" />
-                  <span className="text-xs">Fetching latest changelog from GitHub...</span>
+                  <span className="text-xs">{t('iot:ota.loadingChangelog')}</span>
                 </div>
               ) : changelogError ? (
                 <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 space-y-3">
                   <div className="flex items-center space-x-2.5 text-red-400">
                     <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                    <span className="text-xs font-semibold">Unable to Load Changelog</span>
+                    <span className="text-xs font-semibold">{t('iot:ota.changelogErrorTitle')}</span>
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed">{changelogError}</p>
                   <div className="pt-1">
@@ -4165,7 +4179,7 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                       onClick={() => fetchChangelog()}
                       className="px-3 py-1.5 rounded-lg text-xs font-medium bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/30 transition cursor-pointer"
                     >
-                      Retry Connection
+                      {t('iot:ota.retryConnection')}
                     </button>
                   </div>
                 </div>
@@ -4187,12 +4201,12 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                 rel="noopener noreferrer"
                 className="flex items-center space-x-1.5 px-3 py-1.5 text-xs font-medium text-slate-400 hover:text-white hover:bg-white/[0.06] rounded-xl border border-white/[0.08] transition cursor-pointer"
               >
-                <span>View on GitHub</span>
+                <span>{t('iot:ota.viewOnGithub')}</span>
                 <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
               </a>
 
               <PrimaryButton onClick={() => setIsChangelogOpen(false)} size="sm">
-                Close
+                {t('common:buttons.close')}
               </PrimaryButton>
             </div>
           </div>
@@ -4213,16 +4227,16 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                   <Zap className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-semibold text-white">Wireless Firmware Flash</h3>
+                  <h3 className="text-base font-semibold text-white">{t('iot:ota.confirmTitle')}</h3>
                   <p className="text-xs text-slate-400">
-                    Target: ESP32-S3 Bridge ({status?.ip || 'Wi-Fi Link'})
+                    {t('iot:ota.confirmTarget', { target: status?.ip || t('iot:ota.wifiLink') })}
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setIsOtaConfirmOpen(false)}
                 className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] transition cursor-pointer"
-                title="Cancel"
+                title={t('common:buttons.cancel')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -4232,40 +4246,40 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
             <div className="p-6 space-y-4 text-xs text-slate-300">
               <div className="p-3.5 rounded-xl bg-black/40 border border-white/[0.06] space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Firmware Source:</span>
+                  <span className="text-slate-400">{t('iot:ota.confirmSourceLabel')}</span>
                   <span className="text-white font-medium capitalize">
-                    {otaSource === 'local' ? 'Local PlatformIO Build' : otaSource === 'github' ? 'Official GitHub Release' : 'Custom Local File'}
+                    {otaSource === 'local' ? t('iot:ota.sourceLocal') : otaSource === 'github' ? t('iot:ota.sourceGithub') : t('iot:ota.confirmSourceCustom')}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Target Version:</span>
+                  <span className="text-slate-400">{t('iot:ota.confirmVersionLabel')}</span>
                   <span className="text-cyan-400 font-mono font-bold">
                     {otaSource === 'local'
                       ? (firmwareCheck?.local_binary_version ? `v${firmwareCheck.local_binary_version.replace(/^v/, '')}` : 'v1.3.0')
                       : otaSource === 'github'
-                      ? (firmwareCheck?.latest_version || 'Latest')
-                      : 'Custom Binary'}
+                      ? (firmwareCheck?.latest_version || t('iot:ota.latest'))
+                      : t('iot:ota.customBinary')}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Size:</span>
+                  <span className="text-slate-400">{t('iot:ota.sizeLabel', 'Size:')}</span>
                   <span className="text-slate-300 font-mono">
                     {otaSource === 'local' && firmwareCheck?.local_binary_size
                       ? `${Math.round(firmwareCheck.local_binary_size / 1024)} KB`
                       : otaSource === 'github' && firmwareCheck?.binary_size
                       ? `${Math.round(firmwareCheck.binary_size / 1024)} KB`
-                      : 'Verified'}
+                      : t('iot:ota.verified')}
                   </span>
                 </div>
               </div>
 
               <div className="space-y-2 text-slate-400">
-                <div className="font-semibold text-slate-200">During flashing:</div>
+                <div className="font-semibold text-slate-200">{t('iot:ota.duringFlashing')}</div>
                 <ul className="space-y-1.5 list-disc list-inside leading-relaxed text-[11px]">
-                  <li>The bridge opens an on-demand leased OTA server on port 8080.</li>
-                  <li>RS-232 telemetry polling is paused to prevent serial collisions.</li>
-                  <li>The onboard RGB LED blinks magenta during authentication, pulses magenta while streaming, and flashes solid green before rebooting.</li>
-                  <li>Upon completion, the bridge will reboot and automatically reconnect.</li>
+                  <li>{t('iot:ota.duringStep1')}</li>
+                  <li>{t('iot:ota.duringStep2')}</li>
+                  <li>{t('iot:ota.duringStep3')}</li>
+                  <li>{t('iot:ota.duringStep4')}</li>
                 </ul>
               </div>
             </div>
@@ -4276,11 +4290,11 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                 onClick={() => setIsOtaConfirmOpen(false)}
                 className="px-4 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] transition border border-white/[0.08]"
               >
-                Cancel
+                {t('common:buttons.cancel')}
               </button>
               <PrimaryButton onClick={executeFlashOta} size="sm">
                 {!isAuthenticated ? <Lock className="w-3.5 h-3.5" /> : <Zap className="w-3.5 h-3.5" />}
-                <span>Confirm & Flash Wirelessly</span>
+                <span>{t('iot:ota.confirmFlashBtn')}</span>
               </PrimaryButton>
             </div>
           </div>
@@ -4300,8 +4314,8 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
                   <Trash2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-semibold text-white">Purge ESP32 Telemetry Buffer</h3>
-                  <p className="text-xs text-slate-400">Reset in-memory rotating telemetry</p>
+                  <h3 className="text-base font-semibold text-white">{t('iot:backlog.purgeTitle')}</h3>
+                  <p className="text-xs text-slate-400">{t('iot:backlog.purgeSubtitle')}</p>
                 </div>
               </div>
               <button
@@ -4312,21 +4326,21 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
               </button>
             </div>
             <div className="p-6 text-xs text-slate-300 leading-relaxed">
-              Are you sure you want to purge all telemetry records buffered in the ESP32 PSRAM ring buffer? This cannot be undone.
+              {t('iot:backlog.purgeConfirm')}
             </div>
             <div className="p-4 bg-black/30 border-t border-white/[0.07] flex items-center justify-end space-x-3">
               <button
                 onClick={() => setIsPurgeConfirmOpen(false)}
                 className="px-4 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] transition border border-white/[0.08]"
               >
-                Cancel
+                {t('common:buttons.cancel')}
               </button>
               <button
                 onClick={executeClearBacklog}
                 className="flex items-center space-x-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-500 text-white transition shadow-sm cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Purge Records</span>
+                <span>{t('iot:backlog.purgeBtn')}</span>
               </button>
             </div>
           </div>

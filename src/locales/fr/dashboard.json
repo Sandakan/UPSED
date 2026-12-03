@@ -60,6 +60,7 @@
     "modePill": {
       "fault": "Défaut onduleur",
       "bypass": "Mode Dérivation (Bypass)",
+      "testing": "Autotest batterie",
       "battery": "Mode Batterie (Panne CA)",
       "line": "Mode En ligne (Secteur)"
     },

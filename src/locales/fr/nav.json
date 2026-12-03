@@ -10,16 +10,45 @@
     "history": "Historique & Graphiques",
     "iot": "Passerelle IoT",
     "events": "Événements",
-    "settings": "Paramètres"
+    "settings": "Paramètres",
+    "about": "À propos"
   },
   "device": {
     "noDevice": "Aucun appareil connecté",
     "discoveredPorts": "Interfaces disponibles",
     "scanTitle": "Rechercher des appareils UPS",
-    "noUpsFound": "Aucun onduleur trouvé. Cliquez sur scanner pour rechercher."
+    "noUpsFound": "Aucun onduleur trouvé. Cliquez sur scanner pour rechercher.",
+    "primaryMaster": "Onduleur principal",
+    "primary": "Onduleur principal",
+    "scanningTooltip": "Recherche des onduleurs connectés sur les interfaces matérielles...",
+    "scanningShort": "Recherche...",
+    "connectedDevices": "Onduleurs connectés",
+    "scanForHardware": "Rechercher le matériel",
+    "recheck": "Revérifier",
+    "noProfiles": "Aucun profil d'onduleur détecté.",
+    "connectPrompt": "Connectez un onduleur pour démarrer la surveillance en temps réel.",
+    "scanningInterfaces": "Analyse des interfaces...",
+    "recheckHardware": "Revérifier le matériel connecté",
+    "connectAnother": "Connecter un autre onduleur"
   },
   "safetyGate": {
-    "title": "Porte de sécurité"
+    "title": "Porte de sécurité",
+    "logOut": "Déconnexion",
+    "logOutTitle": "Se déconnecter",
+    "setupRequired": "Configuration requise",
+    "setupRequiredTitle": "Identifiants administrateur non configurés. Cliquez pour initialiser.",
+    "protectedUnlock": "Protégé · Déverrouiller",
+    "protectedUnlockTitle": "Commandes d'écriture protégées. Cliquez pour déverrouiller.",
+    "unlockPrompt": "Déverrouiller les opérations matérielles UPSED",
+    "authenticatedTitle": "Authentifié en tant que {{username}}. Cliquez pour vous déconnecter."
+  },
+  "updates": {
+    "appAvailableTitle": "UPSED v{{version}} est disponible ! Cliquez pour voir et installer la mise à jour.",
+    "appUpdatePill": "Mise à jour · v{{version}}",
+    "bridgeAvailableTitle": "Mise à jour du firmware de la passerelle ESP32 disponible ! Cliquez pour ouvrir le panneau IoT.",
+    "bridgeUpdatePill": "MàJ Passerelle",
+    "bridgeIncompatibleTitle": "Le firmware de la passerelle ESP32 est obsolète et incompatible ! Cliquez pour mettre à jour.",
+    "bridgeIncompatiblePill": "Passerelle incompatible"
   }
 }
 

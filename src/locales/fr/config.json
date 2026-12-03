@@ -1,7 +1,8 @@
 {
   "alert": {
     "lockedTitle": "Écritures de configuration verrouillées (Niveau {{stage}})",
-    "lockedDesc": "La modification des paramètres écrit dans la mémoire flash/EEPROM de l'onduleur. Pour déverrouiller l'écriture, avancez la porte de sécurité au Niveau T3 (Écriture configuration) sur la page Contrôle matériel."
+    "lockedDesc": "La modification des paramètres écrit dans la mémoire flash/EEPROM de l'onduleur. Pour déverrouiller l'écriture, avancez la porte de sécurité au Niveau T3 (Écriture configuration) sur la page Contrôle matériel.",
+    "unlockBtn": "Se connecter pour déverrouiller"
   },
   "bypassSection": {
     "title": "Plages limites de dérivation réseau (Bypass)",

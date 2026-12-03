@@ -162,13 +162,13 @@ const DashboardComponent: React.FC<DashboardProps> = ({
           <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 mb-4">
             <AlertTriangle className="w-8 h-8" />
           </div>
-          <h3 className="text-lg font-semibold text-slate-100">{t('dashboard:discovery.connectionError', 'Connection Error')}</h3>
+          <h3 className="text-lg font-semibold text-slate-100">{t('dashboard:discovery.connectionError')}</h3>
           <div className="mt-3 p-3 max-w-md bg-white/[0.03] border border-amber-500/30 rounded-xl text-left text-xs font-mono text-amber-300">
-            <span className="text-slate-400 block mb-1 font-sans font-medium">{t('dashboard:discovery.diagnosticStatus', 'Diagnostic status:')}</span>
+            <span className="text-slate-400 block mb-1 font-sans font-medium">{t('dashboard:discovery.diagnosticStatus')}</span>
             {lastError}
           </div>
           <p className="text-xs text-slate-400 max-w-sm mt-3">
-            {t('dashboard:discovery.errorDesc', { portName, defaultValue: `UPSED encountered an issue communicating on ${portName}. Check device power and cable connection.` })}
+            {t('dashboard:discovery.errorDesc', { portName })}
           </p>
           {onRescan && (
             <button
@@ -176,7 +176,7 @@ const DashboardComponent: React.FC<DashboardProps> = ({
               className="mt-5 px-4 py-2 text-xs font-medium rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg shadow-emerald-500/20 transition flex items-center space-x-2 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>{t('dashboard:discovery.retryDiscovery', 'Retry Discovery')}</span>
+              <span>{t('dashboard:discovery.retryDiscovery')}</span>
             </button>
           )}
         </div>
@@ -185,22 +185,22 @@ const DashboardComponent: React.FC<DashboardProps> = ({
 
     if (isBusy) {
       // Dynamic phase labels and badges
-      let badgeText = t('dashboard:discovery.autoDiscoveryActive', 'Auto-Discovery Active');
-      let titleText = t('dashboard:discovery.discoveringHardware', 'Discovering Connected Hardware...');
-      let subtitleText = probeStatus?.message || t('dashboard:discovery.scanningPortsDesc', 'Scanning communication ports & USB HID interfaces...');
+      let badgeText = t('dashboard:discovery.autoDiscoveryActive');
+      let titleText = t('dashboard:discovery.discoveringHardware');
+      let subtitleText = probeStatus?.message || t('dashboard:discovery.scanningPortsDesc');
 
       if (probeStatus?.phase === 'fetching' || (portName && isConnecting)) {
-        badgeText = t('dashboard:discovery.readingTelemetry', 'Reading Telemetry');
-        titleText = t('dashboard:discovery.fetchingLive', 'Fetching Live Telemetry...');
-        subtitleText = probeStatus?.message || t('dashboard:discovery.queryingStatus', { target: targetDeviceName || portName, defaultValue: `Querying real-time inverter status from ${targetDeviceName || portName}...` });
+        badgeText = t('dashboard:discovery.readingTelemetry');
+        titleText = t('dashboard:discovery.fetchingLive');
+        subtitleText = probeStatus?.message || t('dashboard:discovery.queryingStatus', { target: targetDeviceName || portName });
       } else if (probeStatus?.phase === 'connecting' || isConnecting || (portName && !status)) {
-        badgeText = t('dashboard:discovery.establishingLink', 'Establishing Link');
-        titleText = t('dashboard:discovery.connectingTo', { target: targetDeviceName || metadata?.name || portName || 'UPS', defaultValue: `Connecting to ${targetDeviceName || metadata?.name || portName || 'UPS'}...` });
-        subtitleText = probeStatus?.message || t('dashboard:discovery.openingTransport', 'Opening hardware transport and verifying protocol response...');
+        badgeText = t('dashboard:discovery.establishingLink');
+        titleText = t('dashboard:discovery.connectingTo', { target: targetDeviceName || metadata?.name || portName || 'UPS' });
+        subtitleText = probeStatus?.message || t('dashboard:discovery.openingTransport');
       } else if (isScanning || probeStatus?.phase === 'scanning') {
-        badgeText = t('dashboard:discovery.scanningPorts', 'Scanning Ports');
-        titleText = t('dashboard:discovery.scanningHardwarePorts', 'Scanning Hardware Ports...');
-        subtitleText = probeStatus?.message || t('dashboard:discovery.scanningComPorts', 'Scanning COM ports and USB HID devices for Voltronic UPS...');
+        badgeText = t('dashboard:discovery.scanningPorts');
+        titleText = t('dashboard:discovery.scanningHardwarePorts');
+        subtitleText = probeStatus?.message || t('dashboard:discovery.scanningComPorts');
       }
 
       return (
@@ -233,23 +233,23 @@ const DashboardComponent: React.FC<DashboardProps> = ({
         <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08] text-slate-400 mb-4">
           <Activity className="w-8 h-8 text-slate-400" />
         </div>
-        <h3 className="text-lg font-semibold text-slate-200">{t('dashboard:discovery.noConnectedUps', 'No Connected UPS Detected')}</h3>
+        <h3 className="text-lg font-semibold text-slate-200">{t('dashboard:discovery.noConnectedUps')}</h3>
         <p className="text-xs text-slate-400 max-w-md mt-1.5 leading-relaxed">
-          {t('dashboard:discovery.noUpsDesc', 'UPSED could not detect a connected Voltronic UPS on available serial COM ports or USB HID interfaces.')}
+          {t('dashboard:discovery.noUpsDesc')}
         </p>
         <div className="mt-4 p-3.5 max-w-md bg-white/[0.02] border border-white/[0.06] rounded-xl text-left text-xs space-y-1.5 text-slate-400">
-          <p className="font-semibold text-slate-300">{t('dashboard:discovery.checklistTitle', 'Troubleshooting Checklist:')}</p>
+          <p className="font-semibold text-slate-300">{t('dashboard:discovery.checklistTitle')}</p>
           <p className="flex items-center space-x-2">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-            <span>{t('dashboard:discovery.checkCable', 'Verify the USB or RS-232 serial cable is securely plugged in.')}</span>
+            <span>{t('dashboard:discovery.checkCable')}</span>
           </p>
           <p className="flex items-center space-x-2">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-            <span>{t('dashboard:discovery.checkPower', 'Ensure the UPS power switch is turned ON.')}</span>
+            <span>{t('dashboard:discovery.checkPower')}</span>
           </p>
           <p className="flex items-center space-x-2">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-            <span>{t('dashboard:discovery.checkLegacy', 'Close conflicting legacy tools (e.g. ViewPower, terminal emulators).')}</span>
+            <span>{t('dashboard:discovery.checkLegacy')}</span>
           </p>
         </div>
         {onRescan && (
@@ -258,7 +258,7 @@ const DashboardComponent: React.FC<DashboardProps> = ({
             className="mt-5 px-4 py-2 text-xs font-medium rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg shadow-emerald-500/20 transition flex items-center space-x-2 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>{t('dashboard:discovery.rescanHardware', 'Rescan Hardware Ports')}</span>
+            <span>{t('dashboard:discovery.rescanHardware')}</span>
           </button>
         )}
       </div>
@@ -309,7 +309,7 @@ const DashboardComponent: React.FC<DashboardProps> = ({
         >
           <div className="space-y-1.5 shrink-0 pr-4">
             <span className="text-xs font-medium text-slate-400 block">
-              {t('dashboard:cards.inputVoltage', 'Input Voltage (Avg.)')}
+              {t('dashboard:cards.inputVoltage')}
             </span>
             <div className="flex items-baseline space-x-1.5">
               <span className="text-3xl font-bold text-slate-100 font-sans tracking-tight">
@@ -318,9 +318,9 @@ const DashboardComponent: React.FC<DashboardProps> = ({
               <span className="text-sm font-semibold text-slate-400">V</span>
             </div>
             <p className="text-[11px] text-slate-400 font-sans truncate">
-              {t('dashboard:cards.freq', 'Freq')}: {effectiveStatus.grid_frequency_hz.toFixed(1)} Hz •{' '}
+              {t('dashboard:cards.freq')}: {effectiveStatus.grid_frequency_hz.toFixed(1)} Hz •{' '}
               <span className={effectiveStatus.utility_fail ? 'text-rose-400 font-medium' : 'text-emerald-400 font-medium'}>
-                {effectiveStatus.utility_fail ? t('dashboard:cards.gridFail', 'Grid Fail') : t('dashboard:cards.lineNormal', 'Line Normal')}
+                {effectiveStatus.utility_fail ? t('dashboard:cards.gridFail') : t('dashboard:cards.lineNormal')}
               </span>
             </p>
           </div>
@@ -342,7 +342,7 @@ const DashboardComponent: React.FC<DashboardProps> = ({
         >
           <div className="space-y-1.5 shrink-0 pr-4">
             <span className="text-xs font-medium text-slate-400 block">
-              {t('dashboard:cards.outputLoad', 'Output Load (%)')}
+              {t('dashboard:cards.outputLoad')}
             </span>
             <div className="flex items-baseline space-x-1.5">
               <span className="text-3xl font-bold text-slate-100 font-sans tracking-tight">
@@ -351,7 +351,7 @@ const DashboardComponent: React.FC<DashboardProps> = ({
               <span className="text-sm font-semibold text-slate-400">%</span>
             </div>
             <p className="text-[11px] text-slate-400 font-sans truncate">
-              {t('dashboard:cards.activeLoad', 'Active Load')} • <span className="text-slate-300 font-medium">{effectiveWatts} W</span>
+              {t('dashboard:cards.activeLoad')} • <span className="text-slate-300 font-medium">{effectiveWatts} W</span>
             </p>
           </div>
 
@@ -372,7 +372,7 @@ const DashboardComponent: React.FC<DashboardProps> = ({
         >
           <div className="space-y-1.5 shrink-0 pr-4">
             <span className="text-xs font-medium text-slate-400 block">
-              {t('dashboard:cards.batteryHealth', 'Battery Health (%)')}
+              {t('dashboard:cards.batteryHealth')}
             </span>
             <div className="flex items-baseline space-x-1.5">
               <span className="text-3xl font-bold text-slate-100 font-sans tracking-tight">
@@ -381,7 +381,7 @@ const DashboardComponent: React.FC<DashboardProps> = ({
               <span className="text-sm font-semibold text-slate-400">%</span>
             </div>
             <p className="text-[11px] text-slate-400 font-sans truncate">
-              {t('dashboard:cards.capacity', 'Capacity')} •{' '}
+              {t('dashboard:cards.capacity')} •{' '}
               <span className="text-emerald-400 font-medium">
                 ~{formatRuntime(estRuntimeMins)}
               </span>

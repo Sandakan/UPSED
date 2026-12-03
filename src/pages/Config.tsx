@@ -24,7 +24,7 @@ export const Config: React.FC<ConfigProps> = ({ portName, upsId, safetyStage: _s
 
   const handleSaveParam = async (cmd: VoltronicCommand, label: string) => {
     if (!portName) {
-      setStatusMessage(t('config:feedback.noDevice', 'Error: No active UPS device selected or device is offline'));
+      setStatusMessage(t('config:feedback.noDevice'));
       return;
     }
 
@@ -33,9 +33,9 @@ export const Config: React.FC<ConfigProps> = ({ portName, upsId, safetyStage: _s
 
     try {
       const resp = await api.sendCommand(portName, cmd, upsId || undefined);
-      setStatusMessage(t('config:feedback.success', { label, resp, defaultValue: `Success: ${label} saved to UPS EEPROM (Response: ${resp})` }));
+      setStatusMessage(t('config:feedback.success', { label, resp }));
     } catch (err: any) {
-      setStatusMessage(t('config:feedback.failed', { error: err?.message || String(err), defaultValue: `Failed: ${err?.message || String(err)}` }));
+      setStatusMessage(t('config:feedback.failed', { error: err?.message || String(err) }));
     } finally {
       setIsSaving(false);
     }
@@ -52,13 +52,10 @@ export const Config: React.FC<ConfigProps> = ({ portName, upsId, safetyStage: _s
             </div>
             <div className="text-xs">
               <h4 className="font-semibold text-indigo-300">
-                {t('config:alert.lockedTitle', 'Configuration Writes are Protected')}
+                {t('config:alert.lockedTitle')}
               </h4>
               <p className="text-slate-400 mt-1 leading-relaxed">
-                {t(
-                  'config:alert.lockedDesc',
-                  'Writing parameters alters the UPS EEPROM/flash memory. Log in as administrator to unlock parameter writes.'
-                )}
+                {t('config:alert.lockedDesc')}
               </p>
             </div>
           </div>
@@ -71,7 +68,7 @@ export const Config: React.FC<ConfigProps> = ({ portName, upsId, safetyStage: _s
             <span>
               {auth.status?.os_auth_available
                 ? `Unlock with ${auth.status.provider_name}`
-                : t('config:alert.unlockBtn', 'Log In to Unlock')}
+                : t('config:alert.unlockBtn')}
             </span>
           </button>
         </div>
@@ -108,10 +105,10 @@ export const Config: React.FC<ConfigProps> = ({ portName, upsId, safetyStage: _s
           </div>
           <div>
             <h3 className="text-sm font-semibold text-slate-100">
-              {t('config:bypassSection.title', 'AC Bypass Voltage Window')}
+              {t('config:bypassSection.title')}
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              {t('config:bypassSection.desc', 'Define the acceptable grid voltage boundaries for automatic bypass transfer.')}
+              {t('config:bypassSection.desc')}
             </p>
           </div>
         </div>
@@ -120,9 +117,9 @@ export const Config: React.FC<ConfigProps> = ({ portName, upsId, safetyStage: _s
           {/* Bypass High Voltage */}
           <div className="p-4 rounded-xl border border-white/[0.07] bg-white/[0.02] space-y-2">
             <label className="text-xs font-semibold text-slate-200 block">
-              {t('config:bypassSection.highLabel', 'Bypass High Voltage Limit (PHV)')}
+              {t('config:bypassSection.highLabel')}
             </label>
-            <p className="text-[11px] text-slate-400">{t('config:bypassSection.highDesc', 'Upper acceptable threshold (180V - 270V)')}</p>
+            <p className="text-[11px] text-slate-400">{t('config:bypassSection.highDesc')}</p>
             <div className="flex space-x-2 pt-1">
               <input
                 type="number"
@@ -145,7 +142,7 @@ export const Config: React.FC<ConfigProps> = ({ portName, upsId, safetyStage: _s
                 }
                 disabled={isSaving}
               >
-                <span>{t('common:buttons.apply', 'Apply')}</span>
+                <span>{t('common:buttons.apply')}</span>
               </PrimaryButton>
             </div>
           </div>
@@ -153,9 +150,9 @@ export const Config: React.FC<ConfigProps> = ({ portName, upsId, safetyStage: _s
           {/* Bypass Low Voltage */}
           <div className="p-4 rounded-xl border border-white/[0.07] bg-white/[0.02] space-y-2">
             <label className="text-xs font-semibold text-slate-200 block">
-              {t('config:bypassSection.lowLabel', 'Bypass Low Voltage Limit (PLV)')}
+              {t('config:bypassSection.lowLabel')}
             </label>
-            <p className="text-[11px] text-slate-400">{t('config:bypassSection.lowDesc', 'Lower acceptable threshold (170V - 220V)')}</p>
+            <p className="text-[11px] text-slate-400">{t('config:bypassSection.lowDesc')}</p>
             <div className="flex space-x-2 pt-1">
               <input
                 type="number"
@@ -178,7 +175,7 @@ export const Config: React.FC<ConfigProps> = ({ portName, upsId, safetyStage: _s
                 }
                 disabled={isSaving}
               >
-                <span>{t('common:buttons.apply', 'Apply')}</span>
+                <span>{t('common:buttons.apply')}</span>
               </PrimaryButton>
             </div>
           </div>

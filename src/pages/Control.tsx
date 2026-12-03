@@ -186,7 +186,7 @@ export const Control: React.FC<ControlProps> = ({
 
   const handleSendCommand = async (cmd: VoltronicCommand, label: string) => {
     if (!portName) {
-      setCommandFeedback(t('control:safetyGate.noDeviceError', 'Error: No active UPS device selected or device is offline'));
+      setCommandFeedback(t('control:safetyGate.noDeviceError'));
       return;
     }
 
@@ -205,11 +205,11 @@ export const Control: React.FC<ControlProps> = ({
 
     try {
       const resp = await api.sendCommand(portName, cmd, upsId || undefined);
-      const successMsg = t('control:safetyGate.feedbackSuccess', { label, resp, defaultValue: `Success: ${label} returned '${resp}'` });
+      const successMsg = t('control:safetyGate.feedbackSuccess', { label, resp });
       setCommandFeedback(successMsg);
     } catch (err: any) {
       const errMsg = err?.message || String(err);
-      const fullError = t('control:safetyGate.feedbackError', { error: errMsg, defaultValue: `Blocked or Failed: ${errMsg}` });
+      const fullError = t('control:safetyGate.feedbackError', { error: errMsg });
       setCommandFeedback(fullError);
     } finally {
       setIsExecuting(false);
@@ -300,10 +300,10 @@ export const Control: React.FC<ControlProps> = ({
               <div className="flex items-center space-x-2.5">
                 <h3 className="text-sm font-semibold text-slate-100">
                   {isAuthenticated
-                    ? t('control:auth.barrierUnlockedTitle', 'Hardware Safety Barrier — Unlocked')
+                    ? t('control:auth.barrierUnlockedTitle')
                     : !auth.status?.configured
-                    ? t('control:auth.barrierSetupTitle', 'Hardware Safety Barrier — Setup Required')
-                    : t('control:auth.barrierLockedTitle', 'Hardware Safety Barrier — Protected')}
+                    ? t('control:auth.barrierSetupTitle')
+                    : t('control:auth.barrierLockedTitle')}
                 </h3>
                 <span
                   className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full border ${
@@ -323,19 +323,10 @@ export const Control: React.FC<ControlProps> = ({
               </div>
               <p className="text-xs text-slate-400 mt-1 max-w-xl leading-relaxed">
                 {isAuthenticated
-                  ? t(
-                      'control:auth.authenticatedDesc',
-                      `Session active for ${auth.status?.username}. Diagnostic self-tests, persistent parameter modifications, and live power cuts are unlocked.`
-                    )
+                  ? t('control:auth.authenticatedDesc', { username: auth.status?.username })
                   : !auth.status?.configured
-                  ? t(
-                      'control:auth.setupRequiredDesc',
-                      'No administrator credentials configured. Set up credentials to unlock control commands.'
-                    )
-                  : t(
-                      'control:auth.protectedDesc',
-                      'Stage T1 telemetry queries remain available to all users. Diagnostic self-tests, persistent parameter modifications, and live power cuts require authenticated credentials.'
-                    )}
+                  ? t('control:auth.setupRequiredDesc')
+                  : t('control:auth.protectedDesc')}
               </p>
             </div>
           </div>
@@ -347,14 +338,14 @@ export const Control: React.FC<ControlProps> = ({
                 onClick={() => auth.logout()}
                 icon={<Lock className="w-3.5 h-3.5" />}
               >
-                <span>{t('control:auth.logOut', 'Log Out')}</span>
+                <span>{t('control:auth.logOut')}</span>
               </PrimaryButton>
             ) : !auth.status?.configured && !auth.status?.os_auth_available ? (
               <PrimaryButton
                 onClick={() => auth.openLoginModal()}
                 icon={<KeyRound className="w-3.5 h-3.5" />}
               >
-                <span>{t('control:auth.setupCredentials', 'Set Up Credentials')}</span>
+                <span>{t('control:auth.setupCredentials')}</span>
               </PrimaryButton>
             ) : (
               <PrimaryButton
@@ -364,7 +355,7 @@ export const Control: React.FC<ControlProps> = ({
                 <span>
                   {auth.status?.os_auth_available
                     ? `Unlock with ${auth.status.provider_name}`
-                    : t('control:auth.logIn', 'Log In & Unlock')}
+                    : t('control:auth.logIn')}
                 </span>
               </PrimaryButton>
             )}
@@ -401,14 +392,14 @@ export const Control: React.FC<ControlProps> = ({
           <div>
             <div className="flex items-center space-x-2">
               <h4 className="text-sm font-semibold text-slate-100">
-                {t('control:stageT2.title', 'Stage T2: Non-Destructive Actions')}
+                {t('control:stageT2.title')}
               </h4>
               <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                {t('control:stageT2.risk', 'Low Risk')}
+                {t('control:stageT2.risk')}
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              {t('control:stageT2.desc', 'Diagnostic actions that do not alter flash/EEPROM or drop live load power.')}
+              {t('control:stageT2.desc')}
             </p>
           </div>
         </div>
@@ -469,7 +460,7 @@ export const Control: React.FC<ControlProps> = ({
                   ) : (
                     <Volume2 className="w-4 h-4 text-emerald-400" />
                   )}
-                  <span className="text-xs font-semibold">{t('control:stageT2.buzzerTitle', 'Audible Alarm')}</span>
+                  <span className="text-xs font-semibold">{t('control:stageT2.buzzerTitle')}</span>
                 </div>
                 {alarmEnabled !== null && (
                   <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
@@ -482,7 +473,7 @@ export const Control: React.FC<ControlProps> = ({
                 )}
               </div>
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                {t('control:stageT2.buzzerDesc', 'Saves the UPS audible-alarm setting (PEA / PDA). This is a persistent setting and requires Stage T3.')}
+                {t('control:stageT2.buzzerDesc')}
               </p>
             </div>
 
@@ -501,7 +492,7 @@ export const Control: React.FC<ControlProps> = ({
               {!isAuthenticated && (
                 <p className="text-[10px] text-indigo-400/80 flex items-center gap-1">
                   <Lock className="w-2.5 h-2.5" />
-                  <span>{t('control:auth.needsAuthNotice', 'Requires authentication to modify.')}</span>
+                  <span>{t('control:auth.needsAuthNotice')}</span>
                 </p>
               )}
             </div>
@@ -512,10 +503,10 @@ export const Control: React.FC<ControlProps> = ({
             <div>
               <div className="flex items-center space-x-2 text-slate-200 mb-1">
                 <Clock className="w-4 h-4 text-emerald-400" />
-                <span className="text-xs font-semibold">{t('control:stageT2.test10sTitle', 'Battery Self-Test')}</span>
+                <span className="text-xs font-semibold">{t('control:stageT2.test10sTitle')}</span>
               </div>
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                {t('control:stageT2.test10sDesc', 'Discharges battery under load to verify battery health and inverter transfer.')}
+                {t('control:stageT2.test10sDesc')}
               </p>
             </div>
 
@@ -529,12 +520,12 @@ export const Control: React.FC<ControlProps> = ({
                 disabled={isExecuting}
                 fullWidth
               >
-                <span>{t('control:stageT2.test10sBtn', 'Quick 10s Test (T)')}</span>
+                <span>{t('control:stageT2.test10sBtn')}</span>
               </PrimaryButton>
 
               <div className="pt-2 border-t border-white/[0.06]">
                 <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
-                  <span>{t('control:stageT2.timedDurationLabel', 'Timed Test Duration:')}</span>
+                  <span>{t('control:stageT2.timedDurationLabel')}</span>
                   <span className="font-mono text-emerald-400 font-medium">{timedDurationMinutes} min</span>
                 </div>
                 <div className="flex items-center space-x-1.5 mb-2">
@@ -579,10 +570,9 @@ export const Control: React.FC<ControlProps> = ({
                   disabled={isExecuting}
                   className="w-full py-1.5 px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-emerald-300 border border-emerald-500/30 text-xs font-medium transition disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                 >
-                  {t(
-                    'control:stageT2.startTimedBtn',
-                    `Start Timed Test (T${timedDurationMinutes.toString().padStart(2, '0')})`
-                  )}
+                  {t('control:stageT2.startTimedBtn', {
+                    code: `T${timedDurationMinutes.toString().padStart(2, '0')}`,
+                  })}
                 </button>
               </div>
             </div>
@@ -593,10 +583,10 @@ export const Control: React.FC<ControlProps> = ({
             <div>
               <div className="flex items-center space-x-2 text-slate-200 mb-1">
                 <XCircle className="w-4 h-4 text-slate-400" />
-                <span className="text-xs font-semibold">{t('control:stageT2.cancelTestTitle', 'Cancel Self-Test')}</span>
+                <span className="text-xs font-semibold">{t('control:stageT2.cancelTestTitle')}</span>
               </div>
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                {t('control:stageT2.cancelTestDesc', 'Immediately terminates any ongoing battery discharge test and restores line mode.')}
+                {t('control:stageT2.cancelTestDesc')}
               </p>
             </div>
             <button
@@ -609,7 +599,7 @@ export const Control: React.FC<ControlProps> = ({
               disabled={isExecuting}
               className="mt-4 w-full py-2 px-3 rounded-xl bg-white/[0.05] hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 border border-white/[0.08] hover:border-rose-500/40 text-xs font-medium transition disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
             >
-              {t('control:stageT2.cancelTestBtn', 'Cancel Test (CT)')}
+              {t('control:stageT2.cancelTestBtn')}
             </button>
           </div>
         </div>
@@ -628,7 +618,7 @@ export const Control: React.FC<ControlProps> = ({
             <div className="flex items-center space-x-2">
               <h4 className="text-sm font-semibold text-slate-100 flex items-center space-x-2">
                 <Sliders className="w-4 h-4 text-emerald-400" />
-                <span>{t('control:flags.title', 'Device Features & Capabilities')}</span>
+                <span>{t('control:flags.title')}</span>
               </h4>
               <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-slate-500/10 text-slate-400 border border-slate-500/20 flex items-center space-x-1">
                 <Lock className="w-2.5 h-2.5" />
@@ -636,10 +626,7 @@ export const Control: React.FC<ControlProps> = ({
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              {t(
-                'control:flags.desc',
-                'Hardware capabilities supported by your connected UPS.'
-              )}
+              {t('control:flags.desc')}
             </p>
           </div>
 
@@ -647,7 +634,7 @@ export const Control: React.FC<ControlProps> = ({
             onClick={() => void refreshFlags()}
             disabled={!portName}
             isLoading={isRefreshingFlags}
-            title="Refresh features from UPS"
+            title={t('control:features.refreshTooltip')}
           />
         </div>
 
@@ -681,7 +668,7 @@ export const Control: React.FC<ControlProps> = ({
                         </div>
 
                         <div className="flex items-center space-x-2.5 shrink-0">
-                          <span title="Read-only" className="text-slate-400">
+                          <span title={t('common:status.readOnly')} className="text-slate-400">
                             <Lock className="w-3 h-3" />
                           </span>
                           <ToggleSwitch

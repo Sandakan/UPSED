@@ -19,6 +19,7 @@ import { LoginModal } from './components/LoginModal';
 import { AppUpdateBanner } from './components/AppUpdateBanner';
 import { useAppUpdater } from './lib/updater';
 import { handleIncomingUpsEvent } from './lib/notifications';
+import i18n from './lib/i18n';
 import toast from 'react-hot-toast';
 import { listen } from '@tauri-apps/api/event';
 import { api } from './lib/tauri';
@@ -563,7 +564,12 @@ export function App() {
       queryClient.invalidateQueries({ queryKey: ['recentEvents'] });
 
       if (payload.source !== 'desktop-ui') {
-        toast(`Remote command '${payload.cmd}' executed via ${payload.source}`, {
+        toast(
+          i18n.t('common:toast.remoteCmdExecuted', {
+            cmd: payload.cmd,
+            source: payload.source,
+          }),
+          {
           icon: '⚡',
         });
       }

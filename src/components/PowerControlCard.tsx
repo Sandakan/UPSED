@@ -212,17 +212,14 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
         <div>
           <div className="flex items-center space-x-2">
             <h4 className="text-sm font-semibold text-slate-100">
-              {t('control:stageT4.title', 'Stage T4: Live Power Control')}
+              {t('control:stageT4.title')}
             </h4>
             <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20">
-              {t('control:stageT4.risk', 'High Risk')}
+              {t('control:stageT4.risk')}
             </span>
           </div>
           <p className="text-xs text-slate-400 mt-0.5">
-            {t(
-              'control:stageT4.desc',
-              'Commands that can cut load output or trigger hardware shutdown. Commands require typed confirmation.'
-            )}
+            {t('control:stageT4.desc')}
           </p>
         </div>
 
@@ -236,7 +233,7 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
             <span>
               {auth.status?.os_auth_available
                 ? `Protected · Click to Verify (${auth.status.provider_name})`
-                : t('control:power.protectedNeedsLogin', 'Protected · Click to Log In')}
+                : t('control:power.protectedNeedsLogin')}
             </span>
           </button>
         ) : (
@@ -245,7 +242,7 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
             <span>
               {auth.status?.os_auth_available
                 ? `Unlocked · Verified via ${auth.status.provider_name}`
-                : t('control:power.authUnlocked', 'Unlocked · Typed confirmation required')}
+                : t('control:power.authUnlocked')}
             </span>
           </div>
         )}
@@ -261,7 +258,7 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-rose-200 uppercase tracking-wider">
-                  {t('control:power.shutdownActiveTitle', 'Shutdown Sequence In Progress')}
+                  {t('control:power.shutdownActiveTitle')}
                 </span>
                 {status?.shutdown_active && (
                   <span className="text-[10px] font-mono bg-rose-500/30 text-rose-200 px-1.5 py-0.5 rounded">
@@ -270,10 +267,7 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
                 )}
               </div>
               <p className="text-[11px] text-rose-300">
-                {t(
-                  'control:power.shutdownActiveDesc',
-                  'UPS output will be cut in: '
-                )}
+                {t('control:power.shutdownActiveDesc')}
                 <span className="font-mono font-bold text-white text-sm ml-1">
                   {remainingSeconds !== null ? formatCountdown(remainingSeconds) : 'Active'}
                 </span>
@@ -287,7 +281,7 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
             className="w-full sm:w-auto px-4 py-2 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-lg shadow-emerald-950/40 border border-emerald-400/40 transition cursor-pointer flex items-center justify-center gap-1.5"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>{t('control:power.abortShutdown', 'Abort Shutdown (CS)')}</span>
+            <span>{t('control:power.abortShutdown')}</span>
           </button>
         </div>
       )}
@@ -300,20 +294,17 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
             <div className="flex items-center space-x-2 text-rose-300 mb-1">
               <AlertOctagon className="w-4 h-4 text-rose-400" />
               <span className="text-xs font-semibold">
-                {t('control:power.delayedShutdownTitle', 'Delayed Output Shutdown (S)')}
+                {t('control:power.delayedShutdownTitle')}
               </span>
             </div>
             <p className="text-[11px] text-slate-400 leading-relaxed">
-              {t(
-                'control:power.delayedShutdownDesc',
-                'Signals the UPS to cut inverter output after a specified delay.'
-              )}
+              {t('control:power.delayedShutdownDesc')}
             </p>
 
             {/* Delay Selection */}
             <div className="mt-3 space-y-2">
               <label className="text-[10px] uppercase font-mono text-slate-400 block">
-                {t('control:power.shutdownDelayLabel', 'Shutdown Delay')}
+                {t('control:power.shutdownDelayLabel')}
               </label>
               <div className="flex flex-wrap gap-1.5">
                 {PRESET_DELAYS.map((preset) => (
@@ -342,7 +333,7 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
                       : 'bg-white/[0.03] text-slate-400 border-white/[0.08] hover:bg-white/[0.07]'
                   }`}
                 >
-                  {t('control:power.custom', 'Custom...')}
+                  {t('control:power.custom')}
                 </button>
               </div>
 
@@ -358,7 +349,7 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
                     className="w-24 px-2 py-1 text-xs rounded-lg border border-white/[0.1] bg-white/[0.04] text-slate-100 font-mono"
                   />
                   <span className="text-[11px] text-slate-400">
-                    {t('control:power.minutesHint', 'minutes (0.1–0.9 or 1–99)')}
+                    {t('control:power.minutesHint')}
                   </span>
                 </div>
               )}
@@ -374,13 +365,9 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
                   isOpen: true,
                   cmd: { type: 'ShutdownWithDelay', payload: { minutes: effDelay } },
                   label: `Delayed Shutdown (${effDelay} min)`,
-                  title: t('control:power.confirmShutdownTitle', 'Confirm Output Shutdown'),
-                  description: t(
-                    'control:power.confirmShutdownDesc',
-                    'The UPS will shut down AC output after {{delay}} minute(s). Connected equipment will lose power.',
-                    { delay: effDelay }
-                  ),
-                  confirmLabel: t('control:power.confirmShutdownBtn', 'Execute Shutdown'),
+                  title: t('control:power.confirmShutdownTitle'),
+                  description: t('control:power.confirmShutdownDesc', { delay: effDelay }),
+                  confirmLabel: t('control:power.confirmShutdownBtn'),
                   variant: 'danger',
                 });
               });
@@ -388,7 +375,7 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
             disabled={isExecuting}
             className="mt-4 w-full py-2 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 disabled:opacity-30 disabled:cursor-not-allowed text-xs font-semibold transition cursor-pointer"
           >
-            {t('control:power.initiateShutdownBtn', 'Initiate Shutdown (S)')}
+            {t('control:power.initiateShutdownBtn')}
           </button>
         </div>
 
@@ -398,35 +385,29 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
             <div className="flex items-center space-x-2 text-amber-300 mb-1">
               <RotateCcw className="w-4 h-4 text-amber-400" />
               <span className="text-xs font-semibold">
-                {t('control:power.shutdownRestoreTitle', 'Shutdown & Auto-Restore (S..R..)')}
+                {t('control:power.shutdownRestoreTitle')}
               </span>
             </div>
             <p className="text-[11px] text-slate-400 leading-relaxed">
-              {t(
-                'control:power.shutdownRestoreDesc',
-                'Shuts down output after delay, then automatically powers on once AC line returns and restore delay elapses.'
-              )}
+              {t('control:power.shutdownRestoreDesc')}
             </p>
 
             <div className="mt-2.5 p-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[10px] text-amber-300 leading-normal">
-              {t(
-                'control:power.restoreNote',
-                'Notice: Auto-restart requires utility AC power to return. A fully off UPS without mains AC cannot be powered on remotely.'
-              )}
+              {t('control:power.restoreNote')}
             </div>
 
             <div className="mt-3 grid grid-cols-2 gap-2">
               <div>
                 <label className="text-[10px] uppercase font-mono text-slate-400 block mb-1">
-                  {t('control:power.shutdownDelay', 'Shutdown In')}
+                  {t('control:power.shutdownDelay')}
                 </label>
                 <div className="text-xs font-mono text-slate-200">
-                  {getEffectiveDelay()} {t('control:power.min', 'min')}
+                  {getEffectiveDelay()} {t('control:power.min')}
                 </div>
               </div>
               <div>
                 <label className="text-[10px] uppercase font-mono text-slate-400 block mb-1">
-                  {t('control:power.restoreDelay', 'Restore After AC')}
+                  {t('control:power.restoreDelay')}
                 </label>
                 <div className="flex items-center gap-1">
                   <input
@@ -437,7 +418,7 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
                     onChange={(e) => setRestoreDelay(Math.max(1, parseInt(e.target.value) || 1))}
                     className="w-20 px-2 py-0.5 text-xs rounded-lg border border-white/[0.1] bg-white/[0.04] text-slate-100 font-mono"
                   />
-                  <span className="text-[11px] text-slate-400">{t('control:power.min', 'min')}</span>
+                  <span className="text-[11px] text-slate-400">{t('control:power.min')}</span>
                 </div>
               </div>
             </div>
@@ -455,13 +436,12 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
                     payload: { minutes: effDelay, restore_minutes: restoreDelay },
                   },
                   label: `Shutdown (${effDelay}m) & Restore (${restoreDelay}m)`,
-                  title: t('control:power.confirmRestoreTitle', 'Confirm Shutdown & Auto-Restart'),
-                  description: t(
-                    'control:power.confirmRestoreDesc',
-                    'The UPS will shut down in {{delay}} minute(s). Output will automatically restore {{restore}} minute(s) after AC power is restored.',
-                    { delay: effDelay, restore: restoreDelay }
-                  ),
-                  confirmLabel: t('control:power.confirmRestoreBtn', 'Execute Shutdown & Restore'),
+                  title: t('control:power.confirmRestoreTitle'),
+                  description: t('control:power.confirmRestoreDesc', {
+                    delay: effDelay,
+                    restore: restoreDelay,
+                  }),
+                  confirmLabel: t('control:power.confirmRestoreBtn'),
                   variant: 'danger',
                 });
               });
@@ -469,7 +449,7 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
             disabled={isExecuting}
             className="mt-4 w-full py-2 px-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 disabled:opacity-30 disabled:cursor-not-allowed text-xs font-semibold transition cursor-pointer"
           >
-            {t('control:power.initiateRestoreBtn', 'Shutdown with Auto-Restart')}
+            {t('control:power.initiateRestoreBtn')}
           </button>
         </div>
 
@@ -480,17 +460,14 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
               <div className="flex items-center space-x-2 text-slate-200 mb-1">
                 <Power className="w-4 h-4 text-cyan-400" />
                 <span className="text-xs font-semibold">
-                  {t('control:power.inverterOutputTitle', 'Inverter Output Toggle (SON / SOFF)')}
+                  {t('control:power.inverterOutputTitle')}
                 </span>
                 <span className="text-[9px] font-mono uppercase px-1.5 py-0.2 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
                   P-Series
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                {t(
-                  'control:power.inverterOutputDesc',
-                  'Turns inverter output ON or OFF directly without powering off internal monitoring microcontrollers.'
-                )}
+                {t('control:power.inverterOutputDesc')}
               </p>
             </div>
 
@@ -506,7 +483,7 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
                 className="py-2 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 disabled:opacity-30 disabled:cursor-not-allowed text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <Zap className="w-3.5 h-3.5" />
-                <span>{t('control:power.outputOnBtn', 'Output ON (SON)')}</span>
+                <span>{t('control:power.outputOnBtn')}</span>
               </button>
 
               <button
@@ -517,12 +494,9 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
                       isOpen: true,
                       cmd: { type: 'OutputOff' },
                       label: 'Turn UPS Output OFF (SOFF)',
-                      title: t('control:power.confirmOutputOffTitle', 'Confirm Cut Output Power'),
-                      description: t(
-                        'control:power.confirmOutputOffDesc',
-                        'This will immediately cut AC power to all connected equipment.'
-                      ),
-                      confirmLabel: t('control:power.confirmOutputOffBtn', 'Cut Output (SOFF)'),
+                      title: t('control:power.confirmOutputOffTitle'),
+                      description: t('control:power.confirmOutputOffDesc'),
+                      confirmLabel: t('control:power.confirmOutputOffBtn'),
                       variant: 'danger',
                     });
                   });
@@ -531,7 +505,7 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
                 className="py-2 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 disabled:opacity-30 disabled:cursor-not-allowed text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <ZapOff className="w-3.5 h-3.5" />
-                <span>{t('control:power.outputOffBtn', 'Output OFF (SOFF)')}</span>
+                <span>{t('control:power.outputOffBtn')}</span>
               </button>
             </div>
           </div>
@@ -545,7 +519,7 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
                 <div className="flex items-center space-x-2 text-slate-200">
                   <Sliders className="w-4 h-4 text-indigo-400" />
                   <span className="text-xs font-semibold">
-                    {t('control:power.outletsTitle', 'Switchable Outlet Groups')}
+                    {t('control:power.outletsTitle')}
                   </span>
                 </div>
                 <button
@@ -553,7 +527,7 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
                   onClick={refreshOutlets}
                   disabled={isLoadingOutlets}
                   className="text-slate-400 hover:text-slate-200 p-1 rounded transition"
-                  title="Refresh Outlet States"
+                  title={t('control:power.refreshOutlets')}
                 >
                   <RefreshCw
                     className={`w-3.5 h-3.5 ${isLoadingOutlets ? 'animate-spin' : ''}`}
@@ -561,10 +535,7 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
                 </button>
               </div>
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                {t(
-                  'control:power.outletsDesc',
-                  'Independently switch outlet banks 1 and 2 (load shedding or peripheral power management).'
-                )}
+                {t('control:power.outletsDesc')}
               </p>
 
               {/* Outlet Groups List */}
@@ -584,7 +555,7 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
                           }`}
                         />
                         <span className="text-xs text-slate-200 font-medium">
-                          {t('control:power.outletGroup', 'Outlet Group {{group}}', {
+                          {t('control:power.outletGroup', {
                             group: grp,
                           })}
                         </span>
@@ -603,21 +574,15 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
                                   isOpen: true,
                                   cmd: { type: 'OutletOff', payload: { group: grp } },
                                   label: `Turn Outlet Group ${grp} OFF`,
-                                  title: t(
-                                    'control:power.confirmOutletOffTitle',
-                                    'Confirm Power Cut for Group {{group}}',
-                                    { group: grp }
-                                  ),
-                                  description: t(
-                                    'control:power.confirmOutletOffDesc',
-                                    'Equipment plugged into Outlet Group {{group}} will lose power immediately.',
-                                    { group: grp }
-                                  ),
-                                  confirmLabel: t(
-                                    'control:power.confirmOutletOffBtn',
-                                    'Turn OFF Group {{group}}',
-                                    { group: grp }
-                                  ),
+                                  title: t('control:power.confirmOutletOffTitle', {
+                                    group: grp,
+                                  }),
+                                  description: t('control:power.confirmOutletOffDesc', {
+                                    group: grp,
+                                  }),
+                                  confirmLabel: t('control:power.confirmOutletOffBtn', {
+                                    group: grp,
+                                  }),
                                   variant: 'warning',
                                 });
                               } else {
@@ -637,8 +602,8 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
                           }`}
                         >
                           {isOn
-                            ? t('control:power.turnOff', 'Turn OFF')
-                            : t('control:power.turnOn', 'Turn ON')}
+                            ? t('control:power.turnOff')
+                            : t('control:power.turnOn')}
                         </button>
                       </div>
                     </div>
@@ -655,14 +620,11 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
             <div className="flex items-center space-x-2 text-slate-200 mb-1">
               <RotateCcw className="w-4 h-4 text-emerald-400" />
               <span className="text-xs font-semibold">
-                {t('control:stageT4.cancelShutdownTitle', 'Cancel Pending Shutdown (CS)')}
+                {t('control:stageT4.cancelShutdownTitle')}
               </span>
             </div>
             <p className="text-[11px] text-slate-400 leading-relaxed">
-              {t(
-                'control:stageT4.cancelShutdownDesc',
-                'Cancels any active shutdown countdown timer immediately and preserves output.'
-              )}
+              {t('control:stageT4.cancelShutdownDesc')}
             </p>
           </div>
           <button
@@ -672,7 +634,7 @@ export const PowerControlCard: React.FC<PowerControlCardProps> = ({
             className="mt-4 w-full py-2 px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-emerald-400 border border-white/[0.08] disabled:opacity-30 disabled:cursor-not-allowed text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-1.5"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>{t('control:stageT4.cancelShutdownBtn', 'Cancel Shutdown (CS)')}</span>
+            <span>{t('control:stageT4.cancelShutdownBtn')}</span>
           </button>
         </div>
       </div>

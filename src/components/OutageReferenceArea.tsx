@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { ReferenceArea } from 'recharts';
 import { OutageInterval } from '../lib/types';
 
@@ -72,7 +73,10 @@ export const OutageReferenceArea: React.FC<OutageReferenceAreaProps> = ({
   topPadding = 24,
   bottomPadding = 12,
 }) => {
-  const labelText = interval.isActive ? 'Outage (Active)' : 'Power Outage';
+  const { t } = useTranslation(['common']);
+  const labelText = interval.isActive
+    ? t('common:chart.outageActive')
+    : t('common:chart.powerOutage');
   const x1 = xDataKey === 'xKey' ? (interval.rawStart || interval.start) : interval.start;
   const x2 = xDataKey === 'xKey' ? (interval.rawEnd || interval.end) : interval.end;
 

@@ -23,7 +23,6 @@ thiserror = "2"
 tauri-plugin-notification = "2"
 chrono = { version = "0.4", features = ["serde"] }
 tracing = { version = "0.1", features = ["log"] }
-tracing-subscriber = "0.3"
 rusqlite = { version = "0.33", features = ["bundled"] }
 hidapi = "2.6"
 log = "0.4"

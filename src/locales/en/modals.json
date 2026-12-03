@@ -24,6 +24,7 @@
     "title": "Configure Hardware Specifications",
     "subtitle": "Calibrate ratings for {{port}} to optimize runtime calculations.",
     "deviceName": "UPS Device Name",
+    "deviceNamePlaceholder": "e.g. Prolink PRO906-ES / Workstation UPS",
     "presets": "VA Presets",
     "customVa": "Custom (VA)",
     "topology": "Operating Topology",
@@ -39,6 +40,39 @@
     "estSoc": "Est. SoC",
     "quickDefaults": "Apply Recommended Defaults",
     "saveProfile": "Save & Continue"
+  },
+  "about": {
+    "subtitle": "Cross-Platform Voltronic UPS Manager",
+    "refreshChangelog": "Refresh Changelog",
+    "tabs": {
+      "overview": "Overview",
+      "changelog": "Release Notes"
+    },
+    "overviewPrefix": "A high-performance, memory-safe desktop manager for",
+    "overviewSuffix": "and rebranded uninterruptible power supplies (Axpert, Mecer, MPP Solar, Effekta, RCT, Prolink).",
+    "architectureTitle": "Direct Hardware Architecture",
+    "architectureDesc": "Built on Tauri v2, Rust async runtime, and React 19. Communicates directly with hardware via native USB HID or RS-232 serial with zero external web servers and an incremental 4-stage safety command gate.",
+    "specs": {
+      "protocols": "Supported Protocols",
+      "transports": "Hardware Transports",
+      "transportsValue": "USB HID (0665:5161), Serial COM",
+      "database": "Telemetry Database",
+      "databaseValue": "SQLite WAL (upsed.db)",
+      "safetyGate": "Safety Command Gate",
+      "safetyGateValue": "4-Tier Active (T1–T4)"
+    },
+    "loadingChangelog": "Fetching latest release notes from GitHub...",
+    "changelogErrorTitle": "Unable to Load Release Notes",
+    "changelogFetchFailed": "Failed to load changelog from GitHub ({{status}} {{statusText}})",
+    "retryConnection": "Retry Connection",
+    "viewOnGithub": "View on GitHub",
+    "githubRepo": "GitHub Repository",
+    "downloading": "Downloading {{percent}}%",
+    "updateTo": "Update to v{{version}}",
+    "checking": "Checking...",
+    "upToDate": "Up to date",
+    "checkFailed": "Update check failed",
+    "checkForUpdates": "Check for Updates"
   }
 }
 

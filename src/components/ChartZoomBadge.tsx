@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 
 interface ChartZoomBadgeProps {
@@ -20,6 +21,7 @@ export const ChartZoomBadge: React.FC<ChartZoomBadgeProps> = ({
   canZoomIn = true,
   className = '',
 }) => {
+  const { t } = useTranslation(['common']);
   return (
     <div
       className={`inline-flex items-center space-x-1 px-1.5 py-0.5 rounded-lg border text-[10px] font-mono select-none transition-colors ${
@@ -27,7 +29,7 @@ export const ChartZoomBadge: React.FC<ChartZoomBadgeProps> = ({
           ? 'bg-emerald-950/40 text-emerald-300 border-emerald-500/40 shadow-sm'
           : 'bg-slate-900/60 text-slate-400 border-slate-800 hover:border-slate-700'
       } ${className}`}
-      title="Zoom controls: Ctrl + Scroll to zoom in/out, Drag to pan timeline"
+      title={t('common:chart.zoomControlsTooltip')}
     >
       {onZoomOut && (
         <button
@@ -38,7 +40,7 @@ export const ChartZoomBadge: React.FC<ChartZoomBadgeProps> = ({
           }}
           disabled={!isZoomed}
           className="p-0.5 rounded hover:bg-slate-700/60 transition cursor-pointer disabled:opacity-25 disabled:cursor-not-allowed text-slate-400 hover:text-slate-100"
-          title="Zoom Out (Ctrl + Scroll Down)"
+          title={t('common:chart.zoomOut')}
         >
           <ZoomOut className="w-3 h-3" />
         </button>
@@ -52,7 +54,7 @@ export const ChartZoomBadge: React.FC<ChartZoomBadgeProps> = ({
             onReset();
           }}
           className="inline-flex items-center space-x-1 px-1 py-0.5 rounded hover:bg-emerald-500/20 text-emerald-400 font-semibold cursor-pointer transition"
-          title="Reset zoom to 100%"
+          title={t('common:chart.resetZoom')}
         >
           <span>{zoomPercent}%</span>
           <RotateCcw className="w-2.5 h-2.5 ml-0.5 opacity-80" />
@@ -70,7 +72,7 @@ export const ChartZoomBadge: React.FC<ChartZoomBadgeProps> = ({
           }}
           disabled={!canZoomIn}
           className="p-0.5 rounded hover:bg-slate-700/60 transition cursor-pointer disabled:opacity-25 disabled:cursor-not-allowed text-slate-400 hover:text-slate-100"
-          title="Zoom In (Ctrl + Scroll Up)"
+          title={t('common:chart.zoomIn')}
         >
           <ZoomIn className="w-3 h-3" />
         </button>

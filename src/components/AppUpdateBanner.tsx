@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Download, RefreshCw, X, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import { AppUpdaterState } from '../lib/updater';
 
@@ -7,6 +8,7 @@ interface AppUpdateBannerProps {
 }
 
 export const AppUpdateBanner: React.FC<AppUpdateBannerProps> = ({ updater }) => {
+  const { t } = useTranslation(['settings']);
   const { update, status, progress, error, dismissed, dismiss, installAndRelaunch } = updater;
   const [notesOpen, setNotesOpen] = useState(false);
 
@@ -38,15 +40,15 @@ export const AppUpdateBanner: React.FC<AppUpdateBannerProps> = ({ updater }) => 
           </span>
           <div className="min-w-0">
             <span className="font-semibold text-slate-100">
-              UPSED v{update.version} is available
+              {t('settings:updates.bannerAvailable', { version: update.version })}
             </span>
             {status === 'downloading' && (
               <span className="ml-2 text-slate-300 font-mono tabular-nums">
-                Downloading… {progress.total > 0 ? `${progress.percent}%` : ''}
+                {t('settings:updates.downloadingProgress', { percent: progress.total > 0 ? `${progress.percent}%` : '' })}
               </span>
             )}
             {status === 'ready' && (
-              <span className="ml-2 text-emerald-500 font-medium">Restarting to apply update…</span>
+              <span className="ml-2 text-emerald-500 font-medium">{t('settings:updates.restartingBanner')}</span>
             )}
             {status === 'error' && error && (
               <span className="ml-2 text-rose-400 truncate">{error}</span>
@@ -61,7 +63,7 @@ export const AppUpdateBanner: React.FC<AppUpdateBannerProps> = ({ updater }) => 
               onClick={() => setNotesOpen((v) => !v)}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] text-slate-200 border border-white/[0.08] font-medium transition cursor-pointer"
             >
-              <span>What&apos;s New</span>
+              <span>{t('settings:updates.whatsNew')}</span>
               {notesOpen ? (
                 <ChevronUp className="w-3 h-3" />
               ) : (
@@ -75,14 +77,14 @@ export const AppUpdateBanner: React.FC<AppUpdateBannerProps> = ({ updater }) => 
             disabled={isDownloading}
             className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-semibold transition cursor-pointer"
           >
-            {isDownloading ? 'Updating…' : 'Update & Restart'}
+            {isDownloading ? t('settings:updates.updating') : t('settings:updates.updateAndRestart')}
           </button>
           {!isDownloading && (
             <button
               type="button"
               onClick={dismiss}
               className="p-1 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-white/[0.06] transition cursor-pointer"
-              aria-label="Dismiss update notification"
+              aria-label={t('settings:updates.dismissNotification')}
             >
               <X className="w-3.5 h-3.5" />
             </button>

@@ -78,10 +78,10 @@ export const UnsavedChangesModal: React.FC<UnsavedChangesModalProps> = ({
             </div>
             <div>
               <h3 className="text-base font-semibold text-slate-100">
-                {t('settings:navigationGuard.title', 'Unsaved Changes')}
+                {t('settings:navigationGuard.title')}
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                {t('settings:navigationGuard.subtitle', 'Pending preference modifications')}
+                {t('settings:navigationGuard.subtitle')}
               </p>
             </div>
           </div>
@@ -91,7 +91,7 @@ export const UnsavedChangesModal: React.FC<UnsavedChangesModalProps> = ({
             onClick={onClose}
             disabled={isLoading}
             className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition disabled:opacity-40 cursor-pointer"
-            aria-label="Close dialog"
+            aria-label={t('common:buttons.closeDialog')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -100,19 +100,13 @@ export const UnsavedChangesModal: React.FC<UnsavedChangesModalProps> = ({
         {/* Modal Body */}
         <div className="p-5 space-y-3.5 text-xs text-slate-300 leading-relaxed">
           <p>
-            {t(
-              'settings:navigationGuard.message',
-              'You have unsaved preferences in Settings. Would you like to save them before leaving this page?'
-            )}
+            {t('settings:navigationGuard.message')}
           </p>
 
           <div className="p-3 rounded-xl border border-slate-800 bg-slate-900/50 flex items-center space-x-2.5 text-slate-400">
             <Info className="w-4 h-4 text-slate-400 shrink-0" />
             <span className="text-[11px]">
-              {t(
-                'settings:navigationGuard.infoNote',
-                'Discarding will restore all settings and hardware parameters to their last saved state.'
-              )}
+              {t('settings:navigationGuard.infoNote')}
             </span>
           </div>
         </div>
@@ -125,7 +119,7 @@ export const UnsavedChangesModal: React.FC<UnsavedChangesModalProps> = ({
             disabled={isLoading}
             className="px-3.5 py-2 text-xs font-semibold rounded-xl text-slate-400 hover:text-slate-200 hover:bg-white/[0.05] transition cursor-pointer whitespace-nowrap disabled:opacity-40"
           >
-            {t('settings:navigationGuard.cancel', 'Stay on Page')}
+            {t('settings:navigationGuard.cancel')}
           </button>
 
           <div className="flex items-center space-x-2.5 shrink-0">
@@ -136,7 +130,7 @@ export const UnsavedChangesModal: React.FC<UnsavedChangesModalProps> = ({
               className="px-3.5 py-2 text-xs font-semibold rounded-xl border border-white/[0.1] bg-white/[0.04] text-slate-300 hover:text-white hover:bg-white/[0.08] transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap disabled:opacity-40"
             >
               <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
-              <span>{t('settings:navigationGuard.discardAndLeave', 'Discard & Leave')}</span>
+              <span>{t('settings:navigationGuard.discardAndLeave')}</span>
             </button>
 
             <PrimaryButton
@@ -146,7 +140,7 @@ export const UnsavedChangesModal: React.FC<UnsavedChangesModalProps> = ({
               size="md"
               className="whitespace-nowrap"
             >
-              <span>{t('settings:navigationGuard.saveAndLeave', 'Save & Leave')}</span>
+              <span>{t('settings:navigationGuard.saveAndLeave')}</span>
             </PrimaryButton>
           </div>
         </div>

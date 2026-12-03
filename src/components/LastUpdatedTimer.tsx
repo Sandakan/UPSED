@@ -12,7 +12,7 @@ export const LastUpdatedTimer: React.FC<LastUpdatedTimerProps> = React.memo(({
   lastUpdatedAt: propUpdatedAt,
   selectedDevice,
 }) => {
-  const { t, i18n } = useTranslation('common');
+  const { t, i18n } = useTranslation(['common']);
   const [, setTick] = useState(0);
 
   // Subscribe to query dataUpdatedAt if not explicitly provided as prop
@@ -39,9 +39,9 @@ export const LastUpdatedTimer: React.FC<LastUpdatedTimerProps> = React.memo(({
   const diffSec = Math.max(0, Math.floor((Date.now() - effectiveUpdatedAt) / 1000));
   let relativeTime = '';
   if (diffSec === 0) {
-    relativeTime = t('common:time.justNow', 'just now');
+    relativeTime = t('common:time.justNow');
   } else if (diffSec < 60) {
-    relativeTime = t('common:time.secondsAgo', { count: diffSec, defaultValue: `${diffSec}s ago` });
+    relativeTime = t('common:time.secondsAgo', { count: diffSec });
   } else {
     const diffMin = Math.floor(diffSec / 60);
     const remSec = diffSec % 60;
@@ -57,7 +57,7 @@ export const LastUpdatedTimer: React.FC<LastUpdatedTimerProps> = React.memo(({
   return (
     <div
       className="hidden md:flex items-center gap-1.5 text-[11px] font-mono px-2 py-1 rounded-lg text-slate-500"
-      title={`${t('common:time.lastUpdated', 'Last updated')}: ${timeStr}`}
+      title={`${t('common:time.lastUpdated')}: ${timeStr}`}
     >
       <Clock className="w-3 h-3 text-emerald-500" />
       <span>{relativeTime || timeStr}</span>

@@ -13,6 +13,7 @@ import enEvents from '../locales/en/events.json';
 import enSettings from '../locales/en/settings.json';
 import enModals from '../locales/en/modals.json';
 import enNotifications from '../locales/en/notifications.json';
+import enIot from '../locales/en/iot.json';
 
 import frCommon from '../locales/fr/common.json';
 import frNav from '../locales/fr/nav.json';
@@ -24,6 +25,7 @@ import frEvents from '../locales/fr/events.json';
 import frSettings from '../locales/fr/settings.json';
 import frModals from '../locales/fr/modals.json';
 import frNotifications from '../locales/fr/notifications.json';
+import frIot from '../locales/fr/iot.json';
 
 export const LOCALE_STORAGE_KEY = 'upsed-locale';
 export const SYSTEM_DETECTED_LANG_KEY = 'upsed-use-system-lang';
@@ -40,6 +42,7 @@ export const resources = {
     settings: enSettings,
     modals: enModals,
     notifications: enNotifications,
+    iot: enIot,
   },
   fr: {
     common: frCommon,
@@ -52,6 +55,7 @@ export const resources = {
     settings: frSettings,
     modals: frModals,
     notifications: frNotifications,
+    iot: frIot,
   },
 } as const;
 
@@ -97,6 +101,7 @@ i18n
       'settings',
       'modals',
       'notifications',
+      'iot',
     ],
     detection: {
       order: ['localStorage', 'navigator'],

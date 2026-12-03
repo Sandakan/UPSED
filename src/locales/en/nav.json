@@ -10,16 +10,45 @@
     "history": "History & Graphs",
     "iot": "IoT Bridge",
     "events": "Events",
-    "settings": "Settings"
+    "settings": "Settings",
+    "about": "About"
   },
   "device": {
     "noDevice": "No device connected",
     "discoveredPorts": "Available Interfaces",
     "scanTitle": "Scan for UPS devices",
-    "noUpsFound": "No UPS found. Click scan to discover."
+    "noUpsFound": "No UPS found. Click scan to discover.",
+    "primaryMaster": "Primary Master UPS",
+    "primary": "Primary UPS",
+    "scanningTooltip": "Scanning hardware interfaces for connected UPS devices...",
+    "scanningShort": "Scanning...",
+    "connectedDevices": "Connected UPS Devices",
+    "scanForHardware": "Scan for hardware",
+    "recheck": "Recheck",
+    "noProfiles": "No UPS profiles detected.",
+    "connectPrompt": "Connect a UPS to set up real-time monitoring.",
+    "scanningInterfaces": "Scanning Interfaces...",
+    "recheckHardware": "Recheck Connected Hardware",
+    "connectAnother": "Connect Another UPS Device"
   },
   "safetyGate": {
-    "title": "Safety Gate"
+    "title": "Safety Gate",
+    "logOut": "Log Out",
+    "logOutTitle": "Log out",
+    "setupRequired": "Setup Required",
+    "setupRequiredTitle": "Administrator credentials not configured. Click to initialize.",
+    "protectedUnlock": "Protected · Unlock",
+    "protectedUnlockTitle": "Write commands protected. Click to unlock.",
+    "unlockPrompt": "Unlock UPSED Hardware Operations",
+    "authenticatedTitle": "Authenticated as {{username}}. Click to log out."
+  },
+  "updates": {
+    "appAvailableTitle": "UPSED v{{version}} is available! Click to view and install update.",
+    "appUpdatePill": "App Update · v{{version}}",
+    "bridgeAvailableTitle": "ESP32 Bridge firmware update available! Click to open IoT firmware panel.",
+    "bridgeUpdatePill": "Bridge Update",
+    "bridgeIncompatibleTitle": "ESP32 Bridge firmware is outdated and incompatible! Click to update.",
+    "bridgeIncompatiblePill": "Bridge Incompatible"
   }
 }
 

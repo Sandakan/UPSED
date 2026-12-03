@@ -29,10 +29,10 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   itemCount,
   icon,
 }) => {
-  const { t } = useTranslation(['modals', 'common']);
-  const resolvedTitle = title || t('modals:confirm.defaultTitle', 'Clear Event History?');
-  const resolvedConfirmLabel = confirmLabel || t('modals:confirm.defaultConfirm', 'Clear All Events');
-  const resolvedCancelLabel = cancelLabel || t('modals:confirm.defaultCancel', 'Cancel');
+  const { t } = useTranslation(['modals', 'events', 'common']);
+  const resolvedTitle = title || t('modals:confirm.defaultTitle');
+  const resolvedConfirmLabel = confirmLabel || t('modals:confirm.defaultConfirm');
+  const resolvedCancelLabel = cancelLabel || t('modals:confirm.defaultCancel');
   const [shouldRender, setShouldRender] = useState(isOpen);
   const [isClosing, setIsClosing] = useState(false);
 
@@ -129,7 +129,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
               >
                 {resolvedTitle}
               </h3>
-              <p className="text-xs text-slate-400 mt-0.5">{t('common:status.permanentAction', 'Permanent action')}</p>
+              <p className="text-xs text-slate-400 mt-0.5">{t('common:status.permanentAction')}</p>
             </div>
           </div>
           <button
@@ -137,7 +137,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             onClick={onClose}
             disabled={isLoading}
             className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition disabled:opacity-40"
-            aria-label="Close dialog"
+            aria-label={t('common:buttons.closeDialog')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -149,7 +149,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             <div>{description}</div>
           ) : (
             <p>
-              {t('events:clearHistoryConfirm', 'Are you sure you want to permanently clear all stored event logs from the local database?')}
+              {t('events:clearHistoryConfirm')}
             </p>
           )}
 
@@ -160,13 +160,13 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             >
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>
-                <strong>{itemCount}</strong> {t('events:batchSelected', { count: itemCount, defaultValue: `${itemCount} events selected` })}
+                <strong>{itemCount}</strong> {t('events:batchSelected', { count: itemCount })}
               </span>
             </div>
           )}
 
           <p className="text-[11px] text-slate-400">
-            {t('events:clearHistoryConfirm', 'This action cannot be undone.')}
+            {t('events:clearHistoryConfirm')}
           </p>
         </div>
 
@@ -189,7 +189,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             {isLoading ? (
               <>
                 <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                <span>{t('common:status.loading', 'Loading...')}</span>
+                <span>{t('common:status.loading')}</span>
               </>
             ) : (
               <>

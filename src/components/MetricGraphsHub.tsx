@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Zap,
   Activity,
@@ -65,6 +66,7 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
   portName,
   downsamplingMaxPoints = 5000,
 }) => {
+  const { t } = useTranslation(['history', 'common']);
   const [viewMode, setViewMode] = useState<ViewMode>('categories');
   const [activeCategory, setActiveCategory] = useState<CategoryTab>('voltage');
   const [windowLimit, setWindowLimit] = useState<number>(50);
@@ -386,13 +388,13 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
         return (
           <MetricChartCard
             key="grid-v"
-            title="Input Grid Voltage"
+            title={t('history:charts.cards.inputGridVoltage')}
             icon={<Zap className="w-4 h-4 text-amber-400" />}
             currentValue={status.grid_voltage_v.toFixed(1)}
             unit="V"
             data={gridVData}
             color="#f59e0b"
-            name1="Grid V"
+            name1={t('history:charts.series.gridV')}
             gradientId="all-grid-v"
             height={150}
             outageIntervals={outageIntervals}
@@ -404,13 +406,13 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
         return (
           <MetricChartCard
             key="out-v"
-            title="Output Voltage"
+            title={t('history:charts.cards.outputVoltage')}
             icon={<Zap className="w-4 h-4 text-blue-400" />}
             currentValue={status.output_voltage_v.toFixed(1)}
             unit="V"
             data={outVData}
             color="#3b82f6"
-            name1="Output V"
+            name1={t('history:charts.series.outputV')}
             gradientId="all-out-v"
             height={150}
             outageIntervals={outageIntervals}
@@ -422,13 +424,13 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
         return (
           <MetricChartCard
             key="grid-f"
-            title="Input Frequency"
+            title={t('history:charts.cards.inputFrequency')}
             icon={<Activity className="w-4 h-4 text-cyan-400" />}
             currentValue={status.grid_frequency_hz.toFixed(1)}
             unit="Hz"
             data={gridFData}
             color="#06b6d4"
-            name1="Input Hz"
+            name1={t('history:charts.series.inputHz')}
             gradientId="all-grid-f"
             height={150}
             outageIntervals={outageIntervals}
@@ -440,13 +442,13 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
         return (
           <MetricChartCard
             key="out-f"
-            title="Output Frequency"
+            title={t('history:charts.cards.outputFrequency')}
             icon={<Activity className="w-4 h-4 text-indigo-400" />}
             currentValue={status.output_frequency_hz.toFixed(1)}
             unit="Hz"
             data={outFData}
             color="#818cf8"
-            name1="Output Hz"
+            name1={t('history:charts.series.outputHz')}
             gradientId="all-out-f"
             height={150}
             outageIntervals={outageIntervals}
@@ -458,13 +460,13 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
         return (
           <MetricChartCard
             key="load"
-            title="Output Load"
+            title={t('history:charts.cards.outputLoad')}
             icon={<Gauge className="w-4 h-4 text-cyan-400" />}
             currentValue={status.output_load_pct}
             unit="%"
             data={loadData}
             color="#06b6d4"
-            name1="Load %"
+            name1={t('history:charts.series.loadPct')}
             domain={[0, 100]}
             gradientId="all-load"
             height={150}
@@ -477,13 +479,13 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
         return (
           <MetricChartCard
             key="watts"
-            title="Active Power"
+            title={t('history:charts.cards.activePower')}
             icon={<Zap className="w-4 h-4 text-emerald-400" />}
             currentValue={currentWatts}
             unit="W"
             data={wattsData}
             color="#10b981"
-            name1="Watts"
+            name1={t('history:charts.series.watts')}
             gradientId="all-watts"
             height={150}
             outageIntervals={outageIntervals}
@@ -495,13 +497,13 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
         return (
           <MetricChartCard
             key="bat-v"
-            title="Battery Voltage"
+            title={t('history:charts.cards.batteryVoltage')}
             icon={<Battery className="w-4 h-4 text-teal-400" />}
             currentValue={status.battery_voltage_v.toFixed(1)}
             unit="V"
             data={batVData}
             color="#14b8a6"
-            name1="Battery V"
+            name1={t('history:charts.series.batteryV')}
             gradientId="all-bat-v"
             height={150}
             outageIntervals={outageIntervals}
@@ -513,13 +515,13 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
         return (
           <MetricChartCard
             key="bat-soc"
-            title="Battery Capacity"
+            title={t('history:charts.cards.batteryCapacity')}
             icon={<Battery className="w-4 h-4 text-emerald-400" />}
             currentValue={currentBatPct}
             unit="%"
             data={batSocData}
             color="#10b981"
-            name1="SoC %"
+            name1={t('history:charts.series.socPct')}
             domain={[0, 100]}
             gradientId="all-bat-soc"
             height={150}
@@ -532,13 +534,13 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
         return (
           <MetricChartCard
             key="temp"
-            title="Temperature"
+            title={t('history:charts.cards.temperature')}
             icon={<Thermometer className="w-4 h-4 text-orange-400" />}
             currentValue={status.temperature_c}
             unit="°C"
             data={tempData}
             color="#f97316"
-            name1="Temp °C"
+            name1={t('history:charts.series.tempC')}
             gradientId="all-temp"
             height={150}
             outageIntervals={outageIntervals}
@@ -550,13 +552,13 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
         return (
           <MetricChartCard
             key="runtime"
-            title="Est. Runtime"
+            title={t('history:charts.cards.estRuntime')}
             icon={<Clock className="w-4 h-4 text-purple-400" />}
             currentValue={currentRuntime}
-            unit="mins"
+            unit={t('common:units.minutes')}
             data={runtimeData}
             color="#a855f7"
-            name1="Runtime"
+            name1={t('history:charts.series.runtime')}
             gradientId="all-runtime"
             height={150}
             outageIntervals={outageIntervals}
@@ -582,8 +584,8 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
             <TrendingUp className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm sm:text-base font-semibold text-slate-100 truncate">UPS Metric Graphs</h3>
-            <p className="text-xs text-slate-400 truncate">Real-time telemetry and hardware sensor trends</p>
+            <h3 className="text-sm sm:text-base font-semibold text-slate-100 truncate">{t('history:charts.hubTitle')}</h3>
+            <p className="text-xs text-slate-400 truncate">{t('history:charts.hubSubtitle')}</p>
           </div>
         </div>
 
@@ -598,7 +600,7 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              Live
+              {t('history:durations.live')}
             </button>
             {(['1h', '6h', '24h'] as const).map((dur) => (
               <button
@@ -610,7 +612,7 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                {dur}
+                {t(`history:durations.${dur}` as any)}
               </button>
             ))}
             <button
@@ -621,7 +623,7 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              {selectedDuration === 'custom' && customRange ? customRange.label : 'Custom...'}
+              {selectedDuration === 'custom' && customRange ? customRange.label : t('history:durations.custom')}
             </button>
           </div>
 
@@ -639,7 +641,7 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
                         : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    {lim} pts
+                    {t('history:charts.pointsCount', { count: lim })}
                   </button>
                 ))}
               </div>
@@ -651,10 +653,10 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
                     ? 'bg-amber-950/40 border-amber-700/60 text-amber-300 hover:bg-amber-950/60'
                     : 'bg-slate-950/80 border-slate-800 text-slate-300 hover:bg-slate-800'
                 }`}
-                title={isPaused ? 'Resume live graph stream' : 'Pause live stream to inspect data'}
+                title={isPaused ? t('history:charts.resumeStreamTooltip') : t('history:charts.pauseStreamTooltip')}
               >
                 {isPaused ? <Play className="w-3.5 h-3.5 text-amber-400" /> : <Pause className="w-3.5 h-3.5" />}
-                <span>{isPaused ? 'Paused' : 'Live'}</span>
+                <span>{isPaused ? t('history:charts.paused') : t('history:durations.live')}</span>
               </button>
             </>
           ) : (
@@ -662,7 +664,7 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
               onClick={fetchRangeData}
               disabled={isLoadingRange}
               className="p-1.5 rounded-xl border bg-slate-950/80 border-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition"
-              title="Refresh time range"
+              title={t('history:charts.refreshRangeTooltip')}
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoadingRange ? 'animate-spin text-cyan-400' : ''}`} />
             </button>
@@ -679,7 +681,7 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
               }`}
             >
               <Columns2 className="w-3.5 h-3.5" />
-              <span>Categories</span>
+              <span>{t('history:charts.viewCategories')}</span>
             </button>
             <button
               onClick={() => setViewMode('grid')}
@@ -690,7 +692,7 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
               }`}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
-              <span>All (10)</span>
+              <span>{t('history:charts.viewAll')}</span>
             </button>
           </div>
         </div>
@@ -702,12 +704,12 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
           {/* Category Tabs Pill Bar with horizontal scrolling */}
           <div className="flex items-center gap-1.5 pb-1.5 overflow-x-auto scrollbar-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex-nowrap -mx-1 px-1">
             {[
-              { id: 'voltage', label: 'Voltage (Grid vs Out)', icon: Zap },
-              { id: 'frequency', label: 'Frequency (Hz)', icon: Activity },
-              { id: 'power', label: 'Load & Active Watts', icon: Gauge },
-              { id: 'battery', label: 'Battery (V & SoC%)', icon: Battery },
-              { id: 'temperature', label: 'Temperature (°C)', icon: Thermometer },
-              { id: 'runtime', label: 'Estimated Runtime', icon: Clock },
+              { id: 'voltage', label: t('history:charts.categoryTabs.voltage'), icon: Zap },
+              { id: 'frequency', label: t('history:charts.categoryTabs.frequency'), icon: Activity },
+              { id: 'power', label: t('history:charts.categoryTabs.power'), icon: Gauge },
+              { id: 'battery', label: t('history:charts.categoryTabs.battery'), icon: Battery },
+              { id: 'temperature', label: t('history:charts.categoryTabs.temperature'), icon: Thermometer },
+              { id: 'runtime', label: t('history:charts.categoryTabs.runtime'), icon: Clock },
             ].map((tab) => {
               const Icon = tab.icon;
               const isActive = activeCategory === tab.id;
@@ -735,11 +737,11 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
                 <div className="flex items-center space-x-4">
                   <div className="flex items-center space-x-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
-                    <span className="text-slate-300">Input Grid: {status.grid_voltage_v.toFixed(1)}V</span>
+                    <span className="text-slate-300">{t('history:charts.summaries.inputGrid', { value: status.grid_voltage_v.toFixed(1) })}</span>
                   </div>
                   <div className="flex items-center space-x-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
-                    <span className="text-slate-300">Output Line: {status.output_voltage_v.toFixed(1)}V</span>
+                    <span className="text-slate-300">{t('history:charts.summaries.outputLine', { value: status.output_voltage_v.toFixed(1) })}</span>
                   </div>
                 </div>
                 <div className="flex items-center space-x-2.5">
@@ -752,7 +754,7 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
                     canZoomIn={canVoltageZoomIn}
                   />
                   <span className="text-slate-400">
-                    Regulation Delta: {Math.abs(status.grid_voltage_v - status.output_voltage_v).toFixed(1)}V
+                    {t('history:charts.summaries.regulationDelta', { value: Math.abs(status.grid_voltage_v - status.output_voltage_v).toFixed(1) })}
                   </span>
                 </div>
               </div>
@@ -822,39 +824,39 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
                               <span className="text-[10px] text-slate-400 font-mono">{displayTime}</span>
                               {isOutage && (
                                 <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-rose-950/80 text-rose-300 border border-rose-800/60">
-                                  Power Outage (Battery Mode)
+                                  {t('history:charts.powerOutageBadge')}
                                 </span>
                               )}
                               {isGap && (
                                 <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-slate-800/90 text-slate-300 border border-slate-700/80">
-                                  Monitoring Inactive
+                                  {t('history:charts.monitoringInactiveBadge')}
                                 </span>
                               )}
                             </div>
                             {isGap ? (
                               <div className="space-y-1.5 py-1">
                                 <div className="flex items-center justify-between gap-3 text-[11px] font-mono">
-                                  <span className="text-slate-400">Duration:</span>
+                                  <span className="text-slate-400">{t('history:charts.gapDuration')}</span>
                                   <span className="font-semibold text-slate-200">
-                                    {itemPayload?.gapDuration || 'Data Gap'}
+                                    {itemPayload?.gapDuration || t('history:charts.gapDefault')}
                                   </span>
                                 </div>
                                 {(itemPayload?.gapStartIso || itemPayload?.gapEndIso) && (
                                   <div className="text-[10px] font-mono text-slate-400 border-t border-slate-800/80 pt-1 mt-1 space-y-0.5">
                                     {itemPayload.gapStartIso && (
                                       <div>
-                                        From: <span className="text-slate-300">{formatChartTooltipTimestamp(itemPayload.gapStartIso)}</span>
+                                        {t('history:charts.gapFrom')} <span className="text-slate-300">{formatChartTooltipTimestamp(itemPayload.gapStartIso)}</span>
                                       </div>
                                     )}
                                     {itemPayload.gapEndIso && (
                                       <div>
-                                        To: <span className="text-slate-300">{formatChartTooltipTimestamp(itemPayload.gapEndIso)}</span>
+                                        {t('history:charts.gapTo')} <span className="text-slate-300">{formatChartTooltipTimestamp(itemPayload.gapEndIso)}</span>
                                       </div>
                                     )}
                                   </div>
                                 )}
                                 <div className="text-[9.5px] text-slate-500 italic pt-0.5">
-                                  System offline or monitoring disconnected
+                                  {t('history:charts.gapFooter')}
                                 </div>
                               </div>
                             ) : (
@@ -893,7 +895,7 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
                       connectNulls={false}
                       type="monotone"
                       dataKey="value"
-                      name="Input Grid Voltage"
+                      name={t('history:charts.cards.inputGridVoltage')}
                       stroke="#f59e0b"
                       strokeWidth={2}
                       fill="url(#gridVGrad)"
@@ -904,7 +906,7 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
                       connectNulls={false}
                       type="monotone"
                       dataKey="value2"
-                      name="Output Voltage"
+                      name={t('history:charts.cards.outputVoltage')}
                       stroke="#3b82f6"
                       strokeWidth={2}
                       fill="url(#outVGrad)"
@@ -918,13 +920,13 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
               {/* Mini Individual Split Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
                 <MetricChartCard
-                  title="Input Grid Voltage"
+                  title={t('history:charts.cards.inputGridVoltage')}
                   icon={<Zap className="w-4 h-4 text-amber-400" />}
                   currentValue={status.grid_voltage_v.toFixed(1)}
                   unit="V"
                   data={gridVData}
                   color="#f59e0b"
-                  name1="Grid Voltage"
+                  name1={t('history:charts.series.gridVoltage')}
                   gradientId="card-grid-v"
                   height={130}
                   outageIntervals={outageIntervals}
@@ -932,13 +934,13 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
                   rangeBounds={rangeBounds}
                 />
                 <MetricChartCard
-                  title="Output Voltage"
+                  title={t('history:charts.cards.outputVoltage')}
                   icon={<Zap className="w-4 h-4 text-blue-400" />}
                   currentValue={status.output_voltage_v.toFixed(1)}
                   unit="V"
                   data={outVData}
                   color="#3b82f6"
-                  name1="Output Voltage"
+                  name1={t('history:charts.series.outputVoltage')}
                   gradientId="card-out-v"
                   height={130}
                   outageIntervals={outageIntervals}
@@ -955,11 +957,11 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
                 <div className="flex items-center space-x-4">
                   <div className="flex items-center space-x-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-cyan-400" />
-                    <span className="text-slate-300">Input Frequency: {status.grid_frequency_hz.toFixed(1)}Hz</span>
+                    <span className="text-slate-300">{t('history:charts.summaries.inputFreq', { value: status.grid_frequency_hz.toFixed(1) })}</span>
                   </div>
                   <div className="flex items-center space-x-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-indigo-400" />
-                    <span className="text-slate-300">Output Frequency: {status.output_frequency_hz.toFixed(1)}Hz</span>
+                    <span className="text-slate-300">{t('history:charts.summaries.outputFreq', { value: status.output_frequency_hz.toFixed(1) })}</span>
                   </div>
                 </div>
                 <div className="flex items-center space-x-2.5">
@@ -971,7 +973,7 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
                     onZoomOut={zoomFreqOut}
                     canZoomIn={canFreqZoomIn}
                   />
-                  <span className="text-emerald-400 font-semibold">Frequency Synchronized</span>
+                  <span className="text-emerald-400 font-semibold">{t('history:charts.summaries.freqSynced')}</span>
                 </div>
               </div>
 
@@ -1040,39 +1042,39 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
                               <span className="text-[10px] text-slate-400 font-mono">{displayTime}</span>
                               {isOutage && (
                                 <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-rose-950/80 text-rose-300 border border-rose-800/60">
-                                  Power Outage (Battery Mode)
+                                  {t('history:charts.powerOutageBadge')}
                                 </span>
                               )}
                               {isGap && (
                                 <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-slate-800/90 text-slate-300 border border-slate-700/80">
-                                  Monitoring Inactive
+                                  {t('history:charts.monitoringInactiveBadge')}
                                 </span>
                               )}
                             </div>
                             {isGap ? (
                               <div className="space-y-1.5 py-1">
                                 <div className="flex items-center justify-between gap-3 text-[11px] font-mono">
-                                  <span className="text-slate-400">Duration:</span>
+                                  <span className="text-slate-400">{t('history:charts.gapDuration')}</span>
                                   <span className="font-semibold text-slate-200">
-                                    {itemPayload?.gapDuration || 'Data Gap'}
+                                    {itemPayload?.gapDuration || t('history:charts.gapDefault')}
                                   </span>
                                 </div>
                                 {(itemPayload?.gapStartIso || itemPayload?.gapEndIso) && (
                                   <div className="text-[10px] font-mono text-slate-400 border-t border-slate-800/80 pt-1 mt-1 space-y-0.5">
                                     {itemPayload.gapStartIso && (
                                       <div>
-                                        From: <span className="text-slate-300">{formatChartTooltipTimestamp(itemPayload.gapStartIso)}</span>
+                                        {t('history:charts.gapFrom')} <span className="text-slate-300">{formatChartTooltipTimestamp(itemPayload.gapStartIso)}</span>
                                       </div>
                                     )}
                                     {itemPayload.gapEndIso && (
                                       <div>
-                                        To: <span className="text-slate-300">{formatChartTooltipTimestamp(itemPayload.gapEndIso)}</span>
+                                        {t('history:charts.gapTo')} <span className="text-slate-300">{formatChartTooltipTimestamp(itemPayload.gapEndIso)}</span>
                                       </div>
                                     )}
                                   </div>
                                 )}
                                 <div className="text-[9.5px] text-slate-500 italic pt-0.5">
-                                  System offline or monitoring disconnected
+                                  {t('history:charts.gapFooter')}
                                 </div>
                               </div>
                             ) : (
@@ -1111,7 +1113,7 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
                       connectNulls={false}
                       type="monotone"
                       dataKey="value"
-                      name="Input Grid Frequency"
+                      name={t('history:charts.cards.inputGridFrequency')}
                       stroke="#06b6d4"
                       strokeWidth={2}
                       fill="url(#gridFGrad)"
@@ -1122,7 +1124,7 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
                       connectNulls={false}
                       type="monotone"
                       dataKey="value2"
-                      name="Output Frequency"
+                      name={t('history:charts.cards.outputFrequency')}
                       stroke="#818cf8"
                       strokeWidth={2}
                       fill="url(#outFGrad)"
@@ -1135,13 +1137,13 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
                 <MetricChartCard
-                  title="Input Grid Frequency"
+                  title={t('history:charts.cards.inputGridFrequency')}
                   icon={<Activity className="w-4 h-4 text-cyan-400" />}
                   currentValue={status.grid_frequency_hz.toFixed(1)}
                   unit="Hz"
                   data={gridFData}
                   color="#06b6d4"
-                  name1="Grid Hz"
+                  name1={t('history:charts.series.gridHz')}
                   gradientId="card-grid-f"
                   height={130}
                   outageIntervals={outageIntervals}
@@ -1149,13 +1151,13 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
                   rangeBounds={rangeBounds}
                 />
                 <MetricChartCard
-                  title="Output Frequency"
+                  title={t('history:charts.cards.outputFrequency')}
                   icon={<Activity className="w-4 h-4 text-indigo-400" />}
                   currentValue={status.output_frequency_hz.toFixed(1)}
                   unit="Hz"
                   data={outFData}
                   color="#818cf8"
-                  name1="Output Hz"
+                  name1={t('history:charts.series.outputHz')}
                   gradientId="card-out-f"
                   height={130}
                   outageIntervals={outageIntervals}
@@ -1172,27 +1174,27 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
                 <div className="flex items-center space-x-4">
                   <div className="flex items-center space-x-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-cyan-400" />
-                    <span className="text-slate-300">Load: {status.output_load_pct}%</span>
+                    <span className="text-slate-300">{t('history:charts.summaries.load', { value: status.output_load_pct })}</span>
                   </div>
                   <div className="flex items-center space-x-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                    <span className="text-slate-300">Active Power: {currentWatts}W</span>
+                    <span className="text-slate-300">{t('history:charts.summaries.activePower', { value: currentWatts })}</span>
                   </div>
                 </div>
                 <span className="text-slate-400 font-sans">
-                  Rated capacity: {ratedW}W ({metadata?.rated_va || 1000}VA)
+                  {t('history:charts.summaries.ratedCapacity', { watts: ratedW, va: metadata?.rated_va || 1000 })}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <MetricChartCard
-                  title="Output Load"
+                  title={t('history:charts.cards.outputLoad')}
                   icon={<Gauge className="w-4 h-4 text-cyan-400" />}
                   currentValue={status.output_load_pct}
                   unit="%"
                   data={loadData}
                   color="#06b6d4"
-                  name1="Load %"
+                  name1={t('history:charts.series.loadPct')}
                   domain={[0, 100]}
                   gradientId="card-load"
                   height={220}
@@ -1201,13 +1203,13 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
                   rangeBounds={rangeBounds}
                 />
                 <MetricChartCard
-                  title="Active Output Power"
+                  title={t('history:charts.cards.activeOutputPower')}
                   icon={<Zap className="w-4 h-4 text-emerald-400" />}
                   currentValue={currentWatts}
                   unit="W"
                   data={wattsData}
                   color="#10b981"
-                  name1="Active Watts"
+                  name1={t('history:charts.series.activeWatts')}
                   gradientId="card-watts"
                   height={220}
                   outageIntervals={outageIntervals}
@@ -1224,27 +1226,27 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
                 <div className="flex items-center space-x-4">
                   <div className="flex items-center space-x-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                    <span className="text-slate-300">State of Charge: {currentBatPct}%</span>
+                    <span className="text-slate-300">{t('history:charts.summaries.soc', { value: currentBatPct })}</span>
                   </div>
                   <div className="flex items-center space-x-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-teal-400" />
-                    <span className="text-slate-300">Bus Terminal: {status.battery_voltage_v.toFixed(1)}V</span>
+                    <span className="text-slate-300">{t('history:charts.summaries.busTerminal', { value: status.battery_voltage_v.toFixed(1) })}</span>
                   </div>
                 </div>
                 <span className="text-slate-400 font-sans">
-                  Chemistry: {metadata?.battery_chemistry ?? 'VRLA/SLA'} • Nominal: {nominalBat}V
+                  {t('history:charts.summaries.chemistryNominal', { chemistry: metadata?.battery_chemistry ?? 'VRLA/SLA', nominal: nominalBat })}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <MetricChartCard
-                  title="Battery State of Charge (SoC)"
+                  title={t('history:charts.cards.batterySoc')}
                   icon={<Battery className="w-4 h-4 text-emerald-400" />}
                   currentValue={currentBatPct}
                   unit="%"
                   data={batSocData}
                   color="#10b981"
-                  name1="SoC %"
+                  name1={t('history:charts.series.socPct')}
                   domain={[0, 100]}
                   gradientId="card-bat-soc"
                   height={220}
@@ -1253,13 +1255,13 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
                   rangeBounds={rangeBounds}
                 />
                 <MetricChartCard
-                  title="Battery Bus Voltage"
+                  title={t('history:charts.cards.batteryBusVoltage')}
                   icon={<Battery className="w-4 h-4 text-teal-400" />}
                   currentValue={status.battery_voltage_v.toFixed(1)}
                   unit="V"
                   data={batVData}
                   color="#14b8a6"
-                  name1="Battery Voltage"
+                  name1={t('history:charts.series.batteryVoltage')}
                   gradientId="card-bat-v"
                   height={220}
                   outageIntervals={outageIntervals}
@@ -1275,21 +1277,21 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
               <div className="flex items-center justify-between text-xs font-mono px-1">
                 <div className="flex items-center space-x-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-orange-400" />
-                  <span className="text-slate-300">Inverter / Heatsink: {status.temperature_c}°C</span>
+                  <span className="text-slate-300">{t('history:charts.summaries.inverterHeatsink', { value: status.temperature_c })}</span>
                 </div>
                 <span className={status.temperature_c > 50 ? 'text-rose-400 font-semibold' : 'text-emerald-400 font-semibold'}>
-                  {status.temperature_c > 50 ? 'Thermal Warning' : 'Nominal Range'}
+                  {status.temperature_c > 50 ? t('history:charts.summaries.thermalWarning') : t('history:charts.summaries.nominalRange')}
                 </span>
               </div>
 
               <MetricChartCard
-                title="UPS Internal Temperature"
+                title={t('history:charts.cards.internalTemperature')}
                 icon={<Thermometer className="w-4 h-4 text-orange-400" />}
                 currentValue={status.temperature_c}
                 unit="°C"
                 data={tempData}
                 color="#f97316"
-                name1="Temperature"
+                name1={t('history:charts.series.temperature')}
                 domain={[0, 70]}
                 gradientId="card-temp"
                 height={260}
@@ -1305,21 +1307,21 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
               <div className="flex items-center justify-between text-xs font-mono px-1">
                 <div className="flex items-center space-x-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-purple-400" />
-                  <span className="text-slate-300">Estimated Backup Time: ~{currentRuntime} mins</span>
+                  <span className="text-slate-300">{t('history:charts.summaries.estimatedBackup', { mins: currentRuntime })}</span>
                 </div>
                 <span className="text-slate-400 font-sans">
-                  Based on {metadata?.battery_capacity_ah || 9}Ah capacity @ {currentWatts}W draw
+                  {t('history:charts.summaries.runtimeBasis', { ah: metadata?.battery_capacity_ah || 9, watts: currentWatts })}
                 </span>
               </div>
 
               <MetricChartCard
-                title="Estimated Battery Runtime"
+                title={t('history:charts.cards.estimatedRuntime')}
                 icon={<Clock className="w-4 h-4 text-purple-400" />}
                 currentValue={currentRuntime}
-                unit="mins"
+                unit={t('common:units.minutes')}
                 data={runtimeData}
                 color="#a855f7"
-                name1="Runtime"
+                name1={t('history:charts.series.runtime')}
                 gradientId="card-runtime"
                 height={260}
                 outageIntervals={outageIntervals}
@@ -1339,11 +1341,11 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
             {/* Category filter pills */}
             <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden py-0.5 max-w-full">
               {[
-                { id: 'all', label: 'All', count: 10 },
-                { id: 'grid', label: 'Grid', count: 2 },
-                { id: 'power', label: 'Power & Load', count: 4 },
-                { id: 'battery', label: 'Battery', count: 3 },
-                { id: 'thermal', label: 'Thermal', count: 1 },
+                { id: 'all', label: t('history:charts.gridFilters.all'), count: 10 },
+                { id: 'grid', label: t('history:charts.gridFilters.grid'), count: 2 },
+                { id: 'power', label: t('history:charts.gridFilters.power'), count: 4 },
+                { id: 'battery', label: t('history:charts.gridFilters.battery'), count: 3 },
+                { id: 'thermal', label: t('history:charts.gridFilters.thermal'), count: 1 },
               ].map((f) => (
                 <button
                   key={f.id}
@@ -1361,7 +1363,7 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
 
             {/* Column selector */}
             <div className="flex items-center space-x-1.5 shrink-0 ml-auto">
-              <span className="text-[11px] text-slate-400 hidden sm:inline">Columns:</span>
+              <span className="text-[11px] text-slate-400 hidden sm:inline">{t('history:charts.gridFilters.columns')}</span>
               <div className="flex items-center bg-slate-950/80 border border-slate-800 rounded-xl p-0.5">
                 {(['auto', '2', '3', '4', '5'] as GridColsMode[]).map((col) => (
                   <button
@@ -1372,9 +1374,9 @@ const MetricGraphsHubComponent: React.FC<MetricGraphsHubProps> = ({
                         ? 'bg-slate-800 text-cyan-400 shadow-sm'
                         : 'text-slate-400 hover:text-slate-200'
                     }`}
-                    title={col === 'auto' ? 'Fluid Auto-Fit (min 480px)' : `Fixed ${col} Columns`}
+                    title={col === 'auto' ? t('history:charts.gridFilters.autoTooltip') : t('history:charts.gridFilters.fixedTooltip', { count: col })}
                   >
-                    {col === 'auto' ? 'Auto' : `${col} Col`}
+                    {col === 'auto' ? t('history:charts.gridFilters.auto') : t('history:charts.gridFilters.colCount', { count: col })}
                   </button>
                 ))}
               </div>

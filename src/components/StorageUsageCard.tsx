@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   HardDrive,
@@ -26,10 +27,10 @@ function formatBytes(bytes: number): string {
   return `${val >= 100 || exp === 0 ? val.toFixed(0) : val.toFixed(1)} ${units[exp]}`;
 }
 
-function formatDate(iso?: string | null): string {
+function formatDate(iso?: string | null, locale?: string): string {
   if (!iso) return '—';
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(locale);
 }
 
 type PendingPruneAction =
@@ -39,6 +40,7 @@ type PendingPruneAction =
   | null;
 
 export const StorageUsageCard: React.FC = () => {
+  const { t, i18n } = useTranslation(['settings', 'common']);
   const auth = useAuth();
   const queryClient = useQueryClient();
   const [isVacuuming, setIsVacuuming] = useState(false);
@@ -78,7 +80,7 @@ export const StorageUsageCard: React.FC = () => {
     } catch (err: unknown) {
       toast.custom(
         JSON.stringify({
-          title: 'Unable to Open Folder',
+          title: t('settings:storage.toasts.openFolderFailed'),
           description: err instanceof Error ? err.message : String(err),
           event: { severity: 'warning', event_type: 'STORAGE_OPEN_ERR', timestamp: new Date().toISOString() },
         })
@@ -97,18 +99,18 @@ export const StorageUsageCard: React.FC = () => {
       const freed = Math.max(0, before - after);
       toast.custom(
         JSON.stringify({
-          title: 'Database Compacted',
+          title: t('settings:storage.toasts.compactedTitle'),
           description:
             freed > 0
-              ? `SQLite VACUUM completed and reclaimed ${formatBytes(freed)}.`
-              : 'SQLite VACUUM and query optimization completed.',
+              ? t('settings:storage.toasts.compactedReclaimed', { size: formatBytes(freed) })
+              : t('settings:storage.toasts.compactedDone'),
           event: { severity: 'info', event_type: 'DB_VACUUM', timestamp: new Date().toISOString() },
         })
       );
     } catch (err: unknown) {
       toast.custom(
         JSON.stringify({
-          title: 'Compact Failed',
+          title: t('settings:storage.toasts.compactFailed'),
           description: err instanceof Error ? err.message : String(err),
           event: { severity: 'critical', event_type: 'DB_VACUUM_ERR', timestamp: new Date().toISOString() },
         })
@@ -128,11 +130,11 @@ export const StorageUsageCard: React.FC = () => {
           await refreshAll();
           toast.custom(
             JSON.stringify({
-              title: 'Old Logs Cleared',
+              title: t('settings:storage.toasts.logsClearedTitle'),
               description:
                 res.deleted_files > 0
-                  ? `Removed ${res.deleted_files} log file(s) and freed ${formatBytes(res.freed_bytes)} (active today's log preserved).`
-                  : 'No older log files found to remove (active today’s log is preserved).',
+                  ? t('settings:storage.toasts.logsClearedDesc', { count: res.deleted_files, size: formatBytes(res.freed_bytes) })
+                  : t('settings:storage.toasts.logsNoneDesc'),
               event: { severity: 'info', event_type: 'LOGS_PRUNE', timestamp: new Date().toISOString() },
             })
           );
@@ -145,8 +147,8 @@ export const StorageUsageCard: React.FC = () => {
           await refreshAll();
           toast.custom(
             JSON.stringify({
-              title: 'Telemetry History Pruned',
-              description: `Removed ${deleted.toLocaleString()} telemetry records (${action.label}) and compacted the database.`,
+              title: t('settings:storage.toasts.prunedTitle'),
+              description: t('settings:storage.toasts.prunedDesc', { count: deleted.toLocaleString(), label: action.label }),
               event: { severity: 'info', event_type: 'DB_PRUNE', timestamp: new Date().toISOString() },
             })
           );
@@ -154,7 +156,7 @@ export const StorageUsageCard: React.FC = () => {
       } catch (err: unknown) {
         toast.custom(
           JSON.stringify({
-            title: 'Cleanup Failed',
+            title: t('settings:storage.toasts.cleanupFailed'),
             description: err instanceof Error ? err.message : String(err),
             event: { severity: 'critical', event_type: 'DB_PRUNE_ERR', timestamp: new Date().toISOString() },
           })
@@ -180,9 +182,9 @@ export const StorageUsageCard: React.FC = () => {
             <HardDrive className="w-4 h-4" />
           </div>
           <div>
-            <h4 className="text-sm font-semibold text-slate-100">Storage Usage &amp; Maintenance</h4>
+            <h4 className="text-sm font-semibold text-slate-100">{t('settings:storage.title')}</h4>
             <p className="text-xs text-slate-400 mt-0.5">
-              Inspect SQLite database footprint, telemetry record counts, and diagnostic logs.
+              {t('settings:storage.subtitle')}
             </p>
           </div>
         </div>
@@ -196,7 +198,7 @@ export const StorageUsageCard: React.FC = () => {
             onClick={() => void refetch()}
             disabled={isFetching}
             className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] transition cursor-pointer disabled:opacity-50"
-            title="Refresh storage stats"
+            title={t('settings:storage.refreshTooltip')}
           >
             <RefreshCw className={`w-4 h-4 ${isFetching ? 'animate-spin text-cyan-400' : ''}`} />
           </button>
@@ -212,21 +214,21 @@ export const StorageUsageCard: React.FC = () => {
                 <div
                   className="h-full bg-emerald-500 transition-all duration-300"
                   style={{ width: `${dbPct}%` }}
-                  title={`Database (upsed.db): ${formatBytes(dbBytes)}`}
+                  title={t('settings:storage.databaseBarTitle', { size: formatBytes(dbBytes) })}
                 />
               )}
               {walPct > 0 && (
                 <div
                   className="h-full bg-amber-400 transition-all duration-300"
                   style={{ width: `${walPct}%` }}
-                  title={`Write-Ahead Log (upsed.db-wal): ${formatBytes(walBytes)}`}
+                  title={t('settings:storage.walBarTitle', { size: formatBytes(walBytes) })}
                 />
               )}
               {logsPct > 0 && (
                 <div
                   className="h-full bg-cyan-400 transition-all duration-300"
                   style={{ width: `${logsPct}%` }}
-                  title={`App Logs: ${formatBytes(logsBytes)}`}
+                  title={t('settings:storage.logsBarTitle', { size: formatBytes(logsBytes) })}
                 />
               )}
             </>
@@ -238,17 +240,17 @@ export const StorageUsageCard: React.FC = () => {
         <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-400">
           <span className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span>Database:</span>
+            <span>{t('settings:storage.databaseLabel')}</span>
             <strong className="font-mono text-slate-200">{formatBytes(dbBytes)}</strong>
           </span>
           <span className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-amber-400" />
-            <span>WAL Journal:</span>
+            <span>{t('settings:storage.walLabel')}</span>
             <strong className="font-mono text-slate-200">{formatBytes(walBytes)}</strong>
           </span>
           <span className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-cyan-400" />
-            <span>Logs:</span>
+            <span>{t('settings:storage.logsLabel')}</span>
             <strong className="font-mono text-slate-200">{formatBytes(logsBytes)}</strong>
           </span>
         </div>
@@ -259,7 +261,7 @@ export const StorageUsageCard: React.FC = () => {
         <div className="p-3 rounded-xl border border-white/[0.06] bg-white/[0.02] space-y-1">
           <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
             <Activity className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Telemetry Rows</span>
+            <span>{t('settings:storage.telemetryRows')}</span>
           </div>
           <p className="text-base font-mono font-bold text-white">
             {(stats?.telemetry_count ?? 0).toLocaleString()}
@@ -269,7 +271,7 @@ export const StorageUsageCard: React.FC = () => {
         <div className="p-3 rounded-xl border border-white/[0.06] bg-white/[0.02] space-y-1">
           <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
             <Bell className="w-3.5 h-3.5 text-amber-400" />
-            <span>Events Logged</span>
+            <span>{t('settings:storage.eventsLogged')}</span>
           </div>
           <p className="text-base font-mono font-bold text-white">
             {(stats?.events_count ?? 0).toLocaleString()}
@@ -279,7 +281,7 @@ export const StorageUsageCard: React.FC = () => {
         <div className="p-3 rounded-xl border border-white/[0.06] bg-white/[0.02] space-y-1">
           <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
             <Cpu className="w-3.5 h-3.5 text-indigo-400" />
-            <span>UPS Profiles</span>
+            <span>{t('settings:storage.upsProfiles')}</span>
           </div>
           <p className="text-base font-mono font-bold text-white">
             {(stats?.profiles_count ?? 0).toLocaleString()}
@@ -289,7 +291,7 @@ export const StorageUsageCard: React.FC = () => {
         <div className="p-3 rounded-xl border border-white/[0.06] bg-white/[0.02] space-y-1">
           <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
             <FileText className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Log Files</span>
+            <span>{t('settings:storage.logFiles')}</span>
           </div>
           <p className="text-base font-mono font-bold text-white">
             {(stats?.log_files_count ?? 0).toLocaleString()}
@@ -300,12 +302,12 @@ export const StorageUsageCard: React.FC = () => {
       {/* Telemetry Time Span */}
       <div className="px-3.5 py-2.5 rounded-xl border border-white/[0.06] bg-black/20 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
         <span>
-          Oldest Telemetry:{' '}
-          <strong className="font-mono text-slate-200">{formatDate(stats?.oldest_telemetry)}</strong>
+          {t('settings:storage.oldestTelemetry')}{' '}
+          <strong className="font-mono text-slate-200">{formatDate(stats?.oldest_telemetry, i18n.language)}</strong>
         </span>
         <span>
-          Latest Telemetry:{' '}
-          <strong className="font-mono text-slate-200">{formatDate(stats?.newest_telemetry)}</strong>
+          {t('settings:storage.latestTelemetry')}{' '}
+          <strong className="font-mono text-slate-200">{formatDate(stats?.newest_telemetry, i18n.language)}</strong>
         </span>
       </div>
 
@@ -316,8 +318,8 @@ export const StorageUsageCard: React.FC = () => {
             <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
             <span>
               {pendingPrune.type === 'logs'
-                ? `Delete ${pendingPrune.label}? Today's active log file will be preserved.`
-                : `Delete telemetry records (${pendingPrune.label}) and compact the database?`}
+                ? t('settings:storage.confirmLogsDelete', { label: pendingPrune.label })
+                : t('settings:storage.confirmTelemetryDelete', { label: pendingPrune.label })}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -326,7 +328,7 @@ export const StorageUsageCard: React.FC = () => {
               onClick={() => setPendingPrune(null)}
               className="px-3 py-1 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-white/[0.06] hover:bg-white/[0.1] transition cursor-pointer"
             >
-              Cancel
+              {t('common:buttons.cancel')}
             </button>
             <button
               type="button"
@@ -334,7 +336,7 @@ export const StorageUsageCard: React.FC = () => {
               className="px-3 py-1 rounded-lg text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 transition cursor-pointer flex items-center gap-1.5"
             >
               {!auth.status?.authenticated && <Lock className="w-3 h-3" />}
-              <span>Confirm Delete</span>
+              <span>{t('settings:storage.confirmDeleteBtn')}</span>
             </button>
           </div>
         </div>
@@ -350,7 +352,7 @@ export const StorageUsageCard: React.FC = () => {
             title={stats?.data_dir}
           >
             <Database className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Open Data Folder</span>
+            <span>{t('settings:storage.openDataFolder')}</span>
           </button>
 
           <button
@@ -360,7 +362,7 @@ export const StorageUsageCard: React.FC = () => {
             title={stats?.log_dir}
           >
             <FolderOpen className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Open Logs Folder</span>
+            <span>{t('settings:storage.openLogsFolder')}</span>
           </button>
 
           <button
@@ -370,50 +372,50 @@ export const StorageUsageCard: React.FC = () => {
             className="px-3 py-1.5 rounded-xl text-xs font-medium text-emerald-300 hover:text-white bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 transition cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
           >
             <Sparkles className={`w-3.5 h-3.5 ${isVacuuming ? 'animate-spin' : ''}`} />
-            <span>{isVacuuming ? 'Compacting...' : 'Compact DB'}</span>
+            <span>{isVacuuming ? t('settings:storage.compacting') : t('settings:storage.compactDb')}</span>
           </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setPendingPrune({ type: 'logs', days: 0, label: 'all old log files' })}
+            onClick={() => setPendingPrune({ type: 'logs', days: 0, label: t('settings:storage.labels.allOldLogs') })}
             disabled={isPruning || (stats?.log_files_count ?? 0) <= 1}
             className="px-2.5 py-1.5 rounded-xl text-xs font-medium text-cyan-300 hover:text-white bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/25 transition cursor-pointer disabled:opacity-40 flex items-center gap-1"
-            title="Delete archived log files while keeping today's active log"
+            title={t('settings:storage.clearOldLogsTitle')}
           >
             {!auth.status?.authenticated && <Lock className="w-3 h-3" />}
-            <span>Clear Old Logs</span>
+            <span>{t('settings:storage.clearOldLogs')}</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setPendingPrune({ type: 'days', days: 90, label: 'older than 90 days' })}
+            onClick={() => setPendingPrune({ type: 'days', days: 90, label: t('settings:storage.labels.olderThan90d') })}
             disabled={isPruning || (stats?.telemetry_count ?? 0) === 0}
             className="px-2.5 py-1.5 rounded-xl text-xs font-medium text-amber-300 hover:text-white bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 transition cursor-pointer disabled:opacity-40 flex items-center gap-1"
           >
             {!auth.status?.authenticated && <Lock className="w-3 h-3" />}
-            <span>Prune &gt; 90d</span>
+            <span>{t('settings:storage.prune90d')}</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setPendingPrune({ type: 'days', days: 30, label: 'older than 30 days' })}
+            onClick={() => setPendingPrune({ type: 'days', days: 30, label: t('settings:storage.labels.olderThan30d') })}
             disabled={isPruning || (stats?.telemetry_count ?? 0) === 0}
             className="px-2.5 py-1.5 rounded-xl text-xs font-medium text-amber-300 hover:text-white bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 transition cursor-pointer disabled:opacity-40 flex items-center gap-1"
           >
             {!auth.status?.authenticated && <Lock className="w-3 h-3" />}
-            <span>Prune &gt; 30d</span>
+            <span>{t('settings:storage.prune30d')}</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setPendingPrune({ type: 'all', label: 'all telemetry records' })}
+            onClick={() => setPendingPrune({ type: 'all', label: t('settings:storage.labels.allTelemetry') })}
             disabled={isPruning || (stats?.telemetry_count ?? 0) === 0}
             className="px-2.5 py-1.5 rounded-xl text-xs font-medium text-rose-300 hover:text-white bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 transition cursor-pointer disabled:opacity-40 flex items-center gap-1"
           >
             <Trash2 className="w-3 h-3" />
-            <span>Clear All</span>
+            <span>{t('settings:storage.clearAll')}</span>
           </button>
         </div>
       </div>

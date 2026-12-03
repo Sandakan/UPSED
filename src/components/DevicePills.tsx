@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Wifi, Usb, Cpu, Plug, HelpCircle } from 'lucide-react';
 import { Q1Status, TransportMedium, UpsOperatingState } from '../lib/types';
 
@@ -47,6 +48,7 @@ export const TransportPill: React.FC<TransportPillProps> = ({
   size = 'xs',
   className = '',
 }) => {
+  const { t } = useTranslation(['common']);
   const sizeClasses = {
     xs: 'text-[9px] px-1.5 py-0.5 gap-1',
     sm: 'text-[10px] px-2 py-0.5 gap-1.5',
@@ -64,50 +66,50 @@ export const TransportPill: React.FC<TransportPillProps> = ({
       return (
         <span
           className={`inline-flex items-center font-bold uppercase tracking-wider rounded-full bg-cyan-950/80 text-cyan-400 border border-cyan-700/50 shrink-0 ${sizeClasses} ${className}`}
-          title={ip ? `Connected wirelessly via WebSocket (${ip})` : 'Connected wirelessly via WebSocket'}
+          title={ip ? t('common:transports.wifiTooltipIp', { ip }) : t('common:transports.wifiTooltip')}
         >
           <Wifi className={iconSizes} />
-          <span>Wi-Fi</span>
+          <span>{t('common:transports.wifi')}</span>
         </span>
       );
     case 'usb':
       return (
         <span
           className={`inline-flex items-center font-bold uppercase tracking-wider rounded-full bg-emerald-950/80 text-emerald-400 border border-emerald-700/50 shrink-0 ${sizeClasses} ${className}`}
-          title="Direct USB HID / CDC Serial"
+          title={t('common:transports.usbTooltip')}
         >
           <Usb className={iconSizes} />
-          <span>USB</span>
+          <span>{t('common:transports.usb')}</span>
         </span>
       );
     case 'bridge':
       return (
         <span
           className={`inline-flex items-center font-bold uppercase tracking-wider rounded-full bg-teal-950/80 text-teal-400 border border-teal-700/50 shrink-0 ${sizeClasses} ${className}`}
-          title="ESP32 Hardware Bridge (USB Serial)"
+          title={t('common:transports.bridgeTooltip')}
         >
           <Cpu className={iconSizes} />
-          <span>Bridge</span>
+          <span>{t('common:transports.bridge')}</span>
         </span>
       );
     case 'serial':
       return (
         <span
           className={`inline-flex items-center font-bold uppercase tracking-wider rounded-full bg-indigo-950/80 text-indigo-400 border border-indigo-700/50 shrink-0 ${sizeClasses} ${className}`}
-          title="Direct Serial RS-232 / COM Port"
+          title={t('common:transports.serialTooltip')}
         >
           <Plug className={iconSizes} />
-          <span>Serial</span>
+          <span>{t('common:transports.serial')}</span>
         </span>
       );
     default:
       return (
         <span
           className={`inline-flex items-center font-semibold rounded-full bg-slate-800/80 text-slate-400 border border-slate-700/50 shrink-0 ${sizeClasses} ${className}`}
-          title="Disconnected / Offline Interface"
+          title={t('common:transports.portTooltip')}
         >
           <HelpCircle className={iconSizes} />
-          <span>Port</span>
+          <span>{t('common:transports.port')}</span>
         </span>
       );
   }
@@ -124,6 +126,7 @@ export const DeviceStatePill: React.FC<DeviceStatePillProps> = ({
   size = 'xs',
   className = '',
 }) => {
+  const { t } = useTranslation(['common']);
   const sizeClasses = {
     xs: 'text-[9px] px-1.5 py-0.5 gap-1',
     sm: 'text-[10px] px-2 py-0.5 gap-1.5',
@@ -143,7 +146,7 @@ export const DeviceStatePill: React.FC<DeviceStatePillProps> = ({
           className={`inline-flex items-center font-medium rounded-full bg-emerald-950/80 text-emerald-400 border border-emerald-700/50 shrink-0 ${sizeClasses} ${className}`}
         >
           <span className={`${dotSizes} rounded-full bg-emerald-400 shrink-0`} />
-          <span>Online</span>
+          <span>{t('common:status.online')}</span>
         </span>
       );
     case 'Battery':
@@ -152,7 +155,7 @@ export const DeviceStatePill: React.FC<DeviceStatePillProps> = ({
           className={`inline-flex items-center font-medium rounded-full bg-amber-950/80 text-amber-300 border border-amber-700/50 shrink-0 ${sizeClasses} ${className}`}
         >
           <span className={`${dotSizes} rounded-full bg-amber-400 animate-pulse shrink-0`} />
-          <span>On Battery</span>
+          <span>{t('common:status.onBattery')}</span>
         </span>
       );
     case 'Bypass':
@@ -161,7 +164,7 @@ export const DeviceStatePill: React.FC<DeviceStatePillProps> = ({
           className={`inline-flex items-center font-medium rounded-full bg-sky-950/80 text-sky-300 border border-sky-700/50 shrink-0 ${sizeClasses} ${className}`}
         >
           <span className={`${dotSizes} rounded-full bg-sky-400 shrink-0`} />
-          <span>Bypass</span>
+          <span>{t('common:status.bypass')}</span>
         </span>
       );
     case 'Testing':
@@ -170,7 +173,7 @@ export const DeviceStatePill: React.FC<DeviceStatePillProps> = ({
           className={`inline-flex items-center font-medium rounded-full bg-purple-950/80 text-purple-300 border border-purple-700/50 shrink-0 ${sizeClasses} ${className}`}
         >
           <span className={`${dotSizes} rounded-full bg-purple-400 animate-ping shrink-0`} />
-          <span>Testing</span>
+          <span>{t('common:status.testing')}</span>
         </span>
       );
     case 'Fault':
@@ -179,17 +182,17 @@ export const DeviceStatePill: React.FC<DeviceStatePillProps> = ({
           className={`inline-flex items-center font-medium rounded-full bg-rose-950/80 text-rose-300 border border-rose-700/50 shrink-0 ${sizeClasses} ${className}`}
         >
           <span className={`${dotSizes} rounded-full bg-rose-400 animate-pulse shrink-0`} />
-          <span>Fault</span>
+          <span>{t('common:status.fault')}</span>
         </span>
       );
     case 'Reconnecting':
       return (
         <span
           className={`inline-flex items-center font-medium rounded-full bg-amber-950/80 text-amber-400 border border-amber-700/50 shrink-0 ${sizeClasses} ${className}`}
-          title="Telemetry stale — attempting to reconnect to hardware"
+          title={t('common:status.reconnectingTooltip')}
         >
           <span className={`${dotSizes} rounded-full bg-amber-400 animate-ping shrink-0`} />
-          <span>Reconnecting...</span>
+          <span>{t('common:status.reconnecting')}</span>
         </span>
       );
     case 'Offline':
@@ -199,7 +202,7 @@ export const DeviceStatePill: React.FC<DeviceStatePillProps> = ({
           className={`inline-flex items-center font-medium rounded-full bg-slate-800/80 text-slate-400 border border-slate-700/50 shrink-0 ${sizeClasses} ${className}`}
         >
           <span className={`${dotSizes} rounded-full bg-slate-500 shrink-0`} />
-          <span>Offline</span>
+          <span>{t('common:status.offline')}</span>
         </span>
       );
   }

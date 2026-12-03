@@ -18,7 +18,13 @@
     "proceed": "Proceed",
     "unlock": "Unlock",
     "lock": "Lock",
-    "apply": "Apply Changes"
+    "apply": "Apply Changes",
+    "reading": "Reading...",
+    "closeDialog": "Close dialog",
+    "scan": "Rescan Ports",
+    "more": "More",
+    "confirm": "Confirm Action",
+    "logOut": "Log Out"
   },
   "status": {
     "connected": "Connected",
@@ -36,7 +42,57 @@
     "critical": "Critical",
     "unknown": "Unknown",
     "active": "Active",
-    "standby": "Standby"
+    "standby": "Standby",
+    "readOnly": "Read-only",
+    "permanentAction": "Permanent action",
+    "online": "Online",
+    "onBattery": "On Battery",
+    "bypass": "Bypass",
+    "testing": "Testing",
+    "fault": "Fault",
+    "loading": "Loading...",
+    "reconnecting": "Reconnecting...",
+    "reconnectingTooltip": "Telemetry stale — attempting to reconnect to hardware"
+  },
+  "transports": {
+    "wifi": "Wi-Fi",
+    "wifiTooltip": "Connected wirelessly via WebSocket",
+    "wifiTooltipIp": "Connected wirelessly via WebSocket ({{ip}})",
+    "usb": "USB",
+    "usbTooltip": "Direct USB HID / CDC Serial",
+    "bridge": "Bridge",
+    "bridgeTooltip": "ESP32 Hardware Bridge (USB Serial)",
+    "serial": "Serial",
+    "serialTooltip": "Direct Serial RS-232 / COM Port",
+    "port": "Port",
+    "portTooltip": "Disconnected / Offline Interface"
+  },
+  "toast": {
+    "severity": {
+      "critical": "Critical",
+      "warning": "Warning",
+      "success": "Success",
+      "info": "Info"
+    },
+    "fallback": {
+      "success": "Success",
+      "error": "Error",
+      "loading": "Working…",
+      "default": "Notification"
+    },
+    "justNow": "Just now",
+    "dismiss": "Dismiss notification",
+    "remoteCmdExecuted": "Remote command '{{cmd}}' executed via {{source}}"
+  },
+  "chart": {
+    "zoomControlsTooltip": "Zoom controls: Ctrl + Scroll to zoom in/out, Drag to pan timeline",
+    "zoomOut": "Zoom Out (Ctrl + Scroll Down)",
+    "zoomIn": "Zoom In (Ctrl + Scroll Up)",
+    "resetZoom": "Reset zoom to 100%",
+    "noData": "No Data",
+    "noDataWithDuration": "No Data ({{duration}})",
+    "outageActive": "Outage (Active)",
+    "powerOutage": "Power Outage"
   },
   "stages": {
     "t1": {
@@ -82,6 +138,16 @@
     "lastUpdated": "Last updated",
     "justNow": "just now",
     "secondsAgo": "{{count}}s ago"
+  },
+  "duration": {
+    "customTitle": "Custom Time Duration",
+    "customSubtitle": "Inspect history and graph metrics for specific hours or date ranges",
+    "relativeMode": "Relative Duration",
+    "absoluteMode": "Date-Time Range",
+    "days": "Days",
+    "hours": "Hours",
+    "startDateTime": "Start Date & Time",
+    "endDateTime": "End Date & Time"
   }
 }
 

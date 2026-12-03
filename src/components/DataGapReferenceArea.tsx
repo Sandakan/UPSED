@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { ReferenceArea } from 'recharts';
 import { DataGapInterval } from '../lib/dataGaps';
 
@@ -10,7 +11,7 @@ interface DataGapReferenceAreaProps {
 }
 
 const FullHeightDataGapShape: React.FC<any> = (props) => {
-  const { x, y, width, height, gapDuration, topPadding = 24, bottomPadding = 12 } = props;
+  const { x, y, width, height, gapDuration, topPadding = 24, bottomPadding = 12, noDataLabel, noDataWithDurationLabel } = props;
   if (typeof x !== 'number' || isNaN(x)) return null;
 
   const rawWidth = typeof width === 'number' && !isNaN(width) ? width : 0;
@@ -28,9 +29,9 @@ const FullHeightDataGapShape: React.FC<any> = (props) => {
   // < 60px: hidden to preserve chart clarity
   let displayText: string | null = null;
   if (renderWidth >= 110) {
-    displayText = gapDuration ? `No Data (${gapDuration})` : 'No Data';
+    displayText = gapDuration ? noDataWithDurationLabel : noDataLabel;
   } else if (renderWidth >= 60) {
-    displayText = 'No Data';
+    displayText = noDataLabel;
   }
 
   const patternId = 'data-gap-diagonal-hatch';
@@ -126,8 +127,13 @@ export const DataGapReferenceArea: React.FC<DataGapReferenceAreaProps> = ({
   topPadding = 24,
   bottomPadding = 12,
 }) => {
+  const { t } = useTranslation(['common']);
   const x1 = xDataKey === 'xKey' ? gap.rawStart : gap.start;
   const x2 = xDataKey === 'xKey' ? gap.rawEnd : gap.end;
+  const noDataLabel = t('common:chart.noData');
+  const noDataWithDurationLabel = t('common:chart.noDataWithDuration', {
+    duration: gap.formattedDuration,
+  });
 
   return (
     <ReferenceArea
@@ -140,6 +146,8 @@ export const DataGapReferenceArea: React.FC<DataGapReferenceAreaProps> = ({
           gapDuration={gap.formattedDuration}
           topPadding={topPadding}
           bottomPadding={bottomPadding}
+          noDataLabel={noDataLabel}
+          noDataWithDurationLabel={noDataWithDurationLabel}
         />
       )}
     />

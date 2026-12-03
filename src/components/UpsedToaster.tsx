@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useToaster, toast, resolveValue, Toast } from 'react-hot-toast';
 import {
   AlertTriangle,
@@ -24,13 +25,6 @@ interface ToastData {
   action?: ToastAction;
 }
 
-const SEVERITY_LABEL: Record<EventSeverity, string> = {
-  critical: 'Critical',
-  warning: 'Warning',
-  success: 'Success',
-  info: 'Info',
-};
-
 const SEVERITY_CLASS: Record<EventSeverity, string> = {
   critical: 'upsed-toast-critical',
   warning: 'upsed-toast-warning',
@@ -38,16 +32,16 @@ const SEVERITY_CLASS: Record<EventSeverity, string> = {
   info: 'upsed-toast-info',
 };
 
-function resolveFallbackMeta(type: Toast['type']): { severity: EventSeverity; title: string } {
+function resolveFallbackMeta(type: Toast['type']): { severity: EventSeverity; titleKey: string } {
   switch (type) {
     case 'success':
-      return { severity: 'success', title: 'Success' };
+      return { severity: 'success', titleKey: 'common:toast.fallback.success' };
     case 'error':
-      return { severity: 'critical', title: 'Error' };
+      return { severity: 'critical', titleKey: 'common:toast.fallback.error' };
     case 'loading':
-      return { severity: 'info', title: 'Working…' };
+      return { severity: 'info', titleKey: 'common:toast.fallback.loading' };
     default:
-      return { severity: 'info', title: 'Notification' };
+      return { severity: 'info', titleKey: 'common:toast.fallback.default' };
   }
 }
 
@@ -91,6 +85,7 @@ function renderToastIcon(eventType: string, severity: EventSeverity) {
 }
 
 export const UpsedToaster: React.FC = () => {
+  const { t: translate, i18n } = useTranslation(['common']);
   const { toasts, handlers } = useToaster();
   const { startPause, endPause } = handlers;
   const [isPaused, setIsPaused] = useState(false);
@@ -121,7 +116,7 @@ export const UpsedToaster: React.FC = () => {
         const fallback = resolveFallbackMeta(t.type);
         const event = data?.event;
         const severity: EventSeverity = event?.severity || fallback.severity;
-        const title = data?.title || fallback.title;
+        const title = data?.title || translate(fallback.titleKey as any);
         const description = data?.description || (typeof raw === 'string' ? raw : '');
         const durationMs = getEffectiveDuration(t);
 
@@ -172,7 +167,7 @@ export const UpsedToaster: React.FC = () => {
                         }`}
                         style={{ backgroundColor: 'var(--toast-accent)' }}
                       />
-                      <span>{SEVERITY_LABEL[severity]}</span>
+                      <span>{translate(`common:toast.severity.${severity}` as any)}</span>
                     </span>
 
                     {event?.ups_id && (
@@ -205,12 +200,12 @@ export const UpsedToaster: React.FC = () => {
 
                   <p className="text-[10px] text-slate-400 tabular-nums pt-0.5">
                     {event?.timestamp
-                      ? new Date(event.timestamp).toLocaleTimeString([], {
+                      ? new Date(event.timestamp).toLocaleTimeString(i18n.language, {
                           hour: '2-digit',
                           minute: '2-digit',
                           second: '2-digit',
                         })
-                      : 'Just now'}
+                      : translate('common:toast.justNow')}
                   </p>
                 </div>
               </div>
@@ -220,7 +215,7 @@ export const UpsedToaster: React.FC = () => {
                 type="button"
                 onClick={() => toast.dismiss(t.id)}
                 className="text-slate-400 hover:text-slate-100 p-1 rounded-lg hover:bg-white/[0.06] transition shrink-0 cursor-pointer"
-                aria-label="Dismiss notification"
+                aria-label={translate('common:toast.dismiss')}
               >
                 <X className="w-4 h-4" />
               </button>

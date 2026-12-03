@@ -18,7 +18,13 @@
     "proceed": "Continuer",
     "unlock": "Déverrouiller",
     "lock": "Verrouiller",
-    "apply": "Appliquer les modifications"
+    "apply": "Appliquer les modifications",
+    "reading": "Lecture...",
+    "closeDialog": "Fermer la boîte de dialogue",
+    "scan": "Rescanner les ports",
+    "more": "Plus",
+    "confirm": "Confirmer l'action",
+    "logOut": "Déconnexion"
   },
   "status": {
     "connected": "Connecté",
@@ -36,7 +42,57 @@
     "critical": "Critique",
     "unknown": "Inconnu",
     "active": "Actif",
-    "standby": "Veille"
+    "standby": "Veille",
+    "readOnly": "Lecture seule",
+    "permanentAction": "Action permanente",
+    "online": "En ligne",
+    "onBattery": "Sur batterie",
+    "bypass": "Dérivation",
+    "testing": "Test en cours",
+    "fault": "Défaut",
+    "loading": "Chargement...",
+    "reconnecting": "Reconnexion...",
+    "reconnectingTooltip": "Télémétrie obsolète — tentative de reconnexion au matériel"
+  },
+  "transports": {
+    "wifi": "Wi-Fi",
+    "wifiTooltip": "Connecté sans fil via WebSocket",
+    "wifiTooltipIp": "Connecté sans fil via WebSocket ({{ip}})",
+    "usb": "USB",
+    "usbTooltip": "USB HID / Série CDC direct",
+    "bridge": "Passerelle",
+    "bridgeTooltip": "Passerelle matérielle ESP32 (Série USB)",
+    "serial": "Série",
+    "serialTooltip": "Port Série RS-232 / COM direct",
+    "port": "Port",
+    "portTooltip": "Interface déconnectée / hors ligne"
+  },
+  "toast": {
+    "severity": {
+      "critical": "Critique",
+      "warning": "Avertissement",
+      "success": "Succès",
+      "info": "Info"
+    },
+    "fallback": {
+      "success": "Succès",
+      "error": "Erreur",
+      "loading": "En cours…",
+      "default": "Notification"
+    },
+    "justNow": "À l'instant",
+    "dismiss": "Ignorer la notification",
+    "remoteCmdExecuted": "Commande distante '{{cmd}}' exécutée via {{source}}"
+  },
+  "chart": {
+    "zoomControlsTooltip": "Contrôles de zoom : Ctrl + Molette pour zoomer, Glisser pour déplacer",
+    "zoomOut": "Dézoomer (Ctrl + Molette bas)",
+    "zoomIn": "Zoomer (Ctrl + Molette haut)",
+    "resetZoom": "Réinitialiser le zoom à 100 %",
+    "noData": "Aucune donnée",
+    "noDataWithDuration": "Aucune donnée ({{duration}})",
+    "outageActive": "Coupure (Active)",
+    "powerOutage": "Coupure secteur"
   },
   "stages": {
     "t1": {
@@ -82,6 +138,16 @@
     "lastUpdated": "Dernière mise à jour",
     "justNow": "à l'instant",
     "secondsAgo": "il y a {{count}}s"
+  },
+  "duration": {
+    "customTitle": "Durée personnalisée",
+    "customSubtitle": "Inspectez l'historique et les graphiques pour des heures ou plages de dates spécifiques",
+    "relativeMode": "Durée relative",
+    "absoluteMode": "Plage date-heure",
+    "days": "Jours",
+    "hours": "Heures",
+    "startDateTime": "Date et heure de début",
+    "endDateTime": "Date et heure de fin"
   }
 }
 

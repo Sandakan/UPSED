@@ -128,10 +128,10 @@ export const DeviceConnectModal: React.FC<DeviceConnectModalProps> = ({
                 id="connect-ups-title"
                 className="text-base font-semibold text-slate-100"
               >
-                {t('modals:connect.title', 'Connect UPS Hardware Device')}
+                {t('modals:connect.title')}
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                {t('modals:connect.subtitle', 'Select a communication port to start real-time telemetry')}
+                {t('modals:connect.subtitle')}
               </p>
             </div>
           </div>
@@ -139,7 +139,7 @@ export const DeviceConnectModal: React.FC<DeviceConnectModalProps> = ({
             type="button"
             onClick={onClose}
             className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-white/[0.06] rounded-lg transition cursor-pointer"
-            aria-label="Close dialog"
+            aria-label={t('common:buttons.closeDialog')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -151,16 +151,16 @@ export const DeviceConnectModal: React.FC<DeviceConnectModalProps> = ({
           {isScanning ? (
             <div className="p-3 rounded-xl border border-emerald-600/40 bg-emerald-950/30 text-emerald-300 flex items-center space-x-2.5">
               <Loader2 className="w-4 h-4 animate-spin shrink-0 text-emerald-400" />
-              <span>{t('modals:connect.scanning', 'Scanning serial ports (2400/9600 baud) and USB HID interfaces...')}</span>
+              <span>{t('modals:connect.scanning')}</span>
             </div>
           ) : (
             <div className="flex items-center justify-between text-slate-400 px-1">
               <span>
                 {devices.length === 0
-                  ? t('modals:connect.noDevices', 'No devices detected yet')
-                  : t('modals:connect.detectedCount', { count: devices.length, defaultValue: `Detected ${devices.length} hardware interfaces` })}
+                  ? t('modals:connect.noDevices')
+                  : t('modals:connect.detectedCount', { count: devices.length })}
               </span>
-              <span className="text-[11px] font-mono text-slate-500">{t('modals:connect.discoveryStage', 'Stage T1 Discovery')}</span>
+              <span className="text-[11px] font-mono text-slate-500">{t('modals:connect.discoveryStage')}</span>
             </div>
           )}
 
@@ -170,10 +170,10 @@ export const DeviceConnectModal: React.FC<DeviceConnectModalProps> = ({
               <div className="rounded-xl border border-dashed border-white/[0.1] p-6 text-center space-y-2 bg-black/10">
                 <AlertTriangle className="w-8 h-8 mx-auto text-amber-400 opacity-80 mb-1" />
                 <p className="font-semibold text-slate-200 text-sm">
-                  {t('modals:connect.noUpsFound', 'No Voltronic UPS Found')}
+                  {t('modals:connect.noUpsFound')}
                 </p>
                 <p className="text-slate-400 text-xs max-w-sm mx-auto leading-relaxed">
-                  {t('modals:connect.noUpsDesc', 'Ensure the USB or serial cable is connected securely and no third-party software (e.g. ViewPower) is locking the COM port.')}
+                  {t('modals:connect.noUpsDesc')}
                 </p>
                 <div className="pt-2">
                   <button
@@ -181,7 +181,7 @@ export const DeviceConnectModal: React.FC<DeviceConnectModalProps> = ({
                     className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
-                    <span>{t('modals:connect.scanAgain', 'Scan Again')}</span>
+                    <span>{t('modals:connect.scanAgain')}</span>
                   </button>
                 </div>
               </div>
@@ -290,7 +290,7 @@ export const DeviceConnectModal: React.FC<DeviceConnectModalProps> = ({
             className="flex items-center space-x-1.5 px-3 py-2 text-xs font-medium text-slate-300 hover:text-white hover:bg-white/[0.06] rounded-xl border border-white/[0.08] transition disabled:opacity-50 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isScanning ? 'animate-spin' : ''}`} />
-            <span>{isScanning ? t('common:status.scanning', 'Scanning...') : t('common:buttons.scan', 'Rescan Ports')}</span>
+            <span>{isScanning ? t('common:status.scanning') : t('common:buttons.scan')}</span>
           </button>
 
           {/* Right: Cancel & Action (Connect or Set Up Profile) */}
@@ -300,7 +300,7 @@ export const DeviceConnectModal: React.FC<DeviceConnectModalProps> = ({
               onClick={onClose}
               className="px-3.5 py-2 text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-white/[0.06] rounded-xl transition cursor-pointer"
             >
-              {t('common:buttons.cancel', 'Cancel')}
+              {t('common:buttons.cancel')}
             </button>
 
             {chosenProfile ? (

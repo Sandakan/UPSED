@@ -1,7 +1,8 @@
 {
   "alert": {
     "lockedTitle": "Configuration Writes are Locked (Stage {{stage}})",
-    "lockedDesc": "Writing parameters alters the UPS EEPROM/flash memory. To unlock configuration writes, advance the Safety Gate to Stage T3 (Config Write) on the Hardware Control page."
+    "lockedDesc": "Writing parameters alters the UPS EEPROM/flash memory. To unlock configuration writes, advance the Safety Gate to Stage T3 (Config Write) on the Hardware Control page.",
+    "unlockBtn": "Log In to Unlock"
   },
   "bypassSection": {
     "title": "Utility Bypass Voltage Transfer Boundaries",

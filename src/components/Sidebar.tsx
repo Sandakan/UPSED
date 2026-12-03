@@ -87,7 +87,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {NAV_GROUPS.map((group) => (
           <div key={group.id}>
             <p className="text-[10px] uppercase tracking-widest text-slate-400 font-semibold px-3 mb-1.5 select-none">
-              {t(`nav:groups.${group.id}`, group.label)}
+              {t(`nav:groups.${group.id}` as any)}
             </p>
             <div className="space-y-1">
               {group.items.map((item) => {
@@ -107,7 +107,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <Icon
                       className={`w-4 h-4 shrink-0 ${isActive ? 'text-emerald-400' : 'text-slate-400'}`}
                     />
-                    <span>{t(`nav:items.${item.id}`, item.label)}</span>
+                    <span>{t(`nav:items.${item.id}` as any)}</span>
                   </button>
                 );
               })}
@@ -138,7 +138,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <Bell
                   className={`w-4 h-4 shrink-0 ${isActive ? 'text-emerald-400' : 'text-slate-400'}`}
                 />
-                <span>{t('nav:items.events', 'Events')}</span>
+                <span>{t('nav:items.events')}</span>
               </div>
               {badgeCount > 0 && (
                 <span
@@ -167,7 +167,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <Settings
                 className={`w-4 h-4 shrink-0 ${isActive ? 'text-emerald-400' : 'text-slate-400'}`}
               />
-              <span>{t('nav:items.settings', 'Settings')}</span>
+              <span>{t('nav:items.settings')}</span>
             </button>
           );
         })()}
@@ -181,7 +181,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             style={navItemStyle(false)}
           >
             <Info className="w-4 h-4 shrink-0 text-slate-400" />
-            <span>{t('nav:items.about', 'About')}</span>
+            <span>{t('nav:items.about')}</span>
           </button>
         )}
       </div>
@@ -193,7 +193,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       >
         <div className="flex items-center justify-between mb-1">
           <span className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold">
-            {t('nav:safetyGate.title', 'Safety Gate')}
+            {t('nav:safetyGate.title')}
           </span>
           {auth.status?.authenticated ? (
             <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" />
@@ -209,9 +209,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               onClick={() => auth.logout()}
               className="text-[10px] text-indigo-400 hover:text-indigo-200 transition cursor-pointer"
-              title="Log out"
+              title={t('nav:safetyGate.logOutTitle')}
             >
-              Log Out
+              {t('nav:safetyGate.logOut')}
             </button>
           </div>
         ) : !auth.status?.configured && !auth.status?.os_auth_available ? (
@@ -219,15 +219,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={() => auth.openLoginModal()}
             className="w-full text-center px-2 py-1 rounded-md border border-amber-700/40 bg-amber-950/60 text-[10.5px] font-medium text-amber-300 hover:bg-amber-900/60 transition cursor-pointer"
           >
-            Setup Required
+            {t('nav:safetyGate.setupRequired')}
           </button>
         ) : (
           <button
-            onClick={() => auth.requireAuth(() => {}, 'Unlock UPSED Hardware Operations')}
+            onClick={() => auth.requireAuth(() => {}, t('nav:safetyGate.unlockPrompt'))}
             className="w-full text-center px-2 py-1 rounded-md border border-white/[0.08] bg-white/[0.04] text-[10.5px] font-medium text-slate-300 hover:bg-white/[0.08] transition cursor-pointer flex items-center justify-center gap-1.5"
           >
             <Lock className="w-3 h-3 text-slate-400" />
-            <span>Protected · Unlock</span>
+            <span>{t('nav:safetyGate.protectedUnlock')}</span>
           </button>
         )}
       </div>

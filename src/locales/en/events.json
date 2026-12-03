@@ -36,7 +36,8 @@
   },
   "actions": {
     "ack": "Ack",
-    "acknowledged": "Acknowledged"
+    "acknowledged": "Acknowledged",
+    "detailsTooltip": "Event details"
   },
   "empty": "No hardware events found matching criteria.",
   "pagination": {

@@ -60,6 +60,7 @@
     "modePill": {
       "fault": "UPS Fault",
       "bypass": "Bypass Mode",
+      "testing": "Battery Self-Test",
       "battery": "Battery Mode (AC Fail)",
       "line": "Line Mode (Online)"
     },

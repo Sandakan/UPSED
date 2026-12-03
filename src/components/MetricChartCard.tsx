@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -54,7 +55,7 @@ const MetricChartCardComponent: React.FC<MetricChartCardProps> = ({
   data,
   color = '#06b6d4',
   color2 = '#3b82f6',
-  name1 = 'Value',
+  name1,
   name2,
   domain = ['auto', 'auto'],
   height = 180,
@@ -66,6 +67,8 @@ const MetricChartCardComponent: React.FC<MetricChartCardProps> = ({
   yAxisPadding = { top: 14, bottom: 8 },
   rangeBounds,
 }) => {
+  const { t } = useTranslation(['history']);
+  const resolvedName1 = name1 ?? t('history:charts.value');
   const cardGaps = useMemo(() => {
     return detectDataGaps(data, 10, rangeBounds);
   }, [data, rangeBounds]);
@@ -166,15 +169,15 @@ const MetricChartCardComponent: React.FC<MetricChartCardProps> = ({
       {showStats && stats && (
         <div className="grid grid-cols-3 gap-1 py-1 px-2 mb-2.5 bg-slate-950/60 rounded-xl border border-slate-800/80 text-[10px] sm:text-[11px] font-mono">
           <div className="text-slate-400 min-w-0">
-            <span className="text-slate-500 block text-[9px] uppercase tracking-wider font-sans">Min</span>
+            <span className="text-slate-500 block text-[9px] uppercase tracking-wider font-sans">{t('history:charts.min')}</span>
             <span className="text-slate-300 font-semibold truncate block">{stats.min} <span className="text-[9px] text-slate-500 font-sans">{unit}</span></span>
           </div>
           <div className="text-slate-400 min-w-0">
-            <span className="text-slate-500 block text-[9px] uppercase tracking-wider font-sans">Avg</span>
+            <span className="text-slate-500 block text-[9px] uppercase tracking-wider font-sans">{t('history:charts.avg')}</span>
             <span className="text-slate-300 font-semibold truncate block">{stats.avg} <span className="text-[9px] text-slate-500 font-sans">{unit}</span></span>
           </div>
           <div className="text-slate-400 min-w-0">
-            <span className="text-slate-500 block text-[9px] uppercase tracking-wider font-sans">Max</span>
+            <span className="text-slate-500 block text-[9px] uppercase tracking-wider font-sans">{t('history:charts.max')}</span>
             <span className="text-slate-300 font-semibold truncate block">{stats.max} <span className="text-[9px] text-slate-500 font-sans">{unit}</span></span>
           </div>
         </div>
@@ -190,7 +193,7 @@ const MetricChartCardComponent: React.FC<MetricChartCardProps> = ({
       >
         {visibleData.length === 0 ? (
           <div className="h-full flex items-center justify-center text-xs text-slate-500 font-mono">
-            Awaiting telemetry samples...
+            {t('history:charts.awaitingSamples')}
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
@@ -258,39 +261,39 @@ const MetricChartCardComponent: React.FC<MetricChartCardProps> = ({
                         <span className="text-[10px] text-slate-400 font-mono">{displayTime}</span>
                         {isOutage && (
                           <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-rose-950/80 text-rose-300 border border-rose-800/60">
-                            Power Outage (Battery Mode)
+                            {t('history:charts.powerOutageBadge')}
                           </span>
                         )}
                         {isGap && (
                           <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-slate-800/90 text-slate-300 border border-slate-700/80">
-                            Monitoring Inactive
+                            {t('history:charts.monitoringInactiveBadge')}
                           </span>
                         )}
                       </div>
                       {isGap ? (
                         <div className="space-y-1.5 py-1">
                           <div className="flex items-center justify-between gap-3 text-[11px] font-mono">
-                            <span className="text-slate-400">Duration:</span>
+                            <span className="text-slate-400">{t('history:charts.gapDuration')}</span>
                             <span className="font-semibold text-slate-200">
-                              {itemPayload?.gapDuration || 'Data Gap'}
+                              {itemPayload?.gapDuration || t('history:charts.gapDefault')}
                             </span>
                           </div>
                           {(itemPayload?.gapStartIso || itemPayload?.gapEndIso) && (
                             <div className="text-[10px] font-mono text-slate-400 border-t border-slate-800/80 pt-1 mt-1 space-y-0.5">
                               {itemPayload.gapStartIso && (
                                 <div>
-                                  From: <span className="text-slate-300">{formatChartTooltipTimestamp(itemPayload.gapStartIso)}</span>
+                                  {t('history:charts.gapFrom')} <span className="text-slate-300">{formatChartTooltipTimestamp(itemPayload.gapStartIso)}</span>
                                 </div>
                               )}
                               {itemPayload.gapEndIso && (
                                 <div>
-                                  To: <span className="text-slate-300">{formatChartTooltipTimestamp(itemPayload.gapEndIso)}</span>
+                                  {t('history:charts.gapTo')} <span className="text-slate-300">{formatChartTooltipTimestamp(itemPayload.gapEndIso)}</span>
                                 </div>
                               )}
                             </div>
                           )}
                           <div className="text-[9.5px] text-slate-500 italic pt-0.5">
-                            System offline or monitoring disconnected
+                            {t('history:charts.gapFooter')}
                           </div>
                         </div>
                       ) : (
@@ -332,7 +335,7 @@ const MetricChartCardComponent: React.FC<MetricChartCardProps> = ({
                 connectNulls={false}
                 type="monotone"
                 dataKey="value"
-                name={name1}
+                name={resolvedName1}
                 stroke={color}
                 strokeWidth={2}
                 fillOpacity={1}
