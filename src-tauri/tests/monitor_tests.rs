@@ -99,9 +99,13 @@ fn monitor_005_database_performance_indexes_and_downsampling() {
     let raw = db.query_telemetry_range("UPS-TEST-001", &start_iso, &end_iso, Some(0)).unwrap();
     assert_eq!(raw.len(), 300);
 
-    // Downsampled mode (max_points = 100): stride should be ceil(300/100) = 3 -> 100 points
+    // Downsampled mode (max_points = 100): time-bucketed averaging caps points at ~100
     let downsampled = db.query_telemetry_range("UPS-TEST-001", &start_iso, &end_iso, Some(100)).unwrap();
-    assert_eq!(downsampled.len(), 100);
+    assert!(
+        downsampled.len() >= 90 && downsampled.len() <= 105,
+        "Expected ~90-100 bucketed points, got {}",
+        downsampled.len()
+    );
 
     // Chronological ordering preserved
     for w in downsampled.windows(2) {

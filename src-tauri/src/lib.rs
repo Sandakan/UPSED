@@ -197,6 +197,36 @@ pub fn run() {
                 monitor::run_background_monitor(app_handle, state_clone, poll_interval_rx).await;
             });
 
+            // Spawn opt-in telemetry auto-prune task (runs on startup and every 24h if enabled)
+            let db_prune = Arc::clone(&app_state.db);
+            tauri::async_runtime::spawn(async move {
+                let mut interval = tokio::time::interval(std::time::Duration::from_secs(86_400));
+                loop {
+                    interval.tick().await;
+                    let db_ref = Arc::clone(&db_prune);
+                    let _ = tokio::task::spawn_blocking(move || {
+                        if let Ok(cfg) = db_ref.get_auto_prune_config() {
+                            if cfg.enabled {
+                                match db_ref.prune_telemetry(cfg.retention_days, None) {
+                                    Ok(removed) if removed > 0 => {
+                                        tracing::info!(
+                                            "[DATABASE] Auto-pruned {} telemetry rows older than {} days",
+                                            removed,
+                                            cfg.retention_days
+                                        );
+                                    }
+                                    Err(e) => {
+                                        tracing::warn!("[DATABASE] Auto-prune failed: {}", e);
+                                    }
+                                    _ => {}
+                                }
+                            }
+                        }
+                    })
+                    .await;
+                }
+            });
+
             app.manage(app_state);
             Ok(())
         })
@@ -325,6 +355,8 @@ pub fn run() {
             commands::delete_ups_profile,
             commands::set_primary_ups,
             commands::vacuum_database,
+            commands::get_auto_prune_config,
+            commands::set_auto_prune_config,
             commands::get_bridge_status,
             commands::configure_bridge_wifi,
             commands::sync_bridge_backlog,
@@ -372,6 +404,7 @@ pub fn run() {
                                 acknowledged: true,
                             };
                             let _ = state.db.insert_event(&exit_event);
+                            let _ = state.db.shutdown_maintenance();
                         }
                         serial::hid_actor::shutdown_actor();
                     }

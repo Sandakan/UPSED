@@ -119,8 +119,8 @@ pub fn commit_bridge_backlog_to_db(
     records: &[BridgeBacklogRecord],
     bridge_uptime_sec: u64,
 ) -> usize {
-    let mut inserted = 0;
     let now_epoch = chrono::Utc::now().timestamp() as u64;
+    let mut batch = Vec::with_capacity(records.len());
 
     for rec in records {
         if let Ok(status) = Q1Status::parse(&rec.raw) {
@@ -135,7 +135,7 @@ pub fn commit_bridge_backlog_to_db(
                 .unwrap_or_else(chrono::Utc::now)
                 .to_rfc3339();
 
-            if let Ok(true) = db.insert_telemetry_if_not_exists(&TelemetryRecord {
+            batch.push(TelemetryRecord {
                 id: None,
                 timestamp: ts_rfc3339,
                 ups_id: ups_id.to_string(),
@@ -147,12 +147,11 @@ pub fn commit_bridge_backlog_to_db(
                 output_watts: status.output_watts,
                 battery_voltage: status.battery_voltage_v,
                 temperature_c: status.temperature_c,
-            }) {
-                inserted += 1;
-            }
+            });
         }
     }
-    inserted
+
+    db.insert_telemetry_batch(&batch).unwrap_or(0)
 }
 
 pub fn connect_device_internal(
@@ -1790,6 +1789,48 @@ pub async fn vacuum_database(state: State<'_, AppState>) -> Result<(), String> {
     tokio::task::spawn_blocking(move || state_clone.db.vacuum_database().map_err(|e| e.to_string()))
         .await
         .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn get_auto_prune_config(
+    state: State<'_, AppState>,
+) -> Result<crate::db::AutoPruneConfig, String> {
+    let state_clone = state.inner().clone();
+    tokio::task::spawn_blocking(move || {
+        state_clone
+            .db
+            .get_auto_prune_config()
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn set_auto_prune_config(
+    state: State<'_, AppState>,
+    enabled: bool,
+    retention_days: u32,
+) -> Result<(), String> {
+    if !state.auth.is_authenticated() {
+        return Err(
+            "Authentication required: unlock the security barrier to update telemetry retention policy"
+                .into(),
+        );
+    }
+    let state_clone = state.inner().clone();
+    let cfg = crate::db::AutoPruneConfig {
+        enabled,
+        retention_days: retention_days.max(1),
+    };
+    tokio::task::spawn_blocking(move || {
+        state_clone
+            .db
+            .set_auto_prune_config(&cfg)
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Detects hardware state transitions and alarms by diffing status between consecutive poll cycles.
