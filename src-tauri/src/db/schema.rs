@@ -2,7 +2,7 @@ use rusqlite::{params, Connection, Result};
 
 use super::types::rfc3339_to_epoch_ms;
 
-const CURRENT_SCHEMA_VERSION: i32 = 2;
+const CURRENT_SCHEMA_VERSION: i32 = 3;
 
 pub fn apply_pragmas(conn: &Connection) -> Result<()> {
     conn.execute_batch(
@@ -47,8 +47,12 @@ pub fn init_schema(conn: &Connection) -> Result<()> {
         return Ok(());
     }
 
-    if user_version < CURRENT_SCHEMA_VERSION {
+    if user_version < 2 {
         migrate_v1_to_v2(conn)?;
+    }
+
+    if user_version < CURRENT_SCHEMA_VERSION {
+        migrate_v2_to_v3(conn)?;
     }
 
     Ok(())
@@ -155,7 +159,6 @@ fn create_v2_schema(conn: &Connection) -> Result<()> {
 fn create_v2_indexes(conn: &Connection) -> Result<()> {
     conn.execute_batch(
         "
-        CREATE UNIQUE INDEX IF NOT EXISTS idx_telemetry_ups_time ON telemetry(ups_id, timestamp ASC);
         CREATE INDEX IF NOT EXISTS idx_telemetry_time ON telemetry(timestamp ASC);
         CREATE INDEX IF NOT EXISTS idx_telemetry_ups_id ON telemetry(ups_id, id DESC);
         CREATE INDEX IF NOT EXISTS idx_events_ack ON events(acknowledged);
@@ -349,7 +352,7 @@ fn migrate_v1_to_v2(conn: &Connection) -> Result<()> {
         }
 
         create_v2_indexes(&tx)?;
-        tx.execute_batch(&format!("PRAGMA user_version = {};", CURRENT_SCHEMA_VERSION))?;
+        tx.execute_batch("PRAGMA user_version = 2;")?;
         tx.commit()?;
         Ok(())
     })();
@@ -357,5 +360,22 @@ fn migrate_v1_to_v2(conn: &Connection) -> Result<()> {
     let _ = conn.execute_batch("PRAGMA foreign_keys = ON;");
     migration_result?;
     tracing::info!("[DATABASE] Schema migration to v2 complete.");
+    Ok(())
+}
+
+/// Drops the redundant `idx_telemetry_ups_time` index (already covered by `UNIQUE(ups_id, timestamp)`),
+/// reclaims freelist pages via `VACUUM`, and truncates any accumulated WAL file.
+fn migrate_v2_to_v3(conn: &Connection) -> Result<()> {
+    tracing::info!("[DATABASE] Migrating SQLite schema to v3 (dropping duplicate telemetry index and compacting)...");
+    conn.execute_batch(
+        "
+        DROP INDEX IF EXISTS idx_telemetry_ups_time;
+        PRAGMA user_version = 3;
+        VACUUM;
+        PRAGMA optimize;
+        PRAGMA wal_checkpoint(TRUNCATE);
+        ",
+    )?;
+    tracing::info!("[DATABASE] Schema migration to v3 complete.");
     Ok(())
 }

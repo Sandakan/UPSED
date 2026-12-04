@@ -241,3 +241,105 @@ fn test_atomicity_settings_and_maintenance() {
     // shutdown_maintenance succeeds cleanly
     db.shutdown_maintenance().unwrap();
 }
+
+#[test]
+fn test_v2_to_v3_drops_duplicate_index_and_truncates_wal() {
+    let temp_dir = std::env::temp_dir();
+    let db_path = temp_dir.join(format!("upsed_v2_mig_{}.db", std::process::id()));
+    let _ = std::fs::remove_file(&db_path);
+    let _ = std::fs::remove_file(db_path.with_extension("db-wal"));
+    let _ = std::fs::remove_file(db_path.with_extension("db-shm"));
+
+    // Simulate a v2 database with the redundant idx_telemetry_ups_time index and a non-empty WAL
+    {
+        let conn = Connection::open(&db_path).unwrap();
+        conn.execute_batch(
+            "
+            PRAGMA journal_mode = WAL;
+            CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+            CREATE TABLE auth_credentials (username TEXT PRIMARY KEY, password_hash TEXT NOT NULL, updated_at TEXT NOT NULL);
+            CREATE TABLE ups_metadata (
+                unique_id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                usb_uuid TEXT,
+                bridge_mac TEXT,
+                hardware_signature TEXT,
+                rated_va INTEGER NOT NULL DEFAULT 1000,
+                power_factor REAL NOT NULL DEFAULT 0.8,
+                rated_watts INTEGER NOT NULL DEFAULT 800,
+                battery_voltage INTEGER NOT NULL DEFAULT 24,
+                battery_capacity_ah REAL NOT NULL DEFAULT 9.0,
+                battery_chemistry TEXT NOT NULL DEFAULT 'VRLA_SLA',
+                topology TEXT NOT NULL DEFAULT 'Online',
+                poll_interval_secs INTEGER NOT NULL DEFAULT 10,
+                bridge_ws_host TEXT,
+                last_port TEXT,
+                is_primary INTEGER NOT NULL DEFAULT 0,
+                updated_at TEXT NOT NULL
+            );
+            CREATE TABLE telemetry (
+                id INTEGER PRIMARY KEY,
+                timestamp INTEGER NOT NULL,
+                ups_id TEXT NOT NULL,
+                grid_voltage REAL,
+                output_voltage REAL,
+                grid_frequency REAL DEFAULT 50.0,
+                output_frequency REAL DEFAULT 50.0,
+                load_pct INTEGER,
+                output_watts INTEGER DEFAULT 0,
+                battery_voltage REAL,
+                temperature_c INTEGER,
+                FOREIGN KEY (ups_id) REFERENCES ups_metadata(unique_id) ON DELETE CASCADE ON UPDATE CASCADE,
+                UNIQUE(ups_id, timestamp)
+            );
+            CREATE TABLE events (
+                id INTEGER PRIMARY KEY,
+                timestamp INTEGER NOT NULL,
+                ups_id TEXT,
+                event_type TEXT NOT NULL,
+                severity TEXT NOT NULL DEFAULT 'info',
+                message TEXT NOT NULL,
+                acknowledged INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY (ups_id) REFERENCES ups_metadata(unique_id) ON DELETE CASCADE ON UPDATE CASCADE
+            );
+            CREATE UNIQUE INDEX idx_telemetry_ups_time ON telemetry(ups_id, timestamp ASC);
+            PRAGMA user_version = 2;
+            ",
+        )
+        .unwrap();
+    }
+
+    let db = Database::init(&db_path).unwrap();
+
+    // Verify idx_telemetry_ups_time was dropped and user_version bumped to 3
+    {
+        let conn = Connection::open(&db_path).unwrap();
+        let version: i32 = conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
+        assert_eq!(version, 3);
+
+        let dup_exists: bool = conn
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'idx_telemetry_ups_time')",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert!(!dup_exists, "redundant idx_telemetry_ups_time should be dropped");
+    }
+
+    // Insert a record (creates WAL activity), then verify vacuum_database truncates the WAL to 0 bytes
+    db.save_ups_metadata(&sample_metadata("ups-1", "UPS 1")).unwrap();
+    let rec = sample_telemetry("ups-1", "2026-12-04T10:00:00+00:00", 230.0, 25);
+    assert!(db.insert_telemetry_if_not_exists(&rec).unwrap());
+    // Uniqueness via UNIQUE(ups_id, timestamp) must still be enforced without idx_telemetry_ups_time
+    assert!(!db.insert_telemetry_if_not_exists(&rec).unwrap());
+
+    db.vacuum_database().unwrap();
+    let stats = db.get_db_stats().unwrap();
+    assert_eq!(stats.wal_size_bytes, 0, "vacuum_database should truncate the WAL file");
+
+    drop(db);
+    let _ = std::fs::remove_file(&db_path);
+    let _ = std::fs::remove_file(db_path.with_extension("db-wal"));
+    let _ = std::fs::remove_file(db_path.with_extension("db-shm"));
+}

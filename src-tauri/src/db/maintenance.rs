@@ -11,6 +11,7 @@ impl Database {
             "
             VACUUM;
             PRAGMA optimize;
+            PRAGMA wal_checkpoint(TRUNCATE);
             ",
         )?;
         Ok(())
