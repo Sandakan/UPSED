@@ -9,147 +9,151 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [0.4.0] - 2026-12-04
+
 ### Added
-- **TuyaLink Adaptive Quota-Saver UI & Validation (`IoT.tsx`, `bridge_adapter.rs`, `types.ts`):** Added reporting profile selector (`Eco`, `Balanced`, `Live`), configurable idle heartbeat interval (`30s`–`3600s`), pre-transmission Rust parameter validation, and live daily/session TuyaLink publish counters in the **IoT → Smart Home** view to prevent Tuya Cloud free-tier quota exhaustion.
+- **TuyaLink Quota-Saver Profiles:** Added **Eco**, **Balanced**, and **Live** reporting profiles in **IoT → Smart Home** with configurable idle heartbeat intervals (`30s`–`3600s`) and live daily/session publish counters—helping prevent Tuya Cloud free-tier quota exhaustion.
+- **Dashboard Alert Chips:** Streamlined the dashboard hardware status area with concise, non-redundant alert chips for active warnings and faults.
+
+### Changed
+- **Organized Settings Experience:** Split Settings into dedicated, easier-to-navigate sections for notifications, polling intervals, security access, system startup, and UPS profiles, with improved translations and error messages.
+- **Faster History & Smaller Database Footprint:** Upgraded the local database to store timestamps as numeric epochs, batch telemetry writes, and automatically drop a duplicate index while compacting leftover migration space on startup.
+- **Thorough Compact DB:** Clicking **Compact DB** in Settings now also truncates the SQLite write-ahead log (`upsed.db-wal`) so disk usage drops immediately.
+
+### Fixed
+- **UI Layout Polish:** Cleaned up redundant scrollbars and overflow behavior across views for a smoother responsive layout.
 
 ---
 
 ## [0.3.2] - 2026-11-30
 
 ### Added
-- **Application Updates Settings Card (`AppUpdatesCard.tsx`, `Settings.tsx`):** Added an Application Updates card displaying the installed version, `Last checked` timestamp, Minisign verification status, automatic background check toggle, expandable release notes, download progress bar, and manual **Check for Updates** / **Update & Restart** actions.
-- **Persistent Header Update Pill & Periodic Tray Checks (`Header.tsx`, `updater.ts`):** Added 6-hour periodic background update checks alongside the 3s startup check, structured `UpsedToaster` notifications for manual check results, and a persistent Header **App Update** pill that reopens dismissed update banners.
+- **Application Updates Settings Card:** Added a dedicated updates card in Settings showing your installed version, last check time, signature verification status, an automatic update toggle, expandable release notes, download progress, and **Check for Updates** / **Update & Restart** buttons.
+- **Header Update Pill & Periodic Checks:** Added 6-hour background update checks alongside the startup check, clearer update notifications, and a persistent **App Update** pill in the top bar to reopen dismissed update banners.
 
 ### Changed
-- **Theme-Aware Update Banner & Error Visibility (`AppUpdateBanner.tsx`, `AboutModal.tsx`):** Restyled `AppUpdateBanner` to use `--card-bg` / `--border-subtle` across Light and Dark themes with an expandable **What's New** preview and download progress bar, and surfaced visible error text in `AboutModal`.
+- **Theme-Aware Update Banner & About Dialog:** Updated the update banner to match Light and Dark themes with an expandable **What's New** preview and progress bar, and improved error visibility in the About dialog.
 
 ### Fixed
-- **Single-Draft CI Release & Unified `latest.json` (`.github/workflows/release.yml`):** Added `create-release` and `publish-latest-json` stages around the parallel 3-OS `build-tauri` matrix so every `v*` tag creates a single Draft release with one complete multi-platform `latest.json` instead of racing into duplicate drafts.
+- **Unified Multi-Platform Release Publishing:** Consolidated Windows, macOS, and Linux release builds into a single draft release with a complete auto-updater manifest.
 
 ---
 
 ## [0.3.1] - 2026-11-30
 
 ### Changed
-- **In-App Notification Design Revamp (`UpsedToaster.tsx`, `App.css`):** Restyled toast notifications to match UPSED's flat card system (`--card-bg` / `--card-border`) across both Light and Dark themes, replacing neon outer glows with a slim left severity bar, tinted icon chip, Header-matching severity pill, secondary-styled action button, and a hover-pausable bottom auto-dismiss progress bar. Normalized plain `toast.success()` and `toast.error()` calls so they render with accurate severity and titles.
+- **Redesigned In-App Notifications:** Restyled toast notifications to match UPSED's flat card design across Light and Dark themes, with a subtle severity bar, tinted icon, status pill, action button, and a hover-pausable auto-dismiss progress bar.
 
 ### Fixed
-- **Stale Header `Bridge Update` Pill (`App.tsx`, `IoT.tsx`):** Synced the Header's `Bridge Update` pill with `IoT.tsx` firmware checks, re-checked immediately after OTA completion and transport switches, and cleared the pill when `st?.fw` is unavailable.
-- **Clippy Type Complexity (`multi_port/manager.rs`):** Extracted a `SharedTransport` type alias in `reset_stale_transports` to satisfy `clippy::type_complexity`.
+- **Stale Bridge Update Pill:** Kept the top-bar **Bridge Update** pill in sync with the IoT view, automatically refreshing after firmware updates or connection switches and clearing when firmware info is unavailable.
+- **Internal Code Cleanup:** Resolved a Rust static-analysis lint warning in multi-port transport management.
 
 ---
 
 ## [0.3.0] - 2026-11-28
 
 ### Added
-- **Storage Usage & Maintenance (`Settings` / `StorageUsageCard`):** Added a Storage Usage card displaying disk breakdown across SQLite (`upsed.db`), WAL (`upsed.db-wal`), and diagnostic logs (`upsed_*.log`), alongside telemetry/event/profile/log counts and oldest/newest telemetry timestamps. Includes **Open Data/Logs Folder**, **Compact DB (`VACUUM`)**, and confirmation + auth-gated **Prune Telemetry** (`> 90d`, `> 30d`, `Clear All`) and **Clear Old Logs** (preserving today's active log file).
-- **Decoupled Bridge Firmware Discovery & Passwordless Ephemeral OTA:** Updated `check_bridge_firmware_update` to discover standalone `bridge-v*` releases via GitHub's `git/matching-refs/tags/bridge-v` API and `bridge-manifest.json` (with fallback to `releases/latest` for legacy releases). Updated `flash_bridge_firmware` and `IoT.tsx` to support physical `BOOT`-button (`awaiting_approval`) and USB-approved ephemeral OTA tokens without requiring `UPSED_OTA_SECRET` in `.env`.
+- **Storage Usage & Maintenance Card:** Added a Storage Usage card in Settings showing disk space used by the database, WAL journal, and log files, along with record counts and date ranges. Includes quick buttons to open data/log folders, **Compact DB**, and auth-protected **Prune Telemetry** (`> 90d`, `> 30d`, `Clear All`) and **Clear Old Logs**.
+- **Standalone Bridge Firmware Updates & Passwordless OTA:** Updated bridge update checks to discover independent `bridge-v*` firmware releases, and added support for physical `BOOT`-button and USB-approved wireless firmware updates without needing a static secret in `.env`.
 
 ### Changed
-- **Decoupled CI Release Workflows:** Split ESP32-S3 bridge firmware releases out of `.github/workflows/release.yml` into `.github/workflows/release-bridge.yml` (`bridge-v*` tags with `--latest=false`), keeping `releases/latest/download/latest.json` pinned exclusively to desktop app releases.
+- **Separate Desktop & Bridge Release Streams:** Separated ESP32-S3 bridge firmware releases from desktop app releases so bridge updates never interfere with desktop auto-updates.
 
 ### Fixed
-- **Settings Security Banner Username Interpolation:** Fixed `settings:securitySection.authenticatedAs` rendering literal `{{username}}` in `Settings.tsx` and highlighted the authenticated username in `text-indigo-300 font-mono`.
+- **Settings Security Banner Username:** Fixed the authenticated username placeholder rendering literally as `{{username}}` in Settings.
 
 ---
 
 ## [0.2.0] - 2026-11-27
 
 ### Added
-- **Signed In-App Auto-Updates (`tauri-plugin-updater` + `tauri-plugin-process`):** Enabled `createUpdaterArtifacts` and `latest.json` endpoint with embedded `pubkey` signature verification in `tauri.conf.json`. Added `useAppUpdater` (`src/lib/updater.ts`), a non-intrusive `AppUpdateBanner` with download progress and one-click **Update & Restart**, and **Check for Updates** in `AboutModal`.
+- **Signed In-App Auto-Updates:** Added built-in application auto-updates with cryptographic signature verification, a non-intrusive update banner with download progress, one-click **Update & Restart**, and **Check for Updates** in the About dialog.
 
 ### Changed
-- **Modular Documentation Structure:** Added a Table of Contents to `README.md`, simplified Core Features, and extracted detailed guides into `docs/FEATURES.md`, `docs/ARCHITECTURE_AND_SAFETY.md`, `docs/AUTO_UPDATE_AND_SIGNING.md`, and `docs/TESTING.md`.
-- **Draft Release on Version Tag Push:** Updated `.github/workflows/release.yml` so pushing a `v*` tag creates a draft release for review before publishing.
+- **Reorganized Documentation:** Streamlined the main README and split detailed guides into dedicated docs for features, architecture/safety, auto-updates/signing, and testing.
+- **Draft Releases for Review:** Updated the release pipeline to create a draft release for review before publishing.
 
 ---
 
 ## [0.1.7] - 2026-11-26
 
 ### Changed
-- **GPU-Composited Power Flow Animations:** Replaced CPU-repainted `stroke-dashoffset` animations in `PowerFlowDiagram` and `App.css` with clipped `translate3d` transforms (`FlowSegment`) so energized conduits animate on the GPU compositor thread.
-- **Release Asset SHA-256 Checksums & Tag-Triggered Releases:** Updated `.github/workflows/release.yml` to trigger on `v*` tag pushes, compute SHA-256 checksums for all desktop setup assets in `manifest.json` (replacing draft `untagged-...` asset URLs), and construct a deterministic release tag URL.
+- **Smoother Power Flow Animations:** Switched power flow diagram animations to GPU-composited transforms for lower CPU usage.
+- **Release Checksums:** Added SHA-256 checksums for all desktop installers in release manifests.
 
 ### Fixed
-- **Top-Bar vs. Dropdown UPS Status Pill Divergence:** Passed an explicit `now` timestamp into `getUpsOperatingState` so React Compiler re-evaluates staleness on every 5-second tick, reused the active `operatingState` for the selected profile in `Header`, and synced `deviceStatuses` / `deviceUpdatedTimes` in `pollTelemetry`.
-- **Delayed Animation Resume on Window Focus:** Added `isPaused` and `test_in_progress` checks to `PowerFlowDiagram`'s `React.memo` comparator so power flow animations resume immediately when the window regains focus instead of waiting for the next 10s telemetry poll.
-- **System Tray `0W` Load Tooltip:** Added `enrich_output_watts` in `tray.rs` (called from `monitor.rs` and `get_device_status`) to compute wattage from the UPS profile's rated capacity (`rated_watts` or `rated_va * power_factor`, fallback `600W`) when the hardware protocol reports `0`.
+- **Header vs. Dropdown Status Sync:** Fixed the top-bar UPS status pill and dropdown menu occasionally showing different connection states.
+- **Animation Resume on Focus:** Ensured power flow animations resume immediately when the window regains focus instead of waiting for the next poll.
+- **System Tray `0W` Load Tooltip:** Calculated estimated wattage from your UPS profile's rated capacity when the hardware reports `0W`.
 
 ---
 
 ## [0.1.6] - 2026-11-24
 
 ### Added
-- **Release Manifest & OTA SHA-256 Verification:** Updated `.github/workflows/release.yml` to generate and attach `manifest.json` (recording desktop app setup assets, `app.version`, and ESP32 bridge firmware `version`, `size`, `board`, and `sha256`). Updated `check_bridge_firmware_update` and `flash_bridge_firmware` to read the bridge firmware version from `manifest.json` (falling back to release `tag_name` for older releases) and verify the downloaded binary's SHA-256 digest before flashing.
-- **VS Code Debugging Configuration:** Added `.vscode/launch.json` and `.vscode/tasks.json` supporting CodeLLDB (`upsed.exe` attach/launch and `cargo test` targets) and WebView2 frontend debugging on port `9222`.
+- **Verified Bridge Firmware Downloads:** Added SHA-256 integrity verification before flashing downloaded ESP32 bridge firmware updates.
+- **Developer Debugging Presets:** Added VS Code launch and task configurations for Rust backend and WebView2 frontend debugging.
 
 ### Changed
-- **Centralized Repository & Changelog URLs (`master` Branch):** Added `repository` and `defaultBranch` (`"master"`) to `package.json` and created `src/lib/repo.ts`, updating `AboutModal` and `IoT` changelog fetches and GitHub links from `main` to `master`.
+- **Updated Repository Links:** Pointed in-app changelog and GitHub links to the `master` branch.
 
 ---
 
 ## [0.1.5] - 2026-11-24
 
 ### Added
-
-- **Rust-Owned OS Action Center Notifications:** Moved native OS notification dispatch into the Rust backend (`notifications.rs`) so UPS alarms and state-change banners fire reliably via `tauri_plugin_notification` even when the WebView2 UI is completely unloaded in the system tray, minimized, or unfocused. Persisted `os_notifications_enabled` in SQLite (`get_os_notifications_enabled` / `set_os_notifications_enabled`), while keeping `react-hot-toast` for in-app toasts when the UI is active.
-- **Top-Bar Master UPS Scanning Badge:** Added an animated pulsing cyan `Scanning...` badge directly inside the top-bar master UPS picker button next to the device status pill when interface scanning is in progress, eliminating the need to click open the dropdown popover to inspect scanning state.
+- **Background OS Notifications:** Moved native OS Action Center notifications into the Rust backend so UPS alarms and state changes still notify you even when the window is closed to the system tray.
+- **Top-Bar Scanning Indicator:** Added a pulsing **Scanning...** badge directly in the top-bar UPS selector while searching for devices.
 
 ### Changed
-
-- **Headless System Tray Mode & Deferred WebView2 Startup:** Configured the `"main"` window (`"create": false` in `tauri.conf.json`) so `--minimized` login boot never spawns WebView2 processes, and closing the window with `close_to_minimize` enabled unloads the WebView2 UI completely (`0%` WebView2 CPU/GPU and `0 MB` WebView2 RAM in tray) while `RunEvent::ExitRequested` keeps the Rust monitor and tray icon active. Clicking the tray icon or **Open UPSED** recreates the window on demand.
-- **Dependency & Toolchain Upgrades:** Updated frontend packages (TypeScript `^7.0.2`, `i18next` `^27.2.6`, `react-i18next` `^18.0.3`, Vite `8.3.8`, `@vitejs/plugin-react` `6.3.0`, `@tauri-apps/*`, Recharts `3.11.1`, TanStack Query `5.108.4`, Tailwind CSS `4.3.5`) and Rust Cargo crates (`tauri` `2.12.7`, `tauri-plugin-notification` `2.8.1`, `tauri-plugin-window-state` `2.5.0`, `tokio` `1.54.1`).
+- **Zero-Footprint System Tray Mode:** Closing to the tray now unloads the UI completely (`0%` UI CPU/RAM usage) while keeping background UPS monitoring and the tray icon active; clicking the tray icon reopens the window on demand.
+- **Dependency & Toolchain Upgrades:** Updated core frontend libraries (Vite, React tooling, Recharts, TanStack Query, Tailwind CSS) and Rust/Tauri dependencies.
 
 ### Fixed
-
-- **Minimized / Hidden / Unfocused Window Animation Pausing:** Updated `useWindowVisibility` to query native `isVisible()`, `isMinimized()`, and `isFocused()` on mount and track `WindowEvent::Focused` / `blur` / `focus` events, and added a root `.window-hidden` CSS rule in `App.css` to pause all CSS/SVG animations whenever the window is minimized, hidden, or unfocused behind another window.
-- **Windows `cargo test` `STATUS_ENTRYPOINT_NOT_FOUND` (`0xc0000139`):** Embedded the Windows Common Controls v6 manifest in `src-tauri/build.rs` for `--lib` and integration test binaries (suppressing duplicate linker manifests on binary targets via `cargo:rustc-link-arg-bins=/MANIFEST:NO`) so `comctl32.dll` `TaskDialogIndirect` imports resolve cleanly across all `cargo test` targets.
-- **WebSocket Socket Preservation on UPS Command Timeouts:** Upgraded `execute_ws_exchange` to differentiate valid JSON-RPC frames (such as code `-32000` serial hardware busy/timeout) from true TCP transport disconnects. The active WebSocket connection is kept alive on command timeouts, preventing socket churn, host failover loops, and connection flooding against the ESP32 bridge.
-- **Redundant Port Scanner Probe Suppression:** Updated `scan_available_ports_with_context` to skip duplicate WebSocket probes and LAN sweeps when an ESP32 bridge is already active in `MultiPortManager`, removing connection contention on the bridge's single UART interface.
+- **Pause Animations When Hidden:** Automatically paused CSS and SVG animations when the window is minimized, hidden, or unfocused.
+- **Windows Test Runner Linking:** Fixed a Windows DLL entry-point error when running the Rust test suite.
+- **Keep WebSocket Alive on UPS Timeouts:** Prevented brief UPS serial timeouts from unnecessarily dropping and reconnecting the bridge WebSocket.
+- **Reduced Port Scan Contention:** Skipped redundant WebSocket probes and LAN sweeps when an ESP32 bridge is already connected.
 
 ---
 
 ## [0.1.4] - 2026-11-09
 
 ### Added
-
-- **Multi-Layered System Sleep & Wake Recovery:** Added monotonic/wall-clock time-jump detection in the Rust background monitor loop alongside frontend `visibilitychange`, `focus`, and `online` event triggers (`notify_system_resume`), automatically resetting stale WebSocket and serial handles and initiating a 2-second fast retry burst upon PC wake.
-- **Automatic LAN Subnet Rediscovery Fallback:** Enhanced `BridgeTransport::try_ws_rpc` to automatically sweep the local `/24` subnet via `scan_lan_for_bridge()` when cached IPs and mDNS fail after wake or DHCP lease changes, seamlessly re-binding to the ESP32 bridge's new IP address.
-- **Stale Telemetry UI Watchdog (`Reconnecting...`):** Added staleness evaluation to `getUpsOperatingState` and `DeviceStatePill` so the top bar status pill transitions from green `Online` to an amber pulsing `Reconnecting...` indicator whenever telemetry is older than 2 poll intervals (20s).
+- **Sleep & Wake Recovery:** Added automatic detection when your PC wakes from sleep, resetting stale connections and running a fast reconnection burst.
+- **Automatic LAN Rediscovery:** If a bridge's IP address changes after wake or router renewal, UPSED now automatically scans the local subnet to reconnect.
+- **Reconnecting Indicator:** Switched the top-bar status pill to an amber pulsing **Reconnecting...** badge when telemetry hasn't updated for over two poll intervals.
 
 ### Fixed
-
-- **Stale WebSocket Reconnection Skip Bug:** Fixed a bug in `BridgeTransport::try_ws_rpc` where a broken pre-sleep WebSocket handle caused the primary candidate host to fail without attempting a fresh TCP/WebSocket handshake on that same host before falling back to mDNS.
-- **Dead Socket Cleanup on Notification Drain:** Updated `BridgeTransport::drain_notifications` to immediately drop closed or reset WebSocket handles rather than retaining zombie sockets across poll cycles.
+- **WebSocket Reconnection After Sleep:** Fixed an issue where a broken pre-sleep socket prevented reconnecting to the bridge's primary address before falling back to mDNS.
+- **Zombie Socket Cleanup:** Immediately closed dead WebSocket handles when draining notifications.
 
 ---
 
 ## [0.1.3] - 2026-10-31
 
 ### Added
-
-- **Incremental Bridge Backlog Synchronization (`since_ts`):** Upgraded `sync_bridge_backlog` and device connection initialization in `commands.rs` to query the latest recorded telemetry timestamp from the local SQLite database (`get_latest_telemetry_timestamp`) and request only missing historical records from the hardware bridge.
-- **Non-Destructive Backlog Sync:** Implemented `sync_backlog(since_ts)` in `BridgeTransport` using `bridge.getTelemetryHistory` (with fallback to `bridge.getBacklog`), preserving the bridge's rotating RAM buffer so multiple connecting apps can complete their databases independently without racing or wiping records.
-- **Monotonic Telemetry Sequencing:** Added support for the `seq` property in `BridgeBacklogRecord`.
-- **Extended Bridge Status Snapshot:** Added `backlog_oldest_ts`, `backlog_newest_ts`, and `backlog_latest_seq` to `BridgeStatus`.
+- **Incremental Offline Sync:** When reconnecting to an ESP32 bridge, UPSED now fetches only the telemetry records missed since your last saved timestamp.
+- **Non-Destructive Multi-Device Sync:** Multiple UPSED desktop instances can now pull offline history from the same bridge without erasing records for other computers.
+- **Bridge History Metadata:** Added sequence numbers and oldest/newest history timestamps to bridge status snapshots.
 
 ---
 
 ## [0.1.2] - 2026-10-28
 
 ### Added
-
-- **Hardware LED Illumination Policy & Controls:** Added support for autonomous Night Mode scheduling (e.g. 22:00 to 07:00, customizable 5%–30% dimming or completely off) alongside in-use Desktop Proxy Stealth Mode (dimming or extinguishing the bridge LED on your desk while actively monitoring in the UPSED desktop app).
-- **Critical Alert Wakeup:** Critical UPS alarms (mains outage / on-battery mode and inverter faults) automatically override night mode and proxy stealth at full alert brightness unless explicitly disabled.
-- **Tauri Illumination Commands & Gates:** Added `configure_bridge_illumination` (Stage T3 permission barrier) and `toggle_bridge_night_mode_now` (Stage T2 non-destructive manual override) with audit logging to the SQLite event trail.
+- **Bridge LED Night & Stealth Modes:** Added support for scheduled overnight LED dimming/off hours and **Desktop Proxy Stealth Mode** (dimming or turning off the bridge LED while the desktop app is actively monitoring).
+- **Critical Alert Wakeup:** Power outages and inverter faults automatically wake the bridge LED at full brightness unless disabled.
+- **Protected Illumination Controls:** Added authenticated settings and quick-toggle controls for bridge LED modes with audit logging.
 
 ---
 
 ## [0.1.1] - 2026-10-27
 
 ### Added
-
-- **Bridge Log Playback Demarcation Banners:** Added streaming batch boundaries (`--- Starting bridge log playback ---` and `--- Completed bridge log playback (N entries, up to <timestamp>) ---`) in `BridgeTransport` RPC execution (`try_ws_rpc` and `try_serial_rpc`). Demarcates buffered ESP32 unacknowledged log bursts on connection/reconnection to clearly distinguish buffered playback replay from live events in terminal and local logs.
+- **Clearer Buffered Log Playback:** Added start and end markers in logs when replaying buffered ESP32 bridge events after reconnecting, making it easy to tell historical replay apart from live events.
 
 ---
 
