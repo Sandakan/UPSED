@@ -13,7 +13,7 @@ LedController ledController;
 UpsTelemetrySnapshot upsTelemetry;
 TuyaMqttController tuyaController;
 
-WsClientSession wsClients[BRIDGE_MAX_WS_CLIENTS];
+WsClientSession wsClients[BRIDGE_WS_SERVER_SLOTS];
 uint32_t usbLastSeenMs = 0;
 uint64_t usbReqCount = 0;
 
@@ -182,7 +182,7 @@ void populateStatusObject(JsonObject& res) {
     res["tz_offset_min"] = bridgeClock.tzOffsetMin();
 
     size_t activeWsCount = 0;
-    for (size_t i = 0; i < BRIDGE_MAX_WS_CLIENTS; i++) {
+    for (size_t i = 0; i < BRIDGE_WS_SERVER_SLOTS; i++) {
         if (wsClients[i].active) activeWsCount++;
     }
     res["ws_clients"] = activeWsCount;
@@ -198,7 +198,7 @@ void populateStatusObject(JsonObject& res) {
         usbObj["connected_sec"] = (millis() - usbLastSeenMs) / 1000UL;
         usbObj["req_count"] = usbReqCount;
     }
-    for (size_t i = 0; i < BRIDGE_MAX_WS_CLIENTS; i++) {
+    for (size_t i = 0; i < BRIDGE_WS_SERVER_SLOTS; i++) {
         if (wsClients[i].active) {
             JsonObject wsObj = clientsArr.add<JsonObject>();
             wsObj["id"] = "ws:" + String(wsClients[i].clientNum);

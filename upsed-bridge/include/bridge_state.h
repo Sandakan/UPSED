@@ -45,7 +45,7 @@ extern UpsTelemetrySnapshot upsTelemetry;
 extern TuyaMqttController tuyaController;
 
 // Shared Runtime State
-extern WsClientSession wsClients[BRIDGE_MAX_WS_CLIENTS];
+extern WsClientSession wsClients[BRIDGE_WS_SERVER_SLOTS];
 extern uint32_t usbLastSeenMs;
 extern uint64_t usbReqCount;
 

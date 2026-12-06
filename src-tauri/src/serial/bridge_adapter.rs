@@ -456,6 +456,39 @@ pub fn emit_bridge_state_changed(event: &BridgeStateChangedEvent) {
     }
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BridgeRejectedEvent {
+    pub reason: String,
+    pub message: String,
+    pub active_clients: u64,
+    pub max_clients: u64,
+    pub host: String,
+}
+
+static LAST_REJECTION_EMIT: OnceLock<Mutex<Option<Instant>>> = OnceLock::new();
+
+pub fn emit_bridge_rejected(event: &BridgeRejectedEvent) {
+    let lock = LAST_REJECTION_EMIT.get_or_init(|| Mutex::new(None));
+    let should_emit = if let Ok(mut guard) = lock.lock() {
+        let allow = guard
+            .map(|t| t.elapsed() >= Duration::from_secs(10))
+            .unwrap_or(true);
+        if allow {
+            *guard = Some(Instant::now());
+        }
+        allow
+    } else {
+        true
+    };
+
+    if should_emit {
+        if let Some(app) = get_bridge_app_handle() {
+            let _ = app.emit("upsed://bridge-rejected", event);
+        }
+    }
+}
+
 // Global buffer for recent Bridge diagnostic logs (capacity: 250)
 static BRIDGE_LOG_BUFFER: OnceLock<Mutex<Vec<BridgeLogEntry>>> = OnceLock::new();
 static BRIDGE_APP_HANDLE: OnceLock<tauri::AppHandle> = OnceLock::new();
@@ -1548,6 +1581,19 @@ impl BridgeTransport {
                         }
                     }
                 }
+                Ok(Message::Close(frame)) => {
+                    let close_reason = frame
+                        .as_ref()
+                        .map(|f| f.reason.to_string())
+                        .filter(|r| !r.is_empty())
+                        .unwrap_or_else(|| "remote closed connection".to_string());
+                    playback_tracker.finish();
+                    self.ws_socket = None;
+                    return WsExchangeResult::TransportDropped(format!(
+                        "ws://{}:{} closed: {}",
+                        host_label, self.ws_port, close_reason
+                    ));
+                }
                 Ok(_) => {}
                 Err(e) => {
                     playback_tracker.finish();
@@ -1797,6 +1843,47 @@ fn process_bridge_state_changed(doc: &Value) -> Option<BridgeStateChangedEvent> 
     Some(event)
 }
 
+fn process_bridge_rejected(doc: &Value, host_label: &str) -> String {
+    let params = doc.get("params");
+    let reason = params
+        .and_then(|p| p.get("reason"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("connection_rejected")
+        .to_string();
+    let active_clients = params
+        .and_then(|p| p.get("activeClients"))
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0);
+    let max_clients = params
+        .and_then(|p| p.get("maxClients"))
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0);
+    let message = params
+        .and_then(|p| p.get("message"))
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| format!("Bridge rejected connection ({})", reason));
+
+    push_bridge_log(BridgeLogEntry {
+        seq: 0,
+        ms: 0,
+        level: "WARN".into(),
+        msg: format!("Connection rejected by {}: {} ({})", host_label, message, reason),
+        timestamp: chrono::Utc::now().to_rfc3339(),
+        source: "BRIDGE-RPC".into(),
+    });
+
+    emit_bridge_rejected(&BridgeRejectedEvent {
+        reason: reason.clone(),
+        message: message.clone(),
+        active_clients,
+        max_clients,
+        host: host_label.to_string(),
+    });
+
+    format!("ws://{} rejected connection ({}): {}", host_label, reason, message)
+}
+
 fn process_bridge_status_changed(doc: &Value, last_status: &Arc<Mutex<Option<BridgeStatus>>>) {
     if let Some(params) = doc.get("params") {
         if let Some(status_val) = params.get("status") {
@@ -1885,11 +1972,24 @@ impl BridgeTransport {
                                         "bridge.statusChanged" => {
                                             process_bridge_status_changed(&doc, &self.last_status)
                                         }
+                                        "bridge.rejected" => {
+                                            let host_label = self
+                                                .ws_host
+                                                .as_deref()
+                                                .unwrap_or(&self.port_identifier);
+                                            let _ = process_bridge_rejected(&doc, host_label);
+                                            drop_ws = true;
+                                            break;
+                                        }
                                         _ => {}
                                     }
                                 }
                             }
                         }
+                    }
+                    Ok(Message::Close(_)) => {
+                        drop_ws = true;
+                        break;
                     }
                     Ok(_) => {}
                     Err(tungstenite::Error::Io(ref e))
@@ -1914,6 +2014,16 @@ impl BridgeTransport {
         }
 
         events
+    }
+}
+
+impl Drop for BridgeTransport {
+    fn drop(&mut self) {
+        if let Some(ref mut ws) = self.ws_socket {
+            let _ = ws.get_ref().set_write_timeout(Some(Duration::from_millis(200)));
+            let _ = ws.close(None);
+            let _ = ws.flush();
+        }
     }
 }
 
@@ -2095,6 +2205,11 @@ pub fn probe_ws_bridge(host_or_addr: &str) -> Option<(String, BridgeStatus)> {
                     if doc.get("id").is_none()
                         || doc.get("id").map(|v| v.is_null()).unwrap_or(false)
                     {
+                        if doc.get("method").and_then(|m| m.as_str()) == Some("bridge.rejected") {
+                            let _ = process_bridge_rejected(&doc, &host);
+                            let _ = ws.close(None);
+                            return None;
+                        }
                         // Skip asynchronous bridge.log notifications emitted on connect
                         continue;
                     }
@@ -2107,6 +2222,7 @@ pub fn probe_ws_bridge(host_or_addr: &str) -> Option<(String, BridgeStatus)> {
                                     status.enrich_compatibility();
                                     let canonical_port_name =
                                         format!("BRIDGE:WS:{}:{}", host, port);
+                                    let _ = ws.close(None);
                                     return Some((canonical_port_name, status));
                                 }
                             }
@@ -2156,6 +2272,12 @@ pub fn test_ws_connection(host: &str, port: u16) -> WsTestResult {
                             if doc.get("id").is_none()
                                 || doc.get("id").map(|v| v.is_null()).unwrap_or(false)
                             {
+                                if doc.get("method").and_then(|m| m.as_str())
+                                    == Some("bridge.rejected")
+                                {
+                                    last_error = Some(process_bridge_rejected(&doc, &clean_host));
+                                    break;
+                                }
                                 // Skip asynchronous bridge.log notifications emitted on connect
                                 continue;
                             }
@@ -2167,6 +2289,7 @@ pub fn test_ws_connection(host: &str, port: u16) -> WsTestResult {
                                             Ok(mut status) => {
                                                 status.active_transport = "websocket".to_string();
                                                 status.enrich_compatibility();
+                                                let _ = ws.close(None);
                                                 return WsTestResult {
                                                     reachable: true,
                                                     host: clean_host,
@@ -2198,6 +2321,18 @@ pub fn test_ws_connection(host: &str, port: u16) -> WsTestResult {
                         let _ = ws.send(Message::Pong(p));
                     }
                     Ok(Message::Pong(_)) => {}
+                    Ok(Message::Close(frame)) => {
+                        let close_reason = frame
+                            .as_ref()
+                            .map(|f| f.reason.to_string())
+                            .filter(|r| !r.is_empty())
+                            .unwrap_or_else(|| "remote closed connection".to_string());
+                        last_error = Some(format!(
+                            "ws://{}:{} closed: {}",
+                            clean_host, clean_port, close_reason
+                        ));
+                        break;
+                    }
                     Ok(_) => {}
                     Err(e) => {
                         last_error = Some(e.to_string());
@@ -2344,6 +2479,23 @@ mod tests {
             parse_host_port("upsed-bridge.local", 81),
             ("upsed-bridge.local".to_string(), 81)
         );
+    }
+
+    #[test]
+    fn test_process_bridge_rejected_formats_reason() {
+        let doc = serde_json::json!({
+            "jsonrpc": "2.0",
+            "method": "bridge.rejected",
+            "params": {
+                "reason": "max_clients_reached",
+                "activeClients": 8,
+                "maxClients": 8,
+                "message": "Bridge WebSocket client limit reached (8/8 active)"
+            }
+        });
+        let err = process_bridge_rejected(&doc, "192.168.0.59");
+        assert!(err.contains("max_clients_reached"));
+        assert!(err.contains("8/8 active"));
     }
 
     #[test]

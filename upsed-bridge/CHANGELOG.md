@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.8.1] - 2026-12-06
+
+### Fixed
+- **WebSocket Zombie Client Lockout (`os error 10054`):** Enabled `WebSocketsServer` ping/pong heartbeats (15s interval, 5s timeout, 2 retries) so half-open/dead TCP connections are automatically freed instead of permanently exhausting client slots.
+- **Stale/Same-IP Eviction & Graceful Rejection:** Increased `WEBSOCKETS_SERVER_CLIENT_MAX` to 9 (`BRIDGE_MAX_WS_CLIENTS + 1`), evicting stale (>45s idle) or same-IP zombie sessions when all 8 active slots are occupied, and sending a structured `bridge.rejected` JSON-RPC notification (`max_clients_reached`) on the 9th slot before disconnecting if all 8 active clients are busy.
+
+---
+
 ## [1.8.0] - 2026-12-02
 
 ### Added

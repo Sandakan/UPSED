@@ -39,7 +39,6 @@ pub async fn run_background_monitor(
                 let now = tokio::time::Instant::now();
                 let wall_now = chrono::Utc::now();
                 let elapsed_wall_secs = wall_now.signed_duration_since(last_wall_clock).num_seconds();
-                last_wall_clock = wall_now;
 
                 let manual_wake = WAKE_RECOVERY_REQUESTED.swap(false, Ordering::Relaxed);
                 let clock_jump_detected = elapsed_wall_secs > (current_interval_secs as i64 + 4);
@@ -70,6 +69,10 @@ pub async fn run_background_monitor(
                         slow_poll_cycle_step(&app_c, &state_c)
                     }).await.unwrap_or(false);
 
+                    // Reset wall-clock baseline after blocking I/O so slow network retries/sweeps
+                    // are not misclassified as an OS sleep/wake clock jump on the next tick.
+                    last_wall_clock = chrono::Utc::now();
+
                     if wake_burst_remaining > 0 {
                         if !any_failed {
                             wake_burst_remaining = 0;
@@ -83,6 +86,7 @@ pub async fn run_background_monitor(
                     let _ = tokio::task::spawn_blocking(move || {
                         fast_drain_cycle_step(&app_c, &state_c);
                     }).await;
+                    last_wall_clock = chrono::Utc::now();
                 }
             }
             changed = interval_rx.changed() => {

@@ -70,6 +70,11 @@ void setup() {
 
     WiFi.onEvent(onWiFiEvent);
     wsServer.onEvent(onWebSocketEvent);
+    wsServer.enableHeartbeat(
+        BRIDGE_WS_HEARTBEAT_PING_MS,
+        BRIDGE_WS_HEARTBEAT_TIMEOUT_MS,
+        BRIDGE_WS_HEARTBEAT_RETRIES
+    );
 
     prefs.begin("upsed-wifi", true);
     savedSsid = prefs.getString("ssid", "");

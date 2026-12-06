@@ -33,6 +33,7 @@ import {
   DiscoveredDevice,
   UpsTelemetryPayload,
   BridgeStatus,
+  BridgeRejectedEvent,
   BridgeCmdExecutedEvent,
 } from './lib/types';
 import { useTheme } from './lib/theme';
@@ -549,6 +550,29 @@ export function App() {
       unlisten?.();
     };
   }, [effectivePort, queryClient]);
+
+  // Listen to real-time 'upsed://bridge-rejected' when the bridge denies a WebSocket connection
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let isMounted = true;
+
+    listen<BridgeRejectedEvent>('upsed://bridge-rejected', (tauriEvent) => {
+      if (!isMounted) return;
+      const payload = tauriEvent.payload;
+      toast.error(
+        payload.message || `Bridge connection rejected (${payload.reason})`,
+        { id: `bridge-rejected-${payload.host}` },
+      );
+    }).then((fn) => {
+      if (!isMounted) fn();
+      else unlisten = fn;
+    }).catch(console.error);
+
+    return () => {
+      isMounted = false;
+      unlisten?.();
+    };
+  }, []);
 
   // Listen to real-time 'ups-bridge-cmd-executed' broadcast from any client or bridge
   useEffect(() => {

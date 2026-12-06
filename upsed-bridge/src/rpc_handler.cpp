@@ -125,7 +125,7 @@ void handleJsonRpcRequest(const String& jsonLine, String& jsonResponseOut, int c
                     errObj["message"] = "UPS serial read timeout";
                 } else {
                     if (!UpsCommandCache::isReadOnlyQuery(String(cmd))) {
-                        String source = (clientNum >= 0 && clientNum < BRIDGE_MAX_WS_CLIENTS)
+                        String source = (clientNum >= 0 && clientNum < BRIDGE_WS_SERVER_SLOTS)
                             ? ("ws:" + wsClients[clientNum].ip)
                             : "usb";
                         broadcastCommandExecuted(String(cmd), upsReply, source);

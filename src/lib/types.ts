@@ -408,5 +408,13 @@ export interface BridgeStateChangedEvent {
   ts?: number;
 }
 
+export interface BridgeRejectedEvent {
+  reason: string;
+  message: string;
+  activeClients: number;
+  maxClients: number;
+  host: string;
+}
+
 
 

@@ -138,24 +138,81 @@ bool connectToWifiWithRollback(const String& newSsid, const String& newPass,
 void onWebSocketEvent(uint8_t clientNum, WStype_t type, uint8_t* payload, size_t length) {
     if (type == WStype_CONNECTED) {
         IPAddress ip = wsServer.remoteIP(clientNum);
-        diagLog.info("[WS] Client #%u connected from %s", clientNum, ip.toString().c_str());
-        if (clientNum < BRIDGE_MAX_WS_CLIENTS) {
+        String ipStr = ip.toString();
+        uint32_t nowMs = millis();
+
+        size_t activeCount = 0;
+        int sameIpIdx = -1;
+        int staleIdx = -1;
+        uint32_t oldestLastSeen = 0;
+
+        for (size_t i = 0; i < BRIDGE_WS_SERVER_SLOTS; i++) {
+            if (i == clientNum || !wsClients[i].active) {
+                continue;
+            }
+            activeCount++;
+            if (wsClients[i].ip == ipStr &&
+                (sameIpIdx < 0 || wsClients[i].lastSeenMs < wsClients[sameIpIdx].lastSeenMs)) {
+                sameIpIdx = static_cast<int>(i);
+            }
+            uint32_t idleMs = nowMs - wsClients[i].lastSeenMs;
+            if (idleMs > BRIDGE_WS_STALE_CLIENT_MS &&
+                (staleIdx < 0 || wsClients[i].lastSeenMs < oldestLastSeen)) {
+                staleIdx = static_cast<int>(i);
+                oldestLastSeen = wsClients[i].lastSeenMs;
+            }
+        }
+
+        if (activeCount >= BRIDGE_MAX_WS_CLIENTS) {
+            int evictIdx = (sameIpIdx >= 0) ? sameIpIdx : staleIdx;
+            if (evictIdx >= 0) {
+                diagLog.warn("[WS] Client limit (%u) reached; evicting %s client #%d (%s)",
+                             BRIDGE_MAX_WS_CLIENTS,
+                             (sameIpIdx >= 0) ? "same-IP" : "stale",
+                             evictIdx,
+                             wsClients[evictIdx].ip.c_str());
+                wsClients[evictIdx].active = false;
+                wsServer.disconnect(static_cast<uint8_t>(evictIdx));
+            } else {
+                diagLog.warn("[WS] Rejecting client #%u from %s: max active clients reached (%u/%u)",
+                             clientNum, ipStr.c_str(),
+                             static_cast<unsigned>(activeCount),
+                             BRIDGE_MAX_WS_CLIENTS);
+                JsonDocument rejDoc;
+                rejDoc["jsonrpc"] = "2.0";
+                rejDoc["method"] = "bridge.rejected";
+                JsonObject params = rejDoc["params"].to<JsonObject>();
+                params["reason"] = "max_clients_reached";
+                params["activeClients"] = activeCount;
+                params["maxClients"] = BRIDGE_MAX_WS_CLIENTS;
+                params["message"] = String("Bridge WebSocket client limit reached (") +
+                                    String(activeCount) + "/" + String(BRIDGE_MAX_WS_CLIENTS) + " active)";
+                String rejStr;
+                serializeJson(rejDoc, rejStr);
+                wsServer.sendTXT(clientNum, rejStr);
+                wsServer.disconnect(clientNum);
+                return;
+            }
+        }
+
+        diagLog.info("[WS] Client #%u connected from %s", clientNum, ipStr.c_str());
+        if (clientNum < BRIDGE_WS_SERVER_SLOTS) {
             wsClients[clientNum].active = true;
             wsClients[clientNum].clientNum = clientNum;
-            wsClients[clientNum].ip = ip.toString();
-            wsClients[clientNum].connectedMs = millis();
-            wsClients[clientNum].lastSeenMs = millis();
+            wsClients[clientNum].ip = ipStr;
+            wsClients[clientNum].connectedMs = nowMs;
+            wsClients[clientNum].lastSeenMs = nowMs;
             wsClients[clientNum].reqCount = 0;
         }
         broadcastBridgeStatusChanged("ws_connected");
     } else if (type == WStype_DISCONNECTED) {
-        diagLog.info("[WS] Client #%u disconnected", clientNum);
-        if (clientNum < BRIDGE_MAX_WS_CLIENTS) {
+        if (clientNum < BRIDGE_WS_SERVER_SLOTS && wsClients[clientNum].active) {
+            diagLog.info("[WS] Client #%u disconnected", clientNum);
             wsClients[clientNum].active = false;
+            broadcastBridgeStatusChanged("ws_disconnected");
         }
-        broadcastBridgeStatusChanged("ws_disconnected");
     } else if (type == WStype_TEXT && payload != nullptr && length > 0) {
-        if (clientNum < BRIDGE_MAX_WS_CLIENTS) {
+        if (clientNum < BRIDGE_WS_SERVER_SLOTS) {
             wsClients[clientNum].lastSeenMs = millis();
             wsClients[clientNum].reqCount++;
         }

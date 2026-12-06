@@ -11,6 +11,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.4.1] - 2026-12-06
+
+### Added
+- **Bridge Connection Rejection Feedback:** Added handling for structured `bridge.rejected` notifications and WebSocket close reasons, surfacing a clear toast notification and diagnostic log when the ESP32-S3 bridge rejects a connection (e.g., `max_clients_reached`).
+
+### Fixed
+- **Graceful Bridge WebSocket Teardown:** Implemented `Drop` on `BridgeTransport` and clean WebSocket close frames in LAN/connection probes so desktop disconnects and resets no longer leave half-open zombie sockets on the bridge.
+- **False Wake-Recovery Loop:** Fixed `monitor.rs` misclassifying slow blocking network retries and LAN sweeps (>14s) as an OS sleep wall-clock jump, stopping the infinite 18-second wake-recovery retry loop.
+
+---
+
 ## [0.4.0] - 2026-12-04
 
 ### Added
