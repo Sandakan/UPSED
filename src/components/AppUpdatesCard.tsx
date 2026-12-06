@@ -43,11 +43,15 @@ export const AppUpdatesCard: React.FC<AppUpdatesCardProps> = ({ updater }) => {
     lastCheckedAt,
     setAutoCheckEnabled,
     checkForUpdates,
-    installAndRelaunch,
+    downloadUpdate,
+    installUpdate,
   } = updater;
 
   const isChecking = status === 'checking';
-  const isDownloading = status === 'downloading' || status === 'ready';
+  const isDownloading = status === 'downloading';
+  const isInstalling = status === 'installing';
+  const isReady = status === 'ready';
+  const isBusy = isDownloading || isInstalling;
 
   const statusPill = (() => {
     if (update) {
@@ -179,15 +183,15 @@ export const AppUpdatesCard: React.FC<AppUpdatesCardProps> = ({ updater }) => {
             </div>
             <button
               type="button"
-              onClick={() => void installAndRelaunch()}
-              disabled={isDownloading}
+              onClick={() => void (isReady ? installUpdate() : downloadUpdate())}
+              disabled={isBusy}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-semibold transition cursor-pointer"
             >
-              {isDownloading ? (
+              {isBusy ? (
                 <>
                   <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                   <span>
-                    {status === 'ready'
+                    {isInstalling
                       ? t('settings:updates.restarting')
                       : `${t('settings:updates.downloading')} ${progress.total > 0 ? `${progress.percent}%` : ''}`}
                   </span>
@@ -195,17 +199,21 @@ export const AppUpdatesCard: React.FC<AppUpdatesCardProps> = ({ updater }) => {
               ) : (
                 <>
                   <Download className="w-3.5 h-3.5" />
-                  <span>{t('settings:updates.updateAndRestart')}</span>
+                  <span>
+                    {isReady
+                      ? t('settings:updates.installAndRestart')
+                      : t('settings:updates.downloadUpdate')}
+                  </span>
                 </>
               )}
             </button>
           </div>
 
-          {isDownloading && (
+          {isBusy && (
             <div className="w-full h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
               <div
                 className="h-full bg-emerald-500 transition-all duration-200"
-                style={{ width: `${status === 'ready' ? 100 : progress.percent}%` }}
+                style={{ width: `${isInstalling ? 100 : progress.percent}%` }}
               />
             </div>
           )}

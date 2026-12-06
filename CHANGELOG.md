@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Bridge Connection Rejection Feedback:** Added handling for structured `bridge.rejected` notifications and WebSocket close reasons, surfacing a clear toast notification and diagnostic log when the ESP32-S3 bridge rejects a connection (e.g., `max_clients_reached`).
 
+### Changed
+- **Two-Step App Update Flow:** Split app updates into **Download Update** followed by **Install & Restart** across the update banner, About modal, and Settings Updates card so downloading no longer exits the app immediately.
+- **Status Bar Update Badges:** Clicking the **App Update** badge now opens the About modal directly, and clicking the **Bridge Update** or **Incompatible Firmware** badge navigates to **IoT → Firmware & OTA**.
+- **Real-Time Wireless OTA Flash Progress:** Streamed bridge firmware uploads in 16 KB chunks so the progress bar and KB counter advance smoothly from 40% to 94% during flashing instead of stalling at 40% until reboot.
+
 ### Fixed
 - **Graceful Bridge WebSocket Teardown:** Implemented `Drop` on `BridgeTransport` and clean WebSocket close frames in LAN/connection probes so desktop disconnects and resets no longer leave half-open zombie sockets on the bridge.
 - **False Wake-Recovery Loop:** Fixed `monitor.rs` misclassifying slow blocking network retries and LAN sweeps (>14s) as an OS sleep wall-clock jump, stopping the infinite 18-second wake-recovery retry loop.

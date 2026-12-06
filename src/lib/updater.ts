@@ -19,6 +19,7 @@ export type UpdaterStatus =
   | 'up-to-date'
   | 'downloading'
   | 'ready'
+  | 'installing'
   | 'error';
 
 export interface UpdaterProgress {
@@ -40,7 +41,8 @@ export interface AppUpdaterState {
   dismiss: () => void;
   reopenBanner: () => void;
   checkForUpdates: (manual?: boolean) => Promise<void>;
-  installAndRelaunch: () => Promise<void>;
+  downloadUpdate: () => Promise<void>;
+  installUpdate: () => Promise<void>;
 }
 
 function readStoredAutoCheck(): boolean {
@@ -183,7 +185,7 @@ export function useAppUpdater(): AppUpdaterState {
     [currentVersion, recordCheckTimestamp]
   );
 
-  const installAndRelaunch = useCallback(async () => {
+  const downloadUpdate = useCallback(async () => {
     if (!update) return;
     setStatus('downloading');
     setError(null);
@@ -193,7 +195,7 @@ export function useAppUpdater(): AppUpdaterState {
     let totalBytes = 0;
 
     try {
-      await update.downloadAndInstall((event) => {
+      await update.download((event) => {
         if (event.event === 'Started') {
           totalBytes = event.data.contentLength ?? 0;
           setProgress({ downloaded: 0, total: totalBytes, percent: 0 });
@@ -208,6 +210,26 @@ export function useAppUpdater(): AppUpdaterState {
       });
 
       setStatus('ready');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setError(msg);
+      setStatus('error');
+      emitUpdateToast(
+        i18n.t('settings:updates.toasts.installFailedTitle'),
+        msg,
+        'critical',
+        'APP_UPDATE_INSTALL_ERR'
+      );
+    }
+  }, [update]);
+
+  const installUpdate = useCallback(async () => {
+    if (!update) return;
+    setStatus('installing');
+    setError(null);
+
+    try {
+      await update.install();
       await relaunch();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -252,6 +274,7 @@ export function useAppUpdater(): AppUpdaterState {
     dismiss: () => setDismissed(true),
     reopenBanner: () => setDismissed(false),
     checkForUpdates,
-    installAndRelaunch,
+    downloadUpdate,
+    installUpdate,
   };
 }

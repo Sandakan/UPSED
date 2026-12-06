@@ -73,6 +73,10 @@ export interface IoTProps {
   portName?: string | null;
   upsId?: string | null;
   pollInterval?: number;
+  focusTabRequest?: {
+    tab: 'wifi' | 'ws' | 'led' | 'backlog' | 'ota' | 'logs' | 'smart-home';
+    seq: number;
+  } | null;
   onFirmwareUpdateState?: (updateAvailable: boolean, compatible?: boolean) => void;
 }
 
@@ -752,7 +756,7 @@ const HardwareLedIlluminationCard: React.FC<HardwareLedIlluminationCardProps> = 
   );
 };
 
-export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, onFirmwareUpdateState }) => {
+export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, focusTabRequest, onFirmwareUpdateState }) => {
   const { t, i18n } = useTranslation(['iot', 'common']);
   const queryClient = useQueryClient();
   const auth = useAuth();
@@ -787,6 +791,12 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, on
   const [activeTab, setActiveTab] = useState<
     'wifi' | 'ws' | 'led' | 'backlog' | 'ota' | 'logs' | 'smart-home'
   >('wifi');
+
+  useEffect(() => {
+    if (focusTabRequest) {
+      setActiveTab(focusTabRequest.tab);
+    }
+  }, [focusTabRequest]);
 
   // Firmware & Wireless OTA
   const [firmwareCheck, setFirmwareCheck] = useState<BridgeFirmwareCheckResult | null>(null);

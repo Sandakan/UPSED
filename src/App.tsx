@@ -81,6 +81,10 @@ export function App() {
   const [showLeaveConfirmModal, setShowLeaveConfirmModal] = useState(false);
   const [isModalSaving, setIsModalSaving] = useState(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
+  const [iotFocusRequest, setIotFocusRequest] = useState<{
+    tab: 'wifi' | 'ws' | 'led' | 'backlog' | 'ota' | 'logs' | 'smart-home';
+    seq: number;
+  } | null>(null);
   const settingsRef = useRef<SettingsHandle>(null);
 
   const [activeTransport, setActiveTransport] = useState<'usb' | 'websocket' | null>(null);
@@ -853,8 +857,12 @@ export function App() {
           transportIp={transportIp}
           bridgeUpdateAvailable={bridgeUpdateAvailable}
           bridgeCompatible={bridgeCompatible}
+          onBridgeUpdateClick={() => {
+            handleTabChange('iot');
+            setIotFocusRequest((prev) => ({ tab: 'ota', seq: (prev?.seq ?? 0) + 1 }));
+          }}
           appUpdateVersion={updater.update?.version ?? null}
-          onAppUpdateClick={updater.reopenBanner}
+          onAppUpdateClick={() => setIsAboutModalOpen(true)}
           onRefresh={pollTelemetry}
           isRefreshing={isRefreshing}
           lastUpdatedAt={lastUpdatedAt}
@@ -940,6 +948,7 @@ export function App() {
               portName={effectivePort}
               upsId={selectedUpsId}
               pollInterval={pollInterval}
+              focusTabRequest={iotFocusRequest}
               onFirmwareUpdateState={(available, compatible) => {
                 setBridgeUpdateAvailable(available);
                 if (compatible !== undefined) {

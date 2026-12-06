@@ -9,12 +9,15 @@ interface AppUpdateBannerProps {
 
 export const AppUpdateBanner: React.FC<AppUpdateBannerProps> = ({ updater }) => {
   const { t } = useTranslation(['settings']);
-  const { update, status, progress, error, dismissed, dismiss, installAndRelaunch } = updater;
+  const { update, status, progress, error, dismissed, dismiss, downloadUpdate, installUpdate } = updater;
   const [notesOpen, setNotesOpen] = useState(false);
 
   if (!update || dismissed) return null;
 
-  const isDownloading = status === 'downloading' || status === 'ready';
+  const isDownloading = status === 'downloading';
+  const isInstalling = status === 'installing';
+  const isReady = status === 'ready';
+  const isBusy = isDownloading || isInstalling;
 
   return (
     <div
@@ -30,7 +33,7 @@ export const AppUpdateBanner: React.FC<AppUpdateBannerProps> = ({ updater }) => 
       <div className="px-4 py-2.5 pl-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center space-x-2.5 min-w-0">
           <span className="inline-flex items-center justify-center p-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 shrink-0">
-            {isDownloading ? (
+            {isBusy ? (
               <RefreshCw className="w-3.5 h-3.5 animate-spin" />
             ) : status === 'error' ? (
               <AlertCircle className="w-3.5 h-3.5 text-rose-500" />
@@ -48,6 +51,9 @@ export const AppUpdateBanner: React.FC<AppUpdateBannerProps> = ({ updater }) => 
               </span>
             )}
             {status === 'ready' && (
+              <span className="ml-2 text-emerald-400 font-medium">{t('settings:updates.downloadedReady')}</span>
+            )}
+            {status === 'installing' && (
               <span className="ml-2 text-emerald-500 font-medium">{t('settings:updates.restartingBanner')}</span>
             )}
             {status === 'error' && error && (
@@ -73,13 +79,19 @@ export const AppUpdateBanner: React.FC<AppUpdateBannerProps> = ({ updater }) => 
           )}
           <button
             type="button"
-            onClick={() => void installAndRelaunch()}
-            disabled={isDownloading}
+            onClick={() => void (isReady ? installUpdate() : downloadUpdate())}
+            disabled={isBusy}
             className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-semibold transition cursor-pointer"
           >
-            {isDownloading ? t('settings:updates.updating') : t('settings:updates.updateAndRestart')}
+            {isInstalling
+              ? t('settings:updates.restarting')
+              : isDownloading
+              ? t('settings:updates.updating')
+              : isReady
+              ? t('settings:updates.installAndRestart')
+              : t('settings:updates.downloadUpdate')}
           </button>
-          {!isDownloading && (
+          {!isBusy && (
             <button
               type="button"
               onClick={dismiss}
@@ -101,11 +113,11 @@ export const AppUpdateBanner: React.FC<AppUpdateBannerProps> = ({ updater }) => 
       )}
 
       {/* Slim download progress bar */}
-      {isDownloading && (
+      {isBusy && (
         <div className="w-full h-[2px] bg-white/[0.06]">
           <div
             className="h-full bg-emerald-500 transition-all duration-200"
-            style={{ width: `${status === 'ready' ? 100 : progress.percent}%` }}
+            style={{ width: `${isInstalling ? 100 : progress.percent}%` }}
           />
         </div>
       )}

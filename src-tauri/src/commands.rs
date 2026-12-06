@@ -3062,25 +3062,94 @@ pub async fn flash_bridge_firmware(
     let target_url = format!("http://{}:{}/update", lease_info.ip, lease_info.port);
     tracing::info!("[OTA] Lease acquired: posting firmware to {}", target_url);
 
-    // 4. Stream Upload via HTTP POST Multipart
+    // 4. Stream Upload via HTTP POST Multipart with real-time chunk progress (40% -> 94%)
+    const OTA_CHUNK_SIZE: usize = 16 * 1024;
+    struct OtaUploadStream {
+        data: Vec<u8>,
+        offset: usize,
+        total_len: u64,
+        last_pct: u32,
+        last_emit: std::time::Instant,
+        app: tauri::AppHandle,
+    }
+
+    impl futures_core::Stream for OtaUploadStream {
+        type Item = Result<Vec<u8>, std::io::Error>;
+
+        fn poll_next(
+            mut self: std::pin::Pin<&mut Self>,
+            _cx: &mut std::task::Context<'_>,
+        ) -> std::task::Poll<Option<Self::Item>> {
+            let data_len = self.data.len();
+            if self.offset >= data_len {
+                return std::task::Poll::Ready(None);
+            }
+            let end = (self.offset + OTA_CHUNK_SIZE).min(data_len);
+            let chunk = self.data[self.offset..end].to_vec();
+            self.offset = end;
+
+            let sent = self.offset as u64;
+            let pct = 40
+                + (sent * 54)
+                    .checked_div(self.total_len)
+                    .map_or(54, |v| (v as u32).min(54));
+            let is_final = self.offset >= data_len;
+            if pct != self.last_pct
+                || is_final
+                || self.last_emit.elapsed() >= Duration::from_millis(150)
+            {
+                self.last_pct = pct;
+                self.last_emit = std::time::Instant::now();
+                let _ = self.app.emit(
+                    "ups-ota-progress",
+                    OtaProgressEvent {
+                        phase: "uploading".into(),
+                        percentage: pct,
+                        bytes_transferred: sent,
+                        total_bytes: self.total_len,
+                        message: format!(
+                            "Flashing firmware to ESP32 ({:.1} / {:.1} KB)...",
+                            sent as f64 / 1024.0,
+                            self.total_len as f64 / 1024.0
+                        ),
+                    },
+                );
+            }
+
+            std::task::Poll::Ready(Some(Ok(chunk)))
+        }
+    }
+
     let _ = app.emit(
         "ups-ota-progress",
         OtaProgressEvent {
             phase: "uploading".into(),
             percentage: 40,
-            bytes_transferred: total_len / 4,
+            bytes_transferred: 0,
             total_bytes: total_len,
             message: format!(
-                "Writing firmware to ESP32 ({:.1} KB)...",
+                "Flashing firmware to ESP32 (0.0 / {:.1} KB)...",
                 total_len as f64 / 1024.0
             ),
         },
     );
 
-    let part = reqwest::multipart::Part::bytes(binary_bytes)
-        .file_name("firmware.bin")
-        .mime_str("application/octet-stream")
-        .map_err(|e| e.to_string())?;
+    let upload_stream = OtaUploadStream {
+        data: binary_bytes,
+        offset: 0,
+        total_len,
+        last_pct: 40,
+        last_emit: std::time::Instant::now(),
+        app: app.clone(),
+    };
+
+    let part = reqwest::multipart::Part::stream_with_length(
+        reqwest::Body::wrap_stream(upload_stream),
+        total_len,
+    )
+    .file_name("firmware.bin")
+    .mime_str("application/octet-stream")
+    .map_err(|e| e.to_string())?;
 
     let form = reqwest::multipart::Form::new().part("firmware", part);
 

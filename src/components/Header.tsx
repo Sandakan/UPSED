@@ -31,6 +31,7 @@ interface HeaderProps {
   transportIp?: string | null;
   bridgeUpdateAvailable?: boolean;
   bridgeCompatible?: boolean;
+  onBridgeUpdateClick?: () => void;
   appUpdateVersion?: string | null;
   onAppUpdateClick?: () => void;
   onRefresh: (forceRefresh?: boolean) => void;
@@ -59,6 +60,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   transportIp,
   bridgeUpdateAvailable,
   bridgeCompatible = true,
+  onBridgeUpdateClick,
   appUpdateVersion,
   onAppUpdateClick,
   onRefresh,
@@ -364,7 +366,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
         {/* Bridge Firmware Update Available Pill */}
         {bridgeUpdateAvailable && (
           <button
-            onClick={() => onTabChange('iot')}
+            onClick={() => (onBridgeUpdateClick ? onBridgeUpdateClick() : onTabChange('iot'))}
             className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-emerald-950/80 text-emerald-300 border-emerald-600/50 hover:bg-emerald-900/60 transition cursor-pointer"
             title={t('nav:updates.bridgeAvailableTitle')}
           >
@@ -376,7 +378,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
         {/* Bridge Firmware Incompatible Pill (Hard-Block Alert) */}
         {bridgeCompatible === false && (
           <button
-            onClick={() => onTabChange('iot')}
+            onClick={() => (onBridgeUpdateClick ? onBridgeUpdateClick() : onTabChange('iot'))}
             className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-rose-950/80 text-rose-300 border-rose-600/50 hover:bg-rose-900/60 transition cursor-pointer"
             title={t('nav:updates.bridgeIncompatibleTitle')}
           >

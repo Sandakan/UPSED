@@ -5439,6 +5439,7 @@ dependencies = [
  "block2",
  "chrono",
  "dotenvy",
+ "futures-core",
  "hidapi",
  "keyring",
  "log",

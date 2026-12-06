@@ -274,19 +274,35 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, updater
 
             {updater && (
               updater.update ? (
-                <button
-                  type="button"
-                  onClick={() => void updater.installAndRelaunch()}
-                  disabled={updater.status === 'downloading' || updater.status === 'ready'}
-                  className="flex items-center space-x-1.5 px-3 py-2 text-xs font-semibold text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 rounded-xl border border-emerald-500/30 transition cursor-pointer disabled:opacity-60"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>
-                    {updater.status === 'downloading'
-                      ? t('modals:about.downloading', { percent: updater.progress.percent })
-                      : t('modals:about.updateTo', { version: updater.update.version })}
-                  </span>
-                </button>
+                updater.status === 'ready' || updater.status === 'installing' ? (
+                  <button
+                    type="button"
+                    onClick={() => void updater.installUpdate()}
+                    disabled={updater.status === 'installing'}
+                    className="flex items-center space-x-1.5 px-3 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-xl border border-emerald-400/30 transition cursor-pointer disabled:opacity-60"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>
+                      {updater.status === 'installing'
+                        ? t('modals:about.installing')
+                        : t('modals:about.installAndRestart')}
+                    </span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void updater.downloadUpdate()}
+                    disabled={updater.status === 'downloading'}
+                    className="flex items-center space-x-1.5 px-3 py-2 text-xs font-semibold text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 rounded-xl border border-emerald-500/30 transition cursor-pointer disabled:opacity-60"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>
+                      {updater.status === 'downloading'
+                        ? t('modals:about.downloading', { percent: updater.progress.percent })
+                        : t('modals:about.downloadUpdate', { version: updater.update.version })}
+                    </span>
+                  </button>
+                )
               ) : (
                 <button
                   type="button"

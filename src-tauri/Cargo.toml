@@ -34,6 +34,7 @@ tauri-plugin-process = "2"
 tungstenite = "0.24"
 dotenvy = "0.15"
 reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls", "multipart"] }
+futures-core = "0.3"
 argon2 = { version = "0.5", features = ["std"] }
 keyring = { version = "3", features = ["apple-native", "windows-native", "linux-native"] }
 rand = "0.8"
