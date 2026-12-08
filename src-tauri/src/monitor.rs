@@ -226,6 +226,34 @@ fn fast_drain_cycle_step(app: &AppHandle, state: &AppState) {
     }
 }
 
+/// Scans available serial ports for an ESP32-S3 UPSED Bridge matching `expected_mac`
+/// (or any UPSED bridge if `expected_mac` is None), skipping `exclude_ports`.
+fn find_matching_usb_bridge(
+    expected_mac: Option<&str>,
+    exclude_ports: &[String],
+) -> Option<String> {
+    let ports = serialport::available_ports().ok()?;
+    for p in ports {
+        let bridge_id = format!("BRIDGE:{}", p.port_name);
+        if exclude_ports
+            .iter()
+            .any(|ex| ex == &p.port_name || ex == &bridge_id)
+        {
+            continue;
+        }
+        if let Some(status) = crate::serial::bridge_adapter::probe_serial_bridge(&p.port_name) {
+            let mac_matches = expected_mac
+                .filter(|m| !m.trim().is_empty())
+                .map(|m| status.mac.eq_ignore_ascii_case(m))
+                .unwrap_or(true);
+            if mac_matches {
+                return Some(bridge_id);
+            }
+        }
+    }
+    None
+}
+
 fn slow_poll_cycle_step(app: &AppHandle, state: &AppState) -> bool {
     let approved_profiles = state.db.list_all_ups_metadata().unwrap_or_default();
 
@@ -237,11 +265,36 @@ fn slow_poll_cycle_step(app: &AppHandle, state: &AppState) -> bool {
     // Auto-reconnect approved profiles that are not yet active in manager
     for profile in &approved_profiles {
         if !state.manager.is_connected(&profile.unique_id) {
-            // 1. Try last known port
+            // 1. Prioritize USB-connected ESP32 Bridge before falling back to last_port (Wi-Fi)
             let mut connected = false;
-            if let Some(ref port) = profile.last_port {
-                if connect_device_internal(state, port, None).is_ok() {
-                    connected = true;
+            let is_bridge_profile = profile.bridge_mac.is_some()
+                || profile
+                    .last_port
+                    .as_deref()
+                    .map(|p| p.starts_with("BRIDGE:"))
+                    .unwrap_or(false);
+            if is_bridge_profile {
+                let active_ports: Vec<String> = state
+                    .manager
+                    .list_devices()
+                    .into_iter()
+                    .map(|d| d.port_name)
+                    .collect();
+                if let Some(usb_bridge) =
+                    find_matching_usb_bridge(profile.bridge_mac.as_deref(), &active_ports)
+                {
+                    if connect_device_internal(state, &usb_bridge, None).is_ok() {
+                        connected = true;
+                    }
+                }
+            }
+
+            // 2. Try last known port
+            if !connected {
+                if let Some(ref port) = profile.last_port {
+                    if connect_device_internal(state, port, None).is_ok() {
+                        connected = true;
+                    }
                 }
             }
 
@@ -278,6 +331,46 @@ fn slow_poll_cycle_step(app: &AppHandle, state: &AppState) -> bool {
                         let _ = connect_device_internal(state, &dev.port_name, None);
                         break;
                     }
+                }
+            }
+        }
+    }
+
+    // Promote any active Wi-Fi bridge (BRIDGE:WS:...) to USB (BRIDGE:COMx) if plugged in
+    static LAST_USB_PROMOTE_CHECK: std::sync::OnceLock<std::sync::Mutex<std::time::Instant>> =
+        std::sync::OnceLock::new();
+    let should_check_usb_promote = {
+        let lock = LAST_USB_PROMOTE_CHECK
+            .get_or_init(|| std::sync::Mutex::new(std::time::Instant::now() - Duration::from_secs(30)));
+        if let Ok(mut guard) = lock.lock() {
+            if guard.elapsed() >= Duration::from_secs(10) {
+                *guard = std::time::Instant::now();
+                true
+            } else {
+                false
+            }
+        } else {
+            false
+        }
+    };
+    if should_check_usb_promote {
+        let current_devices = state.manager.list_connected_details();
+        let active_ports: Vec<String> = current_devices
+            .iter()
+            .map(|(info, _, _)| info.port_name.clone())
+            .collect();
+        for (info, _, _) in &current_devices {
+            if info.port_name.starts_with("BRIDGE:WS:") {
+                if let Some(usb_bridge) =
+                    find_matching_usb_bridge(info.bridge_mac.as_deref(), &active_ports)
+                {
+                    tracing::info!(
+                        "[BRIDGE-RPC] USB bridge detected on {}; promoting active Wi-Fi session {} to USB",
+                        usb_bridge,
+                        info.port_name
+                    );
+                    state.manager.unregister_device(&info.port_name);
+                    let _ = connect_device_internal(state, &usb_bridge, None);
                 }
             }
         }
@@ -418,6 +511,16 @@ fn slow_poll_cycle_step(app: &AppHandle, state: &AppState) -> bool {
                 if fail_count >= 4 && !state.manager.is_bridge_device(&info.port_name) {
                     tracing::warn!(
                         "Unregistering unresponsive direct device {} after {} failures to allow clean auto-reconnect",
+                        info.port_name,
+                        fail_count
+                    );
+                    let _ = state.manager.unregister_device(&info.port_name);
+                } else if fail_count >= 3
+                    && info.port_name.starts_with("BRIDGE:")
+                    && !info.port_name.starts_with("BRIDGE:WS:")
+                {
+                    tracing::warn!(
+                        "Unregistering unresponsive USB bridge {} after {} failures to allow Wi-Fi fallback",
                         info.port_name,
                         fail_count
                     );

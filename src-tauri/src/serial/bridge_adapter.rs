@@ -1441,10 +1441,12 @@ impl BridgeTransport {
             .ok_or_else(|| ProtocolError::IoError("No serial port configured".into()))?;
 
         if self.serial_port.is_none() {
-            let opened = serialport::new(port_name, BRIDGE_SERIAL_BAUD)
+            let mut opened = serialport::new(port_name, BRIDGE_SERIAL_BAUD)
                 .timeout(timeout)
                 .open()
                 .map_err(|e| ProtocolError::IoError(e.to_string()))?;
+            let _ = opened.write_data_terminal_ready(false);
+            let _ = opened.write_request_to_send(false);
             self.serial_port = Some(opened);
         }
 
@@ -2162,30 +2164,59 @@ fn connect_ws(
 
 pub fn probe_serial_bridge(port_name: &str) -> Option<BridgeStatus> {
     let mut port = serialport::new(port_name, BRIDGE_SERIAL_BAUD)
-        .timeout(Duration::from_millis(800))
+        .timeout(Duration::from_millis(250))
         .open()
         .ok()?;
 
+    let _ = port.write_data_terminal_ready(false);
+    let _ = port.write_request_to_send(false);
     let _ = port.clear(serialport::ClearBuffer::Input);
     let ping_req = b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"bridge.ping\",\"params\":{}}\n";
     port.write_all(ping_req).ok()?;
     port.flush().ok()?;
 
     let mut reader = BufReader::new(port);
-    let mut line = String::new();
-    let n = reader.read_line(&mut line).ok()?;
-    if n == 0 {
-        return None;
+    let start = Instant::now();
+    let timeout = Duration::from_millis(900);
+    while start.elapsed() < timeout {
+        let mut line = String::new();
+        match reader.read_line(&mut line) {
+            Ok(0) => break,
+            Ok(_) => {
+                let trimmed = line.trim();
+                if trimmed.is_empty() || !trimmed.starts_with('{') {
+                    continue;
+                }
+                if let Ok(doc) = serde_json::from_str::<Value>(trimmed) {
+                    if doc.get("id").is_none()
+                        || doc.get("id").map(|v| v.is_null()).unwrap_or(false)
+                    {
+                        continue;
+                    }
+                    if doc.get("id").and_then(|v| v.as_u64()) == Some(1) {
+                        if let Ok(res_val) = parse_jsonrpc_doc(&doc) {
+                            if let Ok(mut status) = serde_json::from_value::<BridgeStatus>(res_val)
+                            {
+                                if status.bridge == "UPSED_BRIDGE_V1" {
+                                    status.active_transport = "usb".to_string();
+                                    status.enrich_compatibility();
+                                    return Some(status);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Err(ref e)
+                if e.kind() == std::io::ErrorKind::TimedOut
+                    || e.kind() == std::io::ErrorKind::WouldBlock =>
+            {
+                continue;
+            }
+            Err(_) => break,
+        }
     }
-
-    let res_val = parse_jsonrpc_response(line.trim()).ok()?;
-    let mut status: BridgeStatus = serde_json::from_value(res_val).ok()?;
-    if status.bridge != "UPSED_BRIDGE_V1" {
-        return None;
-    }
-    status.active_transport = "usb".to_string();
-    status.enrich_compatibility();
-    Some(status)
+    None
 }
 
 pub fn probe_ws_bridge(host_or_addr: &str) -> Option<(String, BridgeStatus)> {

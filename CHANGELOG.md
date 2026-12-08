@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Graceful Bridge WebSocket Teardown:** Implemented `Drop` on `BridgeTransport` and clean WebSocket close frames in LAN/connection probes so desktop disconnects and resets no longer leave half-open zombie sockets on the bridge.
 - **False Wake-Recovery Loop:** Fixed `monitor.rs` misclassifying slow blocking network retries and LAN sweeps (>14s) as an OS sleep wall-clock jump, stopping the infinite 18-second wake-recovery retry loop.
+- **USB Bridge Prioritization & Detection:** Fixed `probe_serial_bridge` failing on non-JSON/boot serial lines and DTR/RTS reset, prioritized USB (`BRIDGE:COMx`) over Wi-Fi (`BRIDGE:WS:...`) during auto-reconnect, and added automatic promotion from Wi-Fi to USB when a bridge is plugged in (with automatic Wi-Fi fallback if unplugged).
 
 ---
 

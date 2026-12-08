@@ -27,10 +27,15 @@ export function getTransportMedium(
   portName?: string | null,
   activeTransport?: 'usb' | 'websocket' | null
 ): TransportMedium {
+  if (!portName && !activeTransport) return 'unknown';
+  if (activeTransport === 'usb') {
+    return portName?.startsWith('BRIDGE:') ? 'bridge' : 'usb';
+  }
+  if (activeTransport === 'websocket') return 'wifi';
   if (!portName) return 'unknown';
-  if (portName.startsWith('BRIDGE:WS:') || activeTransport === 'websocket') return 'wifi';
+  if (portName.startsWith('BRIDGE:WS:')) return 'wifi';
   if (portName.startsWith('BRIDGE:')) return 'bridge';
-  if (portName.startsWith('USB:') || activeTransport === 'usb') return 'usb';
+  if (portName.startsWith('USB:')) return 'usb';
   if (portName.startsWith('COM') || portName.startsWith('/dev/tty') || portName.startsWith('tty')) return 'serial';
   return 'unknown';
 }

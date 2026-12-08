@@ -60,7 +60,7 @@
     "wifiTooltipIp": "Connected wirelessly via WebSocket ({{ip}})",
     "usb": "USB",
     "usbTooltip": "Direct USB HID / CDC Serial",
-    "bridge": "Bridge",
+    "bridge": "USB Bridge",
     "bridgeTooltip": "ESP32 Hardware Bridge (USB Serial)",
     "serial": "Serial",
     "serialTooltip": "Direct Serial RS-232 / COM Port",

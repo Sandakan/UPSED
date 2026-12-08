@@ -60,7 +60,7 @@
     "wifiTooltipIp": "Connecté sans fil via WebSocket ({{ip}})",
     "usb": "USB",
     "usbTooltip": "USB HID / Série CDC direct",
-    "bridge": "Passerelle",
+    "bridge": "Passerelle USB",
     "bridgeTooltip": "Passerelle matérielle ESP32 (Série USB)",
     "serial": "Série",
     "serialTooltip": "Port Série RS-232 / COM direct",

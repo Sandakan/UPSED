@@ -224,7 +224,13 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                     const profileUpdatedTime = isSelected
                       ? Math.max(profileTs, lastUpdatedAt || 0) || undefined
                       : profileTs || undefined;
-                    const pMedium = getTransportMedium(p.last_port);
+                    const effectiveProfilePort = isSelected
+                      ? (activeDevice?.port_name || p.last_port)
+                      : p.last_port;
+                    const pMedium = getTransportMedium(
+                      effectiveProfilePort,
+                      isSelected ? activeTransport : null
+                    );
                     const pState = isSelected
                       ? operatingState
                       : getUpsOperatingState(profileStatus, profileUpdatedTime, p.poll_interval_secs ?? pollInterval, now);
@@ -266,11 +272,15 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                         </div>
 
                         <div className="flex items-center space-x-1.5">
-                          <TransportPill transport={pMedium} size="xs" />
+                          <TransportPill
+                            transport={pMedium}
+                            ip={isSelected ? transportIp : undefined}
+                            size="xs"
+                          />
                           <DeviceStatePill state={pState} size="xs" />
-                          {p.last_port && (
+                          {effectiveProfilePort && (
                             <span className="text-[10px] font-mono text-slate-500 truncate max-w-[120px]">
-                              {p.last_port}
+                              {effectiveProfilePort}
                             </span>
                           )}
                         </div>
