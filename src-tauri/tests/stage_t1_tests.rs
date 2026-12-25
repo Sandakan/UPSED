@@ -266,3 +266,32 @@ fn t1_010_generate_unique_id_uses_fallback_instance_and_fw() {
     assert_eq!(id2, "COM3-FW-GENERIC");
 }
 
+#[test]
+fn t1_011_megatec_i_and_f_encoding_and_parsing() {
+    use upsed_lib::protocol::{parse_megatec_rating, parse_megatec_ups_info};
+
+    let gate = CommandGate::new();
+    let i_cmd = VoltronicCommand::QueryUpsInfo;
+    let f_cmd = VoltronicCommand::QueryRatingMegatec;
+
+    assert_eq!(i_cmd.required_stage(), UnlockStage::T1ReadOnly);
+    assert_eq!(f_cmd.required_stage(), UnlockStage::T1ReadOnly);
+    assert!(gate.check_command(&i_cmd).is_ok());
+    assert!(gate.check_command(&f_cmd).is_ok());
+    assert_eq!(i_cmd.as_cmd_str().unwrap(), "I");
+    assert_eq!(f_cmd.as_cmd_str().unwrap(), "F");
+
+    let raw_i = decode_response(b"#MUSTEK         POWER1000 VER1.0    \r").unwrap();
+    let info = parse_megatec_ups_info(&raw_i).unwrap();
+    assert_eq!(info.company, "MUSTEK");
+    assert_eq!(info.model, "POWER1000");
+    assert_eq!(info.version, "VER1.0");
+
+    let raw_f = decode_response(b"#230.0 004 24.00 50.0\r").unwrap();
+    let rating = parse_megatec_rating(&raw_f).unwrap();
+    assert_eq!(rating.rating_voltage_v, 230.0);
+    assert_eq!(rating.rating_current_a, 4.0);
+    assert_eq!(rating.battery_voltage_v, 24.0);
+    assert_eq!(rating.frequency_hz, 50.0);
+}
+

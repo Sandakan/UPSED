@@ -14,6 +14,7 @@ export interface DeviceConnectModalProps {
   onScan: () => void;
   onSelectDevice: (portName: string) => void;
   onConfigureDevice: (device: DiscoveredDevice) => void;
+  onOpenDiagnostics?: () => void;
 }
 
 export const DeviceConnectModal: React.FC<DeviceConnectModalProps> = ({
@@ -26,6 +27,7 @@ export const DeviceConnectModal: React.FC<DeviceConnectModalProps> = ({
   onScan,
   onSelectDevice,
   onConfigureDevice,
+  onOpenDiagnostics,
 }) => {
   const { t } = useTranslation(['modals', 'common']);
   const [shouldRender, setShouldRender] = useState(isOpen);
@@ -175,7 +177,7 @@ export const DeviceConnectModal: React.FC<DeviceConnectModalProps> = ({
                 <p className="text-slate-400 text-xs max-w-sm mx-auto leading-relaxed">
                   {t('modals:connect.noUpsDesc')}
                 </p>
-                <div className="pt-2">
+                <div className="pt-2 flex flex-col items-center gap-2">
                   <button
                     onClick={onScan}
                     className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer"
@@ -183,6 +185,18 @@ export const DeviceConnectModal: React.FC<DeviceConnectModalProps> = ({
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>{t('modals:connect.scanAgain')}</span>
                   </button>
+                  {onOpenDiagnostics && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onOpenDiagnostics();
+                        onClose();
+                      }}
+                      className="text-[11px] text-cyan-400 hover:text-cyan-300 underline underline-offset-2 cursor-pointer"
+                    >
+                      {t('modals:connect.openDiagnostics')}
+                    </button>
+                  )}
                 </div>
               </div>
             ) : (
@@ -278,6 +292,20 @@ export const DeviceConnectModal: React.FC<DeviceConnectModalProps> = ({
               })
             )}
           </div>
+          {onOpenDiagnostics && devices.length > 0 && (
+            <div className="pt-1 text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenDiagnostics();
+                  onClose();
+                }}
+                className="text-[11px] text-cyan-400 hover:text-cyan-300 underline underline-offset-2 cursor-pointer"
+              >
+                {t('modals:connect.openDiagnostics')}
+              </button>
+            </div>
+          )}
         </div>
 
         {/* ── Footer Actions ──────────────────────────────────── */}

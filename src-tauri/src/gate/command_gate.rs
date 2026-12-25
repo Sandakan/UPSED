@@ -19,6 +19,9 @@ pub enum GateError {
 
     #[error("Cannot advance safety stage: prerequisites not satisfied ({0})")]
     PrerequisiteNotMet(String),
+
+    #[error("Fresh user verification is required for Stage T4 power control")]
+    FreshVerificationRequired,
 }
 
 #[derive(Clone)]
@@ -96,6 +99,16 @@ impl CommandGate {
             Ok(())
         } else {
             Err(GateError::AuthRequired { required: target })
+        }
+    }
+
+    /// Ensures the active session was explicitly verified within `max_age`
+    /// (independent of sliding-window idle activity).
+    pub fn check_fresh_verification(&self, max_age: std::time::Duration) -> Result<(), GateError> {
+        if self.auth.is_freshly_verified(max_age) {
+            Ok(())
+        } else {
+            Err(GateError::FreshVerificationRequired)
         }
     }
 }

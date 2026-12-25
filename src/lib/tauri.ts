@@ -298,6 +298,34 @@ export const api = {
     }),
 
   notifySystemResume: () => invoke<void>('notify_system_resume'),
+
+  listDiagnosticCandidates: () =>
+    invoke<import('./types').DeviceCandidate[]>('list_diagnostic_candidates'),
+
+  runCandidateDiagnostics: (
+    candidate: import('./types').DeviceCandidate,
+    manualBaudRate?: number | null
+  ) =>
+    invoke<import('./types').DiagnosticAnalysis>('run_candidate_diagnostics', {
+      candidate,
+      manualBaudRate: manualBaudRate ?? null,
+    }),
+
+  runDiagnosticStageCommand: (request: import('./types').ManualStageTestRequest) =>
+    invoke<import('./types').ManualStageTestEntry>('run_diagnostic_stage_command', {
+      request,
+    }),
+
+  renderDiagnosticsReport: (
+    analysis: import('./types').DiagnosticAnalysis,
+    manualTests: import('./types').ManualStageTestEntry[],
+    options: import('./types').RedactionOptions
+  ) =>
+    invoke<import('./types').RenderedDiagnosticsReport>('render_diagnostics_report_cmd', {
+      analysis,
+      manualTests,
+      options,
+    }),
 };
 
 

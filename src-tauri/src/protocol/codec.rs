@@ -49,7 +49,7 @@ pub fn decode_response(raw: &[u8]) -> Result<String, ProtocolError> {
 
     let trimmed = raw_str.trim_matches(|c| c == '\r' || c == '\n' || c == '\0');
 
-    if !trimmed.starts_with('(') {
+    if !trimmed.starts_with('(') && !trimmed.starts_with('#') {
         return Err(ProtocolError::InvalidResponsePrefix(trimmed.to_string()));
     }
 

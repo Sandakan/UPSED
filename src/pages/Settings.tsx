@@ -20,6 +20,7 @@ import { BatteryBridgeCard } from '../components/settings/BatteryBridgeCard';
 import { SystemStartupCard } from '../components/settings/SystemStartupCard';
 import { NotificationsCard } from '../components/settings/NotificationsCard';
 import { SecurityAccessCard } from '../components/settings/SecurityAccessCard';
+import { DiagnosticsCard } from '../components/settings/DiagnosticsCard';
 import { UnsavedActionBar } from '../components/settings/UnsavedActionBar';
 
 export interface SettingsHandle {
@@ -49,6 +50,7 @@ export interface SettingsProps {
   onDownsamplingMaxPointsChange?: (val: number) => void;
   onDirtyChange?: (isDirty: boolean) => void;
   onOpenAbout?: () => void;
+  onOpenDiagnostics?: () => void;
   updater?: AppUpdaterState;
 }
 
@@ -98,6 +100,7 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
       onDownsamplingMaxPointsChange,
       onDirtyChange,
       onOpenAbout,
+      onOpenDiagnostics,
       updater,
     },
     ref
@@ -524,6 +527,8 @@ export const Settings = forwardRef<SettingsHandle, SettingsProps>(
         <AppUpdatesCard updater={updater} />
 
         <StorageUsageCard />
+
+        {onOpenDiagnostics && <DiagnosticsCard onOpenDiagnostics={onOpenDiagnostics} />}
 
         {/* Legal & Clean-Room Notice */}
         <div

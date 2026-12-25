@@ -729,6 +729,8 @@ fn format_command_audit_msg(cmd: &VoltronicCommand, resp: Option<&str>) -> Strin
             "User queried Firmware Version (QVFW)".to_string()
         }
         VoltronicCommand::QueryBatteryVoltage => "User queried Battery Voltage (QBV)".to_string(),
+        VoltronicCommand::QueryUpsInfo => "User queried UPS Info (I)".to_string(),
+        VoltronicCommand::QueryRatingMegatec => "User queried Megatec Rating (F)".to_string(),
     };
 
     if let Some(r) = resp {
@@ -3481,6 +3483,109 @@ pub async fn notify_system_resume(state: State<'_, AppState>) -> Result<(), Stri
     .await
     .map_err(|e| e.to_string())?;
     Ok(())
+}
+
+#[tauri::command]
+pub async fn list_diagnostic_candidates(
+    state: State<'_, AppState>,
+) -> Result<Vec<crate::diagnostics::DeviceCandidate>, String> {
+    let state_clone = state.inner().clone();
+    tokio::task::spawn_blocking(move || {
+        let active = state_clone.manager.list_devices();
+        crate::diagnostics::list_diagnostic_candidates(&active)
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn run_candidate_diagnostics(
+    state: State<'_, AppState>,
+    candidate: crate::diagnostics::DeviceCandidate,
+    manual_baud_rate: Option<u32>,
+) -> Result<crate::diagnostics::DiagnosticAnalysis, String> {
+    let state_clone = state.inner().clone();
+    tokio::task::spawn_blocking(move || {
+        crate::diagnostics::analyze_candidate(&candidate, manual_baud_rate, &state_clone.manager)
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn run_diagnostic_stage_command(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    request: crate::diagnostics::ManualStageTestRequest,
+) -> Result<crate::diagnostics::ManualStageTestEntry, String> {
+    let state_clone = state.inner().clone();
+    let app_clone = app.clone();
+    tokio::task::spawn_blocking(move || {
+        let gate = state_clone.gate.lock().unwrap().clone();
+        let res = crate::diagnostics::run_manual_stage_test(&request, &state_clone.manager, &gate);
+
+        let now = chrono::Utc::now().to_rfc3339();
+        let (message, severity) = match &res {
+            Ok(entry) => (
+                format!(
+                    "[DIAGNOSTICS TEST {:?}] {} ({}) => {:?}{}",
+                    entry.stage,
+                    entry.command_code,
+                    entry.command_name,
+                    entry.outcome,
+                    if entry.protocol_override_used {
+                        " [protocol override]"
+                    } else {
+                        ""
+                    }
+                ),
+                if entry.outcome == crate::diagnostics::QueryOutcome::Supported {
+                    "info"
+                } else {
+                    "warning"
+                },
+            ),
+            Err(err) => (
+                format!(
+                    "[DIAGNOSTICS TEST {:?}] {:?} blocked/failed: {}",
+                    request.command.required_stage(),
+                    request.command,
+                    err
+                ),
+                "warning",
+            ),
+        };
+
+        let resolved_ups_id = state_clone.manager.get_device_ups_id(&request.port_name);
+        let audit_event = EventLogRecord {
+            id: None,
+            timestamp: now,
+            ups_id: resolved_ups_id,
+            event_type: "USER_ACTION".into(),
+            severity: severity.into(),
+            message,
+            acknowledged: true,
+        };
+        let _ = state_clone.db.insert_event(&audit_event);
+        let _ = app_clone.emit("ups-event", &audit_event);
+
+        res
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn render_diagnostics_report_cmd(
+    analysis: crate::diagnostics::DiagnosticAnalysis,
+    manual_tests: Vec<crate::diagnostics::ManualStageTestEntry>,
+    options: crate::diagnostics::RedactionOptions,
+) -> Result<crate::diagnostics::RenderedDiagnosticsReport, String> {
+    Ok(crate::diagnostics::render_diagnostics_report(
+        &analysis,
+        &manual_tests,
+        &options,
+    ))
 }
 
 #[cfg(test)]

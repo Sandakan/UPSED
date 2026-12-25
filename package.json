@@ -1,17 +1,22 @@
 {
   "name": "upsed",
   "private": true,
-  "version": "0.4.1",
+  "version": "0.5.0",
   "type": "module",
   "repository": {
     "type": "git",
     "url": "https://github.com/Sandakan/UPSED.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Sandakan/UPSED/issues",
+    "email": "sandakannipunajith+upsed@gmail.com"
   },
   "defaultBranch": "master",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "test": "vitest run",
     "tauri": "tauri",
     "devtools": "react-devtools",
     "lint-ui": "tsc --noEmit",
@@ -63,15 +68,20 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
     "@tauri-apps/cli": "^2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/d3-shape": "^3.2.0",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
     "@vitejs/plugin-react": "^6.0.2",
+    "jsdom": "^31.3.0",
     "oxc-transform-react": "^0.156.0",
     "react-devtools": "^8.0.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.23.13",
     "typescript": "^7.0.2",
-    "vite": "^8.0.16"
+    "vite": "^8.0.16",
+    "vitest": "^5.1.2"
   }
 }

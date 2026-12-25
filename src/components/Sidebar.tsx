@@ -11,6 +11,7 @@ import {
   Cpu,
   ShieldCheck,
   Lock,
+  Stethoscope,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { UnlockStage } from '../lib/types';
@@ -147,6 +148,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   {badgeCount > 99 ? '99+' : badgeCount}
                 </span>
               )}
+            </button>
+          );
+        })()}
+
+        {/* Diagnostics */}
+        {(() => {
+          const isActive = currentTab === 'diagnostics';
+          return (
+            <button
+              onClick={() => onTabChange('diagnostics')}
+              className={`w-full flex items-center space-x-3 px-3 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer ${
+                isActive
+                  ? 'text-white'
+                  : 'text-slate-300 hover:text-white hover:bg-white/[0.04]'
+              }`}
+              style={navItemStyle(isActive)}
+            >
+              <Stethoscope
+                className={`w-4 h-4 shrink-0 ${isActive ? 'text-emerald-400' : 'text-slate-400'}`}
+              />
+              <span>{t('nav:items.diagnostics')}</span>
             </button>
           );
         })()}

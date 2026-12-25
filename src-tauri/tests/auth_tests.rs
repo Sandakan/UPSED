@@ -279,3 +279,39 @@ fn auth_009_bridge_operations_enforce_auth_barrier() {
     assert!(!auth.is_authenticated());
     assert_eq!(auth.current_user(), None);
 }
+
+#[test]
+fn auth_010_fresh_verification_window_independent_of_activity() {
+    use std::time::{Duration, Instant};
+    use upsed_lib::auth::os_auth::MockOsAuthenticator;
+    use upsed_lib::auth::MemoryStore;
+    use upsed_lib::gate::GateError;
+
+    let os_mock = Box::new(MockOsAuthenticator::available());
+    let store = Box::new(MemoryStore::new());
+    let auth = Arc::new(AuthManager::new_with_os_auth(store, os_mock));
+    let gate = CommandGate::with_auth(Arc::clone(&auth));
+
+    assert!(!auth.is_freshly_verified(Duration::from_secs(60)));
+    assert_eq!(
+        gate.check_fresh_verification(Duration::from_secs(60)),
+        Err(GateError::FreshVerificationRequired)
+    );
+
+    assert!(auth.verify_os("Fresh T4 verification").is_ok());
+    assert!(auth.is_freshly_verified(Duration::from_secs(60)));
+    assert!(gate.check_fresh_verification(Duration::from_secs(60)).is_ok());
+
+    // Simulate stale verification while session activity remains valid.
+    auth.set_last_verified_for_test(Instant::now() - Duration::from_secs(120));
+    assert!(auth.is_authenticated());
+    assert!(!auth.is_freshly_verified(Duration::from_secs(60)));
+    assert_eq!(
+        gate.check_fresh_verification(Duration::from_secs(60)),
+        Err(GateError::FreshVerificationRequired)
+    );
+
+    // Re-verifying refreshes the window.
+    assert!(auth.verify_os("Re-verify").is_ok());
+    assert!(auth.is_freshly_verified(Duration::from_secs(60)));
+}

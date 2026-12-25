@@ -227,6 +227,11 @@
       "installFailedTitle": "Update Install Failed"
     }
   },
+  "diagnosticsSection": {
+    "title": "Device Identification & Diagnostics",
+    "description": "Pinpoint connected UPS hardware using metadata-only discovery and plug/unplug detection, run Stage T1 read-only analysis, optionally test higher-stage commands with warnings, and export or share redacted compatibility reports.",
+    "openBtn": "Open Diagnostics"
+  },
   "legalSection": {
     "title": "Legal Framework & Clean-Room Interoperability",
     "aboutBtn": "About UPSED",

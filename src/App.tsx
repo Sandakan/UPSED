@@ -12,6 +12,7 @@ import { Config } from './pages/Config';
 import { History } from './pages/History';
 import { Events } from './pages/Events';
 import { IoT } from './pages/IoT';
+import { Diagnostics } from './pages/Diagnostics';
 import { Settings, SettingsHandle } from './pages/Settings';
 import { UpsedToaster } from './components/UpsedToaster';
 import { AboutModal } from './components/AboutModal';
@@ -959,6 +960,8 @@ export function App() {
             />
           )}
 
+          {currentTab === 'diagnostics' && <Diagnostics />}
+
           {currentTab === 'settings' && (
             <Settings
               ref={settingsRef}
@@ -986,6 +989,7 @@ export function App() {
               onDownsamplingMaxPointsChange={handleDownsamplingMaxPointsChange}
               onDirtyChange={setIsSettingsDirty}
               onOpenAbout={() => setIsAboutModalOpen(true)}
+              onOpenDiagnostics={() => handleTabChange('diagnostics')}
               updater={updater}
             />
           )}
@@ -1032,6 +1036,7 @@ export function App() {
           setConfiguringDevice(dev);
           setIsConnectModalOpen(false);
         }}
+        onOpenDiagnostics={() => handleTabChange('diagnostics')}
       />
 
       {/* UPS Profile Configuration Modal */}

@@ -2,6 +2,7 @@ pub mod auth;
 pub mod battery_bridge;
 pub mod commands;
 pub mod db;
+pub mod diagnostics;
 pub mod gate;
 pub mod logging;
 pub mod monitor;
@@ -378,7 +379,11 @@ pub fn run() {
             commands::configure_bridge_illumination,
             commands::toggle_bridge_night_mode_now,
             commands::save_file_with_dialog,
-            commands::notify_system_resume
+            commands::notify_system_resume,
+            commands::list_diagnostic_candidates,
+            commands::run_candidate_diagnostics,
+            commands::run_diagnostic_stage_command,
+            commands::render_diagnostics_report_cmd
         ])
         .build(tauri::generate_context!())
         .expect("error while building UPSED application")

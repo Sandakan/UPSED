@@ -1,0 +1,229 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Stethoscope } from 'lucide-react';
+import { api } from '../lib/tauri';
+import type {
+  DeviceCandidate,
+  DiagnosticAnalysis,
+  ManualStageTestEntry,
+  PhysicalObservation,
+} from '../lib/types';
+import {
+  CandidateInventoryStep,
+  type ChangeStatus,
+} from '../components/diagnostics/CandidateInventoryStep';
+import { AnalysisResultsStep } from '../components/diagnostics/AnalysisResultsStep';
+import { CommandTestBench } from '../components/diagnostics/CommandTestBench';
+import { ReportPreviewStep } from '../components/diagnostics/ReportPreviewStep';
+
+type WizardStep = 'inventory' | 'analysis' | 'report';
+
+export const Diagnostics: React.FC = () => {
+  const { t } = useTranslation(['diagnostics']);
+  const [step, setStep] = useState<WizardStep>('inventory');
+  const [candidates, setCandidates] = useState<DeviceCandidate[]>([]);
+  const [removedCandidates, setRemovedCandidates] = useState<DeviceCandidate[]>([]);
+  const [changeMap, setChangeMap] = useState<Record<string, ChangeStatus>>({});
+  const [selectedCandidate, setSelectedCandidate] = useState<DeviceCandidate | null>(null);
+  const [analysis, setAnalysis] = useState<DiagnosticAnalysis | null>(null);
+  const [manualTests, setManualTests] = useState<ManualStageTestEntry[]>([]);
+  const [showTestBench, setShowTestBench] = useState(false);
+
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const prevCandidatesRef = useRef<DeviceCandidate[] | null>(null);
+  const everRemovedRef = useRef<Set<string>>(new Set());
+
+  const refreshInventory = useCallback(async (silent = false) => {
+    if (!silent) setIsRefreshing(true);
+    try {
+      const next = await api.listDiagnosticCandidates();
+      const prev = prevCandidatesRef.current;
+
+      if (prev !== null) {
+        const prevMap = new Map(prev.map((c) => [c.candidate_id, c]));
+        const nextIds = new Set(next.map((c) => c.candidate_id));
+        const removedNow = prev.filter((c) => !nextIds.has(c.candidate_id));
+        const addedNow = next.filter((c) => !prevMap.has(c.candidate_id));
+
+        if (removedNow.length > 0) {
+          for (const r of removedNow) {
+            everRemovedRef.current.add(r.candidate_id);
+          }
+          setRemovedCandidates(removedNow.slice(0, 5));
+        }
+
+        if (addedNow.length > 0) {
+          setChangeMap((prevChanges) => {
+            const updated = { ...prevChanges };
+            for (const a of addedNow) {
+              updated[a.candidate_id] = everRemovedRef.current.has(a.candidate_id)
+                ? 'replugged'
+                : 'added';
+            }
+            return updated;
+          });
+        }
+      }
+
+      prevCandidatesRef.current = next;
+      setCandidates(next);
+      setError(null);
+    } catch (err) {
+      if (!silent) {
+        setError(err instanceof Error ? err.message : String(err));
+      }
+    } finally {
+      if (!silent) setIsRefreshing(false);
+    }
+  }, []);
+
+  // Initial load + passive ~1.2s live plug/unplug polling while on Step 1.
+  useEffect(() => {
+    if (step !== 'inventory' || isAnalyzing) return;
+    void refreshInventory(false);
+    const interval = setInterval(() => {
+      void refreshInventory(true);
+    }, 1200);
+    return () => clearInterval(interval);
+  }, [step, isAnalyzing, refreshInventory]);
+
+  const handleAnalyze = async (cand: DeviceCandidate, manualBaud?: number) => {
+    setError(null);
+    setIsAnalyzing(true);
+    try {
+      const result = await api.runCandidateDiagnostics(cand, manualBaud ?? null);
+      setAnalysis(result);
+      if (manualBaud === undefined) {
+        setManualTests([]);
+        setShowTestBench(false);
+      }
+      setStep('analysis');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleCancelAndReset = () => {
+    setAnalysis(null);
+    setManualTests([]);
+    setShowTestBench(false);
+    setSelectedCandidate(null);
+    setStep('inventory');
+  };
+
+  const handleUpdateObservation = (id: string, obs: PhysicalObservation, note: string) => {
+    setManualTests((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, observation: obs, observation_note: note } : item
+      )
+    );
+  };
+
+  const steps: Array<{ id: WizardStep; label: string }> = [
+    { id: 'inventory', label: t('diagnostics:steps.inventory') },
+    { id: 'analysis', label: t('diagnostics:steps.analysis') },
+    { id: 'report', label: t('diagnostics:steps.report') },
+  ];
+
+  return (
+    <div className="p-4 sm:p-6 space-y-5 max-w-5xl w-full mx-auto">
+      {/* Page Header */}
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 rounded-2xl bg-emerald-950/70 border border-emerald-700/50 text-emerald-400">
+            <Stethoscope className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-lg font-semibold text-slate-100">{t('diagnostics:pageTitle')}</h2>
+            <p className="text-xs text-slate-400 mt-0.5">{t('diagnostics:pageSubtitle')}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Step Indicator */}
+      <div className="grid grid-cols-3 gap-2">
+        {steps.map((s, idx) => {
+          const active = step === s.id;
+          const completed =
+            (s.id === 'inventory' && step !== 'inventory') ||
+            (s.id === 'analysis' && step === 'report');
+          return (
+            <div
+              key={s.id}
+              className={`px-3 py-2 rounded-xl border text-xs font-medium flex items-center gap-2 ${
+                active
+                  ? 'border-emerald-500/50 bg-emerald-950/25 text-emerald-200'
+                  : completed
+                    ? 'border-emerald-800/40 bg-emerald-950/10 text-emerald-400/90'
+                    : 'border-white/[0.06] bg-white/[0.02] text-slate-500'
+              }`}
+            >
+              <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/30">
+                {idx + 1}
+              </span>
+              <span className="truncate">{s.label}</span>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Active Step Card */}
+      <div
+        className="rounded-2xl border p-5"
+        style={{ backgroundColor: 'var(--card-bg)', borderColor: 'var(--card-border)' }}
+      >
+        {step === 'inventory' && (
+          <CandidateInventoryStep
+            candidates={candidates}
+            removedCandidates={removedCandidates}
+            changeMap={changeMap}
+            selectedCandidate={selectedCandidate}
+            isRefreshing={isRefreshing}
+            isAnalyzing={isAnalyzing}
+            error={error}
+            onRefresh={() => void refreshInventory(false)}
+            onSelect={setSelectedCandidate}
+            onAnalyze={(cand) => void handleAnalyze(cand)}
+          />
+        )}
+
+        {step === 'analysis' && analysis && (
+          <AnalysisResultsStep
+            analysis={analysis}
+            isReanalyzing={isAnalyzing}
+            onRerunWithBaud={(baud) => void handleAnalyze(analysis.candidate, baud)}
+            onOpenTestBench={() => setShowTestBench((v) => !v)}
+            onContinueToReport={() => setStep('report')}
+            onBack={() => setStep('inventory')}
+            showTestBench={showTestBench}
+          >
+            {showTestBench && (
+              <CommandTestBench
+                analysis={analysis}
+                manualTests={manualTests}
+                onAddTestResult={(entry) => setManualTests((prev) => [entry, ...prev])}
+                onUpdateObservation={handleUpdateObservation}
+              />
+            )}
+          </AnalysisResultsStep>
+        )}
+
+        {step === 'report' && analysis && (
+          <ReportPreviewStep
+            analysis={analysis}
+            manualTests={manualTests}
+            onBack={() => setStep('analysis')}
+            onCancel={handleCancelAndReset}
+          />
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default Diagnostics;

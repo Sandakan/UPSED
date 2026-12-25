@@ -80,6 +80,9 @@ impl MockSerialPort {
         mock.responses.insert("QBTAH".into(), "(009".into());
         mock.responses.insert("QSK1".into(), "(1".into());
         mock.responses.insert("QSK2".into(), "(1".into());
+        // Legacy Megatec I & F responses
+        mock.responses.insert("I".into(), "#MUSTEK         POWER1000 VER1.0    ".into());
+        mock.responses.insert("F".into(), "#230.0 004 24.00 50.0".into());
         // P-series config writes
         mock.responses.insert("PHV260".into(), "(ACK".into());
         mock.responses.insert("PLV190".into(), "(ACK".into());

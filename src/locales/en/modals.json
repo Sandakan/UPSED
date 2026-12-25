@@ -18,7 +18,8 @@
     "activeBadge": "Active",
     "autoSwitch": "Auto-switches active telemetry to selected port upon connection.",
     "connectBtn": "Connect to {{port}}",
-    "selectPortFirst": "Select an interface to connect"
+    "selectPortFirst": "Select an interface to connect",
+    "openDiagnostics": "Can't find or identify your UPS? Open Diagnostics"
   },
   "setup": {
     "title": "Configure Hardware Specifications",
