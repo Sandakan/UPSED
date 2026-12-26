@@ -115,6 +115,7 @@ pub struct MultiPortManager {
     fast_watch_until: Arc<Mutex<HashMap<String, Instant>>>,
     completion_probes: Arc<Mutex<HashMap<String, Instant>>>,
     consecutive_poll_failures: Arc<Mutex<HashMap<String, u32>>>,
+    diagnostics_paused_ports: Arc<Mutex<HashMap<String, Instant>>>,
 }
 
 impl Default for MultiPortManager {
@@ -126,6 +127,7 @@ impl Default for MultiPortManager {
             fast_watch_until: Arc::new(Mutex::new(HashMap::new())),
             completion_probes: Arc::new(Mutex::new(HashMap::new())),
             consecutive_poll_failures: Arc::new(Mutex::new(HashMap::new())),
+            diagnostics_paused_ports: Arc::new(Mutex::new(HashMap::new())),
         }
     }
 }
@@ -143,7 +145,35 @@ impl MultiPortManager {
             fast_watch_until: Arc::new(Mutex::new(HashMap::new())),
             completion_probes: Arc::new(Mutex::new(HashMap::new())),
             consecutive_poll_failures: Arc::new(Mutex::new(HashMap::new())),
+            diagnostics_paused_ports: Arc::new(Mutex::new(HashMap::new())),
         }
+    }
+
+    /// Marks a connected port as paused for leased Diagnostics Mode until `until` (or clears if `None`).
+    pub fn set_diagnostics_paused(&self, port_name: &str, until: Option<Instant>) {
+        if let Ok(mut map) = self.diagnostics_paused_ports.lock() {
+            match until {
+                Some(deadline) => {
+                    map.insert(port_name.to_string(), deadline);
+                }
+                None => {
+                    map.remove(port_name);
+                }
+            }
+        }
+    }
+
+    /// Returns true while a port is paused for leased Diagnostics Mode, auto-clearing expired entries.
+    pub fn is_diagnostics_paused(&self, port_name: &str) -> bool {
+        if let Ok(mut map) = self.diagnostics_paused_ports.lock() {
+            if let Some(&deadline) = map.get(port_name) {
+                if Instant::now() < deadline {
+                    return true;
+                }
+                map.remove(port_name);
+            }
+        }
+        false
     }
 
     /// Force-resets stale sockets on all active bridge transports (used upon system resume/wake).

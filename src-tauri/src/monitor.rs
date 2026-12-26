@@ -188,6 +188,10 @@ fn fast_drain_cycle_step(app: &AppHandle, state: &AppState) {
             && state.manager.is_fast_watch_active(&info.port_name)
             && elapsed_since_poll;
 
+        if state.manager.is_diagnostics_paused(&info.port_name) {
+            continue;
+        }
+
         if is_completion_due || is_fast_watch_due {
             // Execute targeted 1-shot query on direct serial
             if let Ok(status) = state.manager.poll_device_force_refresh(&info.port_name, true) {
@@ -423,6 +427,10 @@ fn slow_poll_cycle_step(app: &AppHandle, state: &AppState) -> bool {
         let device_label = matched_profile
             .map(|p| p.name.clone())
             .unwrap_or_else(|| info.port_name.clone());
+
+        if state.manager.is_diagnostics_paused(&info.port_name) {
+            continue;
+        }
 
         match state.manager.poll_device(&info.port_name) {
             Ok(mut status) => {

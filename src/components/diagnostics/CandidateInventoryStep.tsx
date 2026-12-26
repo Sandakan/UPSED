@@ -11,9 +11,11 @@ import {
   Cpu,
   ArrowRight,
   Loader2,
+  Radio,
 } from 'lucide-react';
 import type { DeviceCandidate, IdentificationConfidence } from '../../lib/types';
 import { PlugUnplugAssistant } from './PlugUnplugAssistant';
+import { BridgeProbePanel } from './BridgeProbePanel';
 
 export type ChangeStatus = 'added' | 'removed' | 'replugged';
 
@@ -28,6 +30,7 @@ export interface CandidateInventoryStepProps {
   onRefresh: () => void;
   onSelect: (candidate: DeviceCandidate) => void;
   onAnalyze: (candidate: DeviceCandidate) => void;
+  onBridgeFound?: (candidate: DeviceCandidate) => void;
 }
 
 function formatHex(val?: number | null): string {
@@ -58,10 +61,12 @@ export const CandidateInventoryStep: React.FC<CandidateInventoryStepProps> = ({
   onRefresh,
   onSelect,
   onAnalyze,
+  onBridgeFound,
 }) => {
   const { t } = useTranslation(['diagnostics', 'common']);
   const [showOther, setShowOther] = useState(false);
   const [showAssistant, setShowAssistant] = useState(false);
+  const [showBridgeProbe, setShowBridgeProbe] = useState(false);
 
   const likely = candidates.filter((c) => c.is_likely_ups);
   const others = candidates.filter((c) => !c.is_likely_ups);
@@ -112,6 +117,11 @@ export const CandidateInventoryStep: React.FC<CandidateInventoryStepProps> = ({
                       ? 'ESP32 Bridge'
                       : `Serial (${cand.serial_port_kind ?? 'COM'})`}
                 </span>
+                {cand.bridge_fw && (
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-950/70 text-indigo-300 border border-indigo-700/50">
+                    v{cand.bridge_fw}
+                  </span>
+                )}
                 {change === 'added' && (
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
                     + {t('diagnostics:inventory.pluggedIn')}
@@ -162,10 +172,24 @@ export const CandidateInventoryStep: React.FC<CandidateInventoryStepProps> = ({
             {t('diagnostics:inventory.subtitle')}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setShowAssistant((v) => !v)}
+            onClick={() => {
+              setShowAssistant(false);
+              setShowBridgeProbe((v) => !v);
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-indigo-500/40 bg-indigo-950/30 text-indigo-200 hover:bg-indigo-900/40 transition cursor-pointer"
+          >
+            <Radio className="w-3.5 h-3.5" />
+            <span>{t('diagnostics:bridgeProbe.triggerBtn')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setShowBridgeProbe(false);
+              setShowAssistant((v) => !v);
+            }}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-cyan-500/40 bg-cyan-950/30 text-cyan-200 hover:bg-cyan-900/40 transition cursor-pointer"
           >
             <Unplug className="w-3.5 h-3.5" />
@@ -193,6 +217,16 @@ export const CandidateInventoryStep: React.FC<CandidateInventoryStepProps> = ({
           {error}
         </div>
       )}
+
+      <BridgeProbePanel
+        isOpen={showBridgeProbe}
+        candidates={candidates}
+        onClose={() => setShowBridgeProbe(false)}
+        onBridgeFound={(cand) => {
+          onBridgeFound?.(cand);
+          onSelect(cand);
+        }}
+      />
 
       <PlugUnplugAssistant
         isOpen={showAssistant}

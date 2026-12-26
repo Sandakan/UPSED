@@ -53,6 +53,10 @@
     "capabilities": "Protocol Capabilities",
     "baudTried": "Serial baud rates tried: {{rates}}",
     "activeBaudNotice": "Baud rate is locked while this port is actively monitored. Disconnect it from normal monitoring to test a different baud rate.",
+    "bridgeLeaseBanner": "Bridge Diagnostics Mode active (FW v{{fw}}, {{baud}} baud) — autonomous Q1 polling, cache, and TuyaLink MQTT are paused.",
+    "exitBridgeDiagBtn": "Exit Diagnostics Mode",
+    "bridgeBaudUnsavedHint": "Detected {{used}} baud (bridge flash is currently saved at {{saved}} baud).",
+    "saveBridgeBaudBtn": "Save {{baud}} Baud to Bridge Flash",
     "baudRateLabel": "Manual serial baud rate",
     "retryBaud": "Re-run at Baud",
     "queryMatrixTitle": "Stage T1 Query Results ({{count}})",
@@ -60,6 +64,27 @@
     "colOutcome": "Outcome",
     "colSummary": "Summary / Error",
     "colTime": "Time"
+  },
+  "bridgeProbe": {
+    "triggerBtn": "Find / Add ESP32 Bridge",
+    "title": "Probe an ESP32-S3 Hardware Bridge",
+    "subtitle": "Checks via JSON-RPC bridge.ping only — zero bytes sent to the UPS UART.",
+    "wifiTab": "Wi-Fi / LAN",
+    "usbTab": "USB Serial",
+    "wifiLabel": "Bridge hostname or IP address",
+    "usbLabel": "ESP32 USB CDC port",
+    "probeBtn": "Probe Bridge",
+    "targetRequired": "Enter a bridge hostname/IP or select a USB serial port."
+  },
+  "iotBaud": {
+    "title": "UPS UART1 Baud Rate",
+    "subtitle": "Configure the RS-232 serial speed between the ESP32-S3 bridge and the UPS (requires bridge FW v1.9.0+).",
+    "offline": "Bridge offline",
+    "currentLabel": "Active: {{active}} baud · Saved: {{saved}} baud",
+    "selectAriaLabel": "Bridge UPS UART1 baud rate",
+    "saveBtn": "Save Baud Rate",
+    "savedToast": "Saved {{baud}} baud to ESP32 Bridge NVS flash.",
+    "authPrompt": "Authorize saving ESP32 Bridge UPS UART1 baud rate"
   },
   "bench": {
     "title": "Optional Manual Stage T2–T4 Command Test Bench",
@@ -101,7 +126,8 @@
     "optTelemetryShape": "Include telemetry structure shape (values masked)",
     "optLiveTelemetry": "Include raw live telemetry numeric values",
     "optSerialNumber": "Include hardware serial number (QID)",
-    "optPortPath": "Include local COM/USB path & bridge IP",
+    "optPortPath": "Include local COM/USB path & bridge IP/MAC/SSID",
+    "optBridgeLogs": "Include recent scrubbed bridge UART logs",
     "optManualTests": "Include manual Stage T2–T4 results ({{count}})",
     "consentLabel": "I have reviewed the preview above and consent to sharing these diagnostics.",
     "copyBtn": "Copy MD",

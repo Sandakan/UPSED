@@ -176,6 +176,7 @@ fn diag_006_manual_stage_tester_enforces_eligibility_gate_t4_fresh_auth_and_prot
         command: VoltronicCommand::TenSecondTest,
         allow_outside_protocol_family: false,
         t4_confirmed: false,
+        diag_token: None,
     };
     assert!(execute_manual_stage_test_on_transport(&mut mock, &base_req, &auth_gate).is_err());
 
@@ -401,4 +402,115 @@ fn diag_011_redaction_preserves_ip_punctuation_scrubs_title_firmware_and_parse_e
         .markdown
         .contains("Parse failed (raw telemetry values redacted)"));
 }
+
+#[test]
+fn diag_012_espressif_303a_classified_as_likely_bridge() {
+    let esp = classify_serial_metadata(
+        "/dev/ttyACM0",
+        &SerialPortType::UsbPort(UsbPortInfo {
+            vid: 0x303A,
+            pid: 0x1001,
+            serial_number: None,
+            manufacturer: Some("Espressif".into()),
+            product: Some("USB JTAG/serial debug unit".into()),
+        }),
+        None,
+    );
+    assert_eq!(esp.confidence, IdentificationConfidence::Likely);
+    assert!(esp.is_likely_ups);
+    assert!(esp
+        .match_reasons
+        .iter()
+        .any(|r| r.contains("0x303A") && r.contains("UPSED Bridge")));
+}
+
+#[test]
+fn diag_013_manager_diagnostics_pause_and_expiry() {
+    let manager = upsed_lib::multi_port::MultiPortManager::new();
+    let port = "BRIDGE:WS:upsed-bridge.local:81";
+    assert!(!manager.is_diagnostics_paused(port));
+
+    manager.set_diagnostics_paused(port, Some(Instant::now() + Duration::from_secs(30)));
+    assert!(manager.is_diagnostics_paused(port));
+
+    // Past deadline auto-clears.
+    manager.set_diagnostics_paused(port, Some(Instant::now() - Duration::from_secs(1)));
+    assert!(!manager.is_diagnostics_paused(port));
+
+    manager.set_diagnostics_paused(port, Some(Instant::now() + Duration::from_secs(30)));
+    manager.set_diagnostics_paused(port, None);
+    assert!(!manager.is_diagnostics_paused(port));
+}
+
+#[test]
+fn diag_014_bridge_context_report_scrubs_mac_ssid_ip_and_gates_logs() {
+    let mut mock = MockSerialPort::with_axpert_golden_responses("BRIDGE:WS:192.168.1.50:81")
+        .with_response("QPI", "(PI01");
+    let cand = DeviceCandidate {
+        candidate_id: "bridge:BRIDGE:WS:192.168.1.50:81".into(),
+        transport: CandidateTransport::Esp32Bridge,
+        port_name: "BRIDGE:WS:192.168.1.50:81".into(),
+        display_label: "ESP32 UPSED Bridge (Wi-Fi WebSocket Bridge)".into(),
+        vid: None,
+        pid: None,
+        manufacturer: Some("UPSED".into()),
+        product: Some("Wi-Fi WebSocket Bridge".into()),
+        hid_usage_page: None,
+        hid_usage: None,
+        hid_interface: None,
+        hid_path: None,
+        serial_port_kind: None,
+        confidence: IdentificationConfidence::Confirmed,
+        is_likely_ups: true,
+        match_reasons: vec!["Verified UPSED Bridge v1.9.0".into()],
+        is_actively_connected: false,
+        confirmed_protocol_id: Some("01".into()),
+        has_usb_serial: false,
+        bridge_fw: Some("1.9.0".into()),
+        bridge_mac: Some("AA:BB:CC:DD:EE:FF".into()),
+    };
+
+    let mut analysis = analyze_transport(&mut mock, &cand, vec![9600], Some(9600));
+    analysis.bridge_context = Some(upsed_lib::diagnostics::BridgeDiagnosticContext {
+        firmware_version: "1.9.0".into(),
+        active_transport: "websocket".into(),
+        ups_baud: 9600,
+        saved_ups_baud: 2400,
+        mode: "diagnostics".into(),
+        psram_active: true,
+        cache_hits: 10,
+        cache_misses: 2,
+        raw_mac: Some("AA:BB:CC:DD:EE:FF".into()),
+        raw_ssid: Some("MyHomeWiFi_24G".into()),
+        raw_ip: Some("192.168.1.50".into()),
+        recent_ups_logs: vec![
+            "[INFO] [ESP32-FW] [DIAG] Entered Diagnostics Mode on AA:BB:CC:DD:EE:FF (MyHomeWiFi_24G / 192.168.1.50)".into(),
+        ],
+    });
+
+    // Default: bridge metadata included, MAC/SSID/IP scrubbed, logs excluded.
+    let default_report = render_diagnostics_report(&analysis, &[], &RedactionOptions::default());
+    assert!(default_report.markdown.contains("### ESP32 Bridge Context"));
+    assert!(default_report.markdown.contains("`v1.9.0`"));
+    assert!(default_report.markdown.contains("`9600`"));
+    assert!(!default_report.markdown.contains("AA:BB:CC:DD:EE:FF"));
+    assert!(!default_report.markdown.contains("MyHomeWiFi_24G"));
+    assert!(!default_report.markdown.contains("192.168.1.50"));
+    assert!(!default_report.markdown.contains("### Recent Bridge UART Logs"));
+
+    // Opt-in bridge logs (with local path/IP still redacted): logs included and scrubbed.
+    let logs_opts = RedactionOptions {
+        include_bridge_logs: true,
+        include_local_port_path: false,
+        ..Default::default()
+    };
+    let logs_report = render_diagnostics_report(&analysis, &[], &logs_opts);
+    assert!(logs_report.markdown.contains("### Recent Bridge UART Logs"));
+    assert!(logs_report.markdown.contains("[REDACTED-MAC]"));
+    assert!(logs_report.markdown.contains("[REDACTED-SSID]"));
+    assert!(logs_report.markdown.contains("[REDACTED-IP]"));
+    assert!(!logs_report.markdown.contains("AA:BB:CC:DD:EE:FF"));
+    assert!(!logs_report.markdown.contains("MyHomeWiFi_24G"));
+}
+
 

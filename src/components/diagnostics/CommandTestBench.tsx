@@ -24,6 +24,7 @@ export interface CommandTestBenchProps {
   analysis: DiagnosticAnalysis;
   manualTests: ManualStageTestEntry[];
   sessionId?: number;
+  bridgeDiagToken?: string | null;
   restoreBaselines?: Record<string, number | boolean>;
   onSaveBaseline?: (commandId: string, baseline: number | boolean, sessionId: number) => void;
   onAddTestResult: (entry: ManualStageTestEntry, sessionId: number) => void;
@@ -41,6 +42,7 @@ export const CommandTestBench: React.FC<CommandTestBenchProps> = ({
   analysis,
   manualTests,
   sessionId = 0,
+  bridgeDiagToken,
   restoreBaselines: externalBaselines,
   onSaveBaseline,
   onAddTestResult,
@@ -110,6 +112,7 @@ export const CommandTestBench: React.FC<CommandTestBenchProps> = ({
         command,
         allow_outside_protocol_family: allowOutsideProtocol,
         t4_confirmed: t4Confirmed,
+        diag_token: bridgeDiagToken ?? null,
       });
       if (saveBaseline !== undefined && entry.outcome === 'Supported') {
         if (onSaveBaseline) {

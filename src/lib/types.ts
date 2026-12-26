@@ -295,6 +295,19 @@ export interface BridgeStatus {
   proxy_stealth_enabled?: boolean;
   proxy_stealth_type?: 'dimmed' | 'off' | string;
   proxy_stealth_dim_pct?: number;
+
+  // UPS UART1 Baud Rate & Diagnostics Mode Telemetry (v1.9.0+)
+  ups_baud?: number;
+  saved_ups_baud?: number;
+  diagnostics_active?: boolean;
+  diagnostics_remaining_sec?: number;
+}
+
+export interface BridgeDiagnosticsLease {
+  diag_token: string;
+  lease_ms: number;
+  ups_baud: number;
+  saved_ups_baud: number;
 }
 
 export interface BridgeIlluminationConfig {
@@ -450,6 +463,23 @@ export interface DeviceCandidate {
   is_actively_connected: boolean;
   confirmed_protocol_id?: string | null;
   has_usb_serial: boolean;
+  bridge_fw?: string | null;
+  bridge_mac?: string | null;
+}
+
+export interface BridgeDiagnosticContext {
+  firmware_version: string;
+  active_transport: string;
+  ups_baud: number;
+  saved_ups_baud: number;
+  mode: string;
+  psram_active: boolean;
+  cache_hits: number;
+  cache_misses: number;
+  raw_mac?: string | null;
+  raw_ssid?: string | null;
+  raw_ip?: string | null;
+  recent_ups_logs: string[];
 }
 
 export interface DiagnosticQueryResult {
@@ -490,6 +520,7 @@ export interface DiagnosticAnalysis {
   capabilities?: DeviceCapabilities | null;
   readback_values: DiagnosticReadbackValues;
   queries: DiagnosticQueryResult[];
+  bridge_context?: BridgeDiagnosticContext | null;
   app_version: string;
   os_name: string;
   os_arch: string;
@@ -507,6 +538,7 @@ export interface ManualStageTestRequest {
   command: VoltronicCommand;
   allow_outside_protocol_family: boolean;
   t4_confirmed: boolean;
+  diag_token?: string | null;
 }
 
 export interface ManualStageTestEntry {
@@ -534,6 +566,7 @@ export interface RedactionOptions {
   include_serial_number: boolean;
   include_local_port_path: boolean;
   include_manual_stage_tests: boolean;
+  include_bridge_logs?: boolean;
   user_ups_brand_model?: string | null;
   user_notes?: string | null;
 }

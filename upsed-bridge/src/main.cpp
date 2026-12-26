@@ -84,6 +84,7 @@ void setup() {
     prefs.begin("upsed-conf", true);
     urgentFastPollEnabled = prefs.getBool("urg_fast", true);
     hostPollSec = prefs.getUInt("host_poll", 10);
+    uint32_t storedBaud = prefs.getUInt("ups_baud", UPS_BAUD);
     bool nightEn = prefs.getBool("night_en", false);
     uint8_t nightType = prefs.getUChar("night_type", 0);
     uint8_t nightDim = prefs.getUChar("night_dim", 10);
@@ -94,6 +95,17 @@ void setup() {
     uint8_t stealthType = prefs.getUChar("stealth_type", 0);
     uint8_t stealthDim = prefs.getUChar("stealth_dim", 10);
     prefs.end();
+
+    if (isSupportedUpsBaud(storedBaud)) {
+        savedUpsBaud = storedBaud;
+        activeUpsBaud = storedBaud;
+    } else {
+        savedUpsBaud = UPS_BAUD;
+        activeUpsBaud = UPS_BAUD;
+    }
+    if (activeUpsBaud != UPS_BAUD) {
+        reconfigureUpsUart(activeUpsBaud);
+    }
 
     ledController.setNightModeConfig(nightEn, nightType, nightDim, nightWake, nightStart, nightEnd);
     ledController.setProxyStealthConfig(stealthEn, stealthType, stealthDim);
@@ -155,9 +167,14 @@ void loop() {
     // 4. Maintain OTA Services (ArduinoOTA, Physical Approval & Leased HTTP Server)
     handleOtaLoop();
 
-    // 5. Autonomous Master Hardware Polling (Proxy & Standalone Modes)
+    // 4B. Auto-expire leased Diagnostics Mode (restores saved UART1 baud)
     unsigned long nowMs = millis();
-    if (currentMode != MODE_OTA && currentMode != MODE_OTA_PENDING) {
+    if (currentMode == MODE_DIAGNOSTICS && static_cast<long>(nowMs - diagLeaseExpiryMs) >= 0) {
+        exitDiagnosticsMode("diagnostics_lease_expired");
+    }
+
+    // 5. Autonomous Master Hardware Polling (Proxy & Standalone Modes)
+    if (currentMode != MODE_OTA && currentMode != MODE_OTA_PENDING && currentMode != MODE_DIAGNOSTICS) {
         bool inUrgent = urgentFastPollEnabled && (upsTelemetry.isUrgentCondition() || (millis() < postCmdSettleUntilMs));
         if (nowMs - lastDesktopContactMs > PROXY_TIMEOUT_MS) {
             if (currentMode != MODE_STANDALONE) {
@@ -182,7 +199,11 @@ void loop() {
 
     // 6. Maintain TuyaLink MQTT Controller & Telemetry Stream
     tuyaController.updateContextState(upsTelemetry, currentMode == MODE_PROXY);
-    tuyaController.loop(upsTelemetry, currentMode == MODE_PROXY, otaServerActive || currentMode == MODE_OTA || currentMode == MODE_OTA_PENDING);
+    tuyaController.loop(
+        upsTelemetry,
+        currentMode == MODE_PROXY,
+        otaServerActive || currentMode == MODE_OTA || currentMode == MODE_OTA_PENDING || currentMode == MODE_DIAGNOSTICS
+    );
 
     // 7. Non-blocking Status LED Update
     ledController.update();

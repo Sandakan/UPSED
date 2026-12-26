@@ -234,6 +234,12 @@
         "desc": "Firmware binary committed cleanly to flash partition without checksum errors. Bridge is rebooting into new firmware.",
         "badge": "Rebooting"
       },
+      "diagnostics": {
+        "pattern": "Smooth Cyan-White Breathing (1200ms)",
+        "title": "Leased Diagnostics Mode",
+        "desc": "Autonomous Q1 polling, command cache, and TuyaLink MQTT are paused while UPSED Diagnostics inspects the UPS or probes UART1 baud rates. Restores automatically on exit or lease expiry.",
+        "badge": "Diagnostics"
+      },
       "tuyaSync": {
         "pattern": "Periodic Violet Pulse (450ms)",
         "title": "Tuya Cloud Connecting / Syncing",

@@ -11,12 +11,18 @@ import {
   RotateCcw,
   Terminal,
   Loader2,
+  Radio,
+  Save,
 } from 'lucide-react';
 import type { DiagnosticAnalysis, QueryOutcome } from '../../lib/types';
 
 export interface AnalysisResultsStepProps {
   analysis: DiagnosticAnalysis;
   isReanalyzing: boolean;
+  bridgeLeaseActive?: boolean;
+  isSavingBaud?: boolean;
+  onExitBridgeDiagnostics?: () => void;
+  onSaveBridgeBaud?: (baudRate: number) => void;
   onRerunWithBaud: (baudRate: number) => void;
   onOpenTestBench: () => void;
   onContinueToReport: () => void;
@@ -45,6 +51,10 @@ function outcomeBadgeClass(outcome: QueryOutcome): string {
 export const AnalysisResultsStep: React.FC<AnalysisResultsStepProps> = ({
   analysis,
   isReanalyzing,
+  bridgeLeaseActive = false,
+  isSavingBaud = false,
+  onExitBridgeDiagnostics,
+  onSaveBridgeBaud,
   onRerunWithBaud,
   onOpenTestBench,
   onContinueToReport,
@@ -59,6 +69,16 @@ export const AnalysisResultsStep: React.FC<AnalysisResultsStepProps> = ({
   const isConfirmed = analysis.identification_status === 'Confirmed';
   const isAmbiguous = analysis.identification_status === 'Ambiguous';
   const isSerial = analysis.candidate.transport === 'Serial';
+  const isBridge = analysis.candidate.transport === 'Esp32Bridge';
+  const showBaudControls = isSerial || isBridge;
+  const baudLocked = isSerial && analysis.candidate.is_actively_connected;
+  const canSaveBridgeBaud =
+    isBridge &&
+    analysis.baud_rate_used != null &&
+    analysis.identification_status !== 'Unidentified' &&
+    analysis.bridge_context != null &&
+    analysis.baud_rate_used !== analysis.bridge_context.saved_ups_baud &&
+    Boolean(onSaveBridgeBaud);
 
   const statusCardClass = isConfirmed
     ? 'border-emerald-500/40 bg-emerald-950/20 text-emerald-200'
@@ -70,6 +90,32 @@ export const AnalysisResultsStep: React.FC<AnalysisResultsStepProps> = ({
 
   return (
     <div className="space-y-4">
+      {isBridge && bridgeLeaseActive && (
+        <div
+          className="p-3 rounded-xl border border-cyan-500/40 bg-cyan-950/25 flex flex-wrap items-center justify-between gap-2 text-xs text-cyan-100"
+          data-testid="bridge-diagnostics-banner"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <Radio className="w-4 h-4 text-cyan-400 animate-pulse shrink-0" />
+            <span>
+              {t('diagnostics:analysis.bridgeLeaseBanner', {
+                fw: analysis.bridge_context?.firmware_version ?? analysis.candidate.bridge_fw ?? '1.9+',
+                baud: analysis.baud_rate_used ?? analysis.bridge_context?.ups_baud ?? 2400,
+              })}
+            </span>
+          </div>
+          {onExitBridgeDiagnostics && (
+            <button
+              type="button"
+              onClick={onExitBridgeDiagnostics}
+              className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-cyan-400/40 bg-cyan-900/40 hover:bg-cyan-800/50 text-cyan-100 cursor-pointer"
+            >
+              {t('diagnostics:analysis.exitBridgeDiagBtn')}
+            </button>
+          )}
+        </div>
+      )}
+
       <div className={`p-4 rounded-2xl border flex items-start gap-3 ${statusCardClass}`}>
         <StatusIcon className="w-5 h-5 shrink-0 mt-0.5" />
         <div className="space-y-1 min-w-0">
@@ -158,8 +204,8 @@ export const AnalysisResultsStep: React.FC<AnalysisResultsStepProps> = ({
         </div>
       )}
 
-      {/* Manual Baud Retry for Serial */}
-      {isSerial && (
+      {/* Manual Baud Retry for Serial & ESP32 Bridge */}
+      {showBaudControls && (
         <div className="p-3.5 rounded-xl border border-white/[0.08] bg-black/20 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs text-slate-300 space-y-0.5">
             <div>
@@ -169,16 +215,24 @@ export const AnalysisResultsStep: React.FC<AnalysisResultsStepProps> = ({
                   : 'active connection',
               })}
             </div>
-            {analysis.candidate.is_actively_connected && (
+            {baudLocked && (
               <div className="text-[11px] text-amber-300">
                 {t('diagnostics:analysis.activeBaudNotice')}
               </div>
             )}
+            {canSaveBridgeBaud && (
+              <div className="text-[11px] text-emerald-300">
+                {t('diagnostics:analysis.bridgeBaudUnsavedHint', {
+                  used: analysis.baud_rate_used,
+                  saved: analysis.bridge_context?.saved_ups_baud,
+                })}
+              </div>
+            )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <select
               value={selectedBaud}
-              disabled={analysis.candidate.is_actively_connected || isReanalyzing}
+              disabled={baudLocked || isReanalyzing}
               onChange={(e) => setSelectedBaud(Number(e.target.value))}
               aria-label={t('diagnostics:analysis.baudRateLabel')}
               className="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/[0.12] text-xs font-mono text-slate-100 disabled:opacity-50"
@@ -191,7 +245,7 @@ export const AnalysisResultsStep: React.FC<AnalysisResultsStepProps> = ({
             </select>
             <button
               type="button"
-              disabled={isReanalyzing || analysis.candidate.is_actively_connected}
+              disabled={isReanalyzing || baudLocked}
               onClick={() => onRerunWithBaud(selectedBaud)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.06] hover:bg-white/[0.12] text-slate-100 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
@@ -202,6 +256,25 @@ export const AnalysisResultsStep: React.FC<AnalysisResultsStepProps> = ({
               )}
               <span>{t('diagnostics:analysis.retryBaud')}</span>
             </button>
+            {canSaveBridgeBaud && (
+              <button
+                type="button"
+                disabled={isSavingBaud || isReanalyzing}
+                onClick={() => onSaveBridgeBaud?.(analysis.baud_rate_used!)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 cursor-pointer"
+              >
+                {isSavingBaud ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Save className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {t('diagnostics:analysis.saveBridgeBaudBtn', {
+                    baud: analysis.baud_rate_used,
+                  })}
+                </span>
+              </button>
+            )}
           </div>
         </div>
       )}

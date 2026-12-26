@@ -29,7 +29,8 @@ enum ModeLedState {
     MODE_LED_STANDALONE,
     MODE_LED_OTA,
     MODE_LED_OTA_AUTH,
-    MODE_LED_OTA_FLASHING = MODE_LED_OTA
+    MODE_LED_OTA_FLASHING = MODE_LED_OTA,
+    MODE_LED_DIAGNOSTICS
 };
 
 enum TuyaLedState {
@@ -204,6 +205,16 @@ public:
             g = 0;
             b = 0;
             applyColor(r, g, b);
+            return;
+        }
+
+        // --------------------------------------------------------------------
+        // Priority 2B: Leased Diagnostics Mode (Cyan-White Breathing Wave)
+        // Pattern: Smooth 1200ms cycle indicating polling & Tuya are paused
+        // --------------------------------------------------------------------
+        if (modeState == MODE_LED_DIAGNOSTICS) {
+            uint8_t pulse = getBreathingFactor(now, 1200, 15, 85);
+            applyColor(pulse / 2, pulse, pulse);
             return;
         }
 

@@ -68,6 +68,7 @@ import {
 import { PrimaryButton } from '../components/PrimaryButton';
 import { useAuth } from '../lib/auth';
 import { BRIDGE_CHANGELOG_BLOB_URL, BRIDGE_CHANGELOG_RAW_URL } from '../lib/repo';
+import { BridgeBaudConfigCard } from '../components/iot/BridgeBaudConfigCard';
 
 export interface IoTProps {
   portName?: string | null;
@@ -174,6 +175,15 @@ const BridgeLedGuide: React.FC = () => {
       desc: t('iot:led.states.otaComplete.desc'),
       badge: t('iot:led.states.otaComplete.badge'),
       badgeClass: 'bg-emerald-950/60 text-emerald-300 border-emerald-700/40',
+    },
+    {
+      color: 'bg-cyan-200 animate-pulse',
+      shadow: 'shadow-[0_0_12px_#a5f3fc]',
+      pattern: t('iot:led.states.diagnostics.pattern'),
+      title: t('iot:led.states.diagnostics.title'),
+      desc: t('iot:led.states.diagnostics.desc'),
+      badge: t('iot:led.states.diagnostics.badge'),
+      badgeClass: 'bg-cyan-950/60 text-cyan-200 border-cyan-500/40',
     },
     {
       color: 'bg-purple-500 animate-pulse',
@@ -2580,6 +2590,11 @@ export const IoT: React.FC<IoTProps> = ({ portName, upsId, pollInterval = 10, fo
       {activeTab === 'ws' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <BridgeBaudConfigCard
+              status={status}
+              portName={portName}
+              onStatusUpdate={setStatus}
+            />
             {/* Active Failover Target & Status Card */}
             <div className="rounded-2xl p-5 border border-white/[0.08] bg-[#1e232d]/80 flex flex-col justify-between">
               <div>

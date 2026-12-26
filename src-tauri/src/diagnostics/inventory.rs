@@ -91,6 +91,12 @@ pub fn classify_serial_metadata(
     } else if has_ups_keyword(manufacturer.as_deref(), product.as_deref()) {
         match_reasons.push("USB descriptor string contains UPS keyword (metadata guess)".into());
         (IdentificationConfidence::Likely, true)
+    } else if vid == Some(0x303A) {
+        match_reasons.push(
+            "Espressif ESP32-S3 USB CDC (0x303A) — likely UPSED Bridge; use Find / Add ESP32 Bridge to probe via JSON-RPC"
+                .into(),
+        );
+        (IdentificationConfidence::Likely, true)
     } else if vid.is_some_and(|v| GENERIC_BRIDGE_VIDS.contains(&v)) {
         match_reasons.push(format!(
             "Generic USB-to-serial adapter (0x{:04X}:0x{:04X}) — metadata guess only",
@@ -145,6 +151,8 @@ pub fn classify_serial_metadata(
         is_actively_connected: active_match.is_some(),
         confirmed_protocol_id: active_match.map(|d| d.protocol_id.clone()),
         has_usb_serial,
+        bridge_fw: None,
+        bridge_mac: None,
     }
 }
 
@@ -254,6 +262,8 @@ pub fn classify_hid_metadata(
         is_actively_connected: active_match.is_some(),
         confirmed_protocol_id: active_match.map(|d| d.protocol_id.clone()),
         has_usb_serial,
+        bridge_fw: None,
+        bridge_mac: None,
     }
 }
 
@@ -361,9 +371,117 @@ fn list_bridge_candidates(active_devices: &[DiscoveredDevice]) -> Vec<DeviceCand
                 is_actively_connected: true,
                 confirmed_protocol_id: Some(d.protocol_id.clone()),
                 has_usb_serial: false,
+                bridge_fw: None,
+                bridge_mac: d.bridge_mac.clone(),
             }
         })
         .collect()
+}
+
+/// Explicitly probes an ESP32-S3 bridge over USB CDC or Wi-Fi WebSocket using JSON-RPC `bridge.ping` only.
+/// Sends ZERO bytes to the UPS UART1 interface.
+pub fn probe_bridge_candidate(
+    target: &str,
+    active_devices: &[DiscoveredDevice],
+    fallback_ws_host: Option<&str>,
+) -> Result<DeviceCandidate, String> {
+    use crate::serial::bridge_adapter::{
+        is_bridge_fw_compatible, probe_serial_bridge, probe_ws_bridge, BRIDGE_DEFAULT_WS_PORT,
+        MIN_DIAGNOSTICS_BRIDGE_FW,
+    };
+
+    let trimmed = target.trim();
+    if trimmed.is_empty() {
+        return Err("Enter a USB serial port (e.g. COM7 / /dev/ttyACM0) or Wi-Fi host/IP.".into());
+    }
+
+    let is_serial_path = trimmed.starts_with("/dev/")
+        || (trimmed.len() >= 4
+            && trimmed[..3].eq_ignore_ascii_case("COM")
+            && trimmed[3..].chars().all(|c| c.is_ascii_digit()));
+
+    let (port_name, status, kind) = if let Some(rest) = trimmed.strip_prefix("BRIDGE:WS:") {
+        let (pn, st) = probe_ws_bridge(rest)
+            .ok_or_else(|| format!("No UPSED ESP32 bridge responded at ws://{}", rest))?;
+        (pn, st, "Wi-Fi WebSocket Bridge")
+    } else if let Some(rest) = trimmed.strip_prefix("BRIDGE:") {
+        if rest.contains('.') || rest.contains(':') || rest == "upsed-bridge.local" {
+            let (pn, st) = probe_ws_bridge(rest)
+                .ok_or_else(|| format!("No UPSED ESP32 bridge responded at ws://{}", rest))?;
+            (pn, st, "Wi-Fi WebSocket Bridge")
+        } else {
+            let st = probe_serial_bridge(rest).ok_or_else(|| {
+                format!("No UPSED ESP32 bridge responded on USB port '{}'", rest)
+            })?;
+            (format!("BRIDGE:{}", rest), st, "USB Serial Bridge")
+        }
+    } else if is_serial_path {
+        let st = probe_serial_bridge(trimmed).ok_or_else(|| {
+            format!("No UPSED ESP32 bridge responded on USB port '{}'", trimmed)
+        })?;
+        (format!("BRIDGE:{}", trimmed), st, "USB Serial Bridge")
+    } else {
+        let addr = trimmed
+            .trim_start_matches("ws://")
+            .trim_end_matches('/');
+        let host_with_port = if addr.contains(':') {
+            addr.to_string()
+        } else {
+            format!("{}:{}", addr, BRIDGE_DEFAULT_WS_PORT)
+        };
+        let (pn, st) = probe_ws_bridge(&host_with_port)
+            .or_else(|| {
+                fallback_ws_host.and_then(|fb| {
+                    if fb != addr {
+                        probe_ws_bridge(fb)
+                    } else {
+                        None
+                    }
+                })
+            })
+            .ok_or_else(|| {
+                format!("No UPSED ESP32 bridge responded at ws://{}", host_with_port)
+            })?;
+        (pn, st, "Wi-Fi WebSocket Bridge")
+    };
+
+    let active_match = active_devices.iter().find(|d| d.port_name == port_name);
+    let compat = is_bridge_fw_compatible(&status.fw, MIN_DIAGNOSTICS_BRIDGE_FW);
+    let mut match_reasons = vec![format!(
+        "Verified UPSED Bridge v{} via JSON-RPC ping ({} baud)",
+        status.fw,
+        if status.ups_baud > 0 { status.ups_baud } else { 2400 }
+    )];
+    if !compat {
+        match_reasons.push(format!(
+            "Firmware update required for Diagnostics (>= v{})",
+            MIN_DIAGNOSTICS_BRIDGE_FW
+        ));
+    }
+
+    Ok(DeviceCandidate {
+        candidate_id: format!("bridge:{}", port_name),
+        transport: CandidateTransport::Esp32Bridge,
+        port_name,
+        display_label: format!("ESP32 UPSED Bridge ({})", kind),
+        vid: None,
+        pid: None,
+        manufacturer: Some("UPSED".into()),
+        product: Some(kind.into()),
+        hid_usage_page: None,
+        hid_usage: None,
+        hid_interface: None,
+        hid_path: None,
+        serial_port_kind: None,
+        confidence: IdentificationConfidence::Confirmed,
+        is_likely_ups: true,
+        match_reasons,
+        is_actively_connected: active_match.is_some(),
+        confirmed_protocol_id: active_match.map(|d| d.protocol_id.clone()),
+        has_usb_serial: false,
+        bridge_fw: Some(status.fw),
+        bridge_mac: (!status.mac.trim().is_empty()).then_some(status.mac),
+    })
 }
 
 /// Inventories all serial ports, USB HID interfaces, and active ESP32 bridges

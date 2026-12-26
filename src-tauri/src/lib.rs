@@ -381,6 +381,11 @@ pub fn run() {
             commands::save_file_with_dialog,
             commands::notify_system_resume,
             commands::list_diagnostic_candidates,
+            commands::probe_diagnostic_bridge,
+            commands::enter_bridge_diagnostics,
+            commands::renew_bridge_diagnostics,
+            commands::exit_bridge_diagnostics,
+            commands::save_bridge_ups_baud,
             commands::run_candidate_diagnostics,
             commands::run_diagnostic_stage_command,
             commands::render_diagnostics_report_cmd

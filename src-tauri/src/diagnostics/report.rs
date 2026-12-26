@@ -277,6 +277,88 @@ pub fn render_diagnostics_report(
         md.push('\n');
     }
 
+    let mut json_bridge_ctx = Value::Null;
+    if let Some(bc) = analysis.bridge_context.as_ref() {
+        included_sections.push("ESP32 Bridge Metadata".into());
+        let mac_display = if options.include_local_port_path {
+            bc.raw_mac.as_deref().unwrap_or("Not reported")
+        } else {
+            "[REDACTED]"
+        };
+        let ssid_display = if options.include_local_port_path {
+            bc.raw_ssid.as_deref().unwrap_or("Not reported")
+        } else {
+            "[REDACTED]"
+        };
+        let ip_display = if options.include_local_port_path {
+            bc.raw_ip.as_deref().unwrap_or("Not reported")
+        } else {
+            "[REDACTED]"
+        };
+        let scrubbed_logs: Vec<String> = bc
+            .recent_ups_logs
+            .iter()
+            .map(|l| scrub_sensitive(l, analysis, options))
+            .collect();
+        let include_logs = options.include_bridge_logs && !scrubbed_logs.is_empty();
+        if !bc.recent_ups_logs.is_empty() {
+            if include_logs {
+                included_sections.push("Recent Bridge UART Logs".into());
+            } else {
+                redacted_fields.push("Recent Bridge UART Logs".into());
+            }
+        }
+
+        md.push_str(&format!(
+            "### ESP32 Bridge Context\n\n| Field | Value |\n| --- | --- |\n\
+| Bridge Firmware | `v{}` |\n\
+| Link Medium | `{}` |\n\
+| Active UART1 Baud | `{}` |\n\
+| Saved UART1 Baud | `{}` |\n\
+| Bridge Mode | `{}` |\n\
+| PSRAM Active | {} |\n\
+| Command Cache | {} hits / {} misses |\n\
+| Bridge MAC | {} |\n\
+| Wi-Fi SSID | {} |\n\
+| Bridge IP | {} |\n\n",
+            escape_md_cell(&bc.firmware_version),
+            escape_md_cell(&bc.active_transport),
+            bc.ups_baud,
+            bc.saved_ups_baud,
+            escape_md_cell(&bc.mode),
+            if bc.psram_active { "Yes" } else { "No" },
+            bc.cache_hits,
+            bc.cache_misses,
+            escape_md_cell(mac_display),
+            escape_md_cell(ssid_display),
+            escape_md_cell(ip_display),
+        ));
+
+        if include_logs {
+            md.push_str("### Recent Bridge UART Logs\n\n```text\n");
+            for line in &scrubbed_logs {
+                md.push_str(line);
+                md.push('\n');
+            }
+            md.push_str("```\n\n");
+        }
+
+        json_bridge_ctx = json!({
+            "firmware_version": bc.firmware_version,
+            "active_transport": bc.active_transport,
+            "ups_baud": bc.ups_baud,
+            "saved_ups_baud": bc.saved_ups_baud,
+            "mode": bc.mode,
+            "psram_active": bc.psram_active,
+            "cache_hits": bc.cache_hits,
+            "cache_misses": bc.cache_misses,
+            "mac": options.include_local_port_path.then(|| bc.raw_mac.clone()).flatten(),
+            "ssid": options.include_local_port_path.then(|| bc.raw_ssid.clone()).flatten(),
+            "ip": options.include_local_port_path.then(|| bc.raw_ip.clone()).flatten(),
+            "recent_ups_logs": include_logs.then_some(scrubbed_logs),
+        });
+    }
+
     md.push_str(&format!(
         "### Privacy & Redaction Disclosure\n\n- **Included:** {}\n- **Redacted:** {}\n",
         included_sections.join(", "),
@@ -316,6 +398,7 @@ pub fn render_diagnostics_report(
             "hid_usage_page": analysis.candidate.hid_usage_page,
             "hid_usage": analysis.candidate.hid_usage,
         },
+        "bridge_context": (!json_bridge_ctx.is_null()).then_some(json_bridge_ctx),
         "user_info": {
             "ups_brand_model": options.user_ups_brand_model.as_deref().map(|s| scrub_sensitive(s, analysis, options)),
             "notes": options.user_notes.as_deref().map(|s| scrub_sensitive(s, analysis, options)),

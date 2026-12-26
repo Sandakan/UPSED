@@ -53,6 +53,10 @@
     "capabilities": "Capacités du protocole",
     "baudTried": "Débits série testés : {{rates}}",
     "activeBaudNotice": "Le débit est verrouillé tant que ce port est activement surveillé. Déconnectez-le de la surveillance normale pour tester un autre débit.",
+    "bridgeLeaseBanner": "Mode diagnostic passerelle actif (FW v{{fw}}, {{baud}} bauds) — le polling Q1 autonome, le cache et TuyaLink MQTT sont en pause.",
+    "exitBridgeDiagBtn": "Quitter le mode diagnostic",
+    "bridgeBaudUnsavedHint": "Débit détecté : {{used}} bauds (enregistré dans la passerelle : {{saved}} bauds).",
+    "saveBridgeBaudBtn": "Enregistrer {{baud}} bauds dans la passerelle",
     "baudRateLabel": "Débit série manuel",
     "retryBaud": "Relancer à ce débit",
     "queryMatrixTitle": "Résultats des requêtes Stage T1 ({{count}})",
@@ -60,6 +64,27 @@
     "colOutcome": "Résultat",
     "colSummary": "Résumé / Erreur",
     "colTime": "Temps"
+  },
+  "bridgeProbe": {
+    "triggerBtn": "Trouver / Ajouter une passerelle ESP32",
+    "title": "Sonder une passerelle matérielle ESP32-S3",
+    "subtitle": "Vérifie uniquement via JSON-RPC bridge.ping — aucun octet envoyé à l'UART de l'onduleur.",
+    "wifiTab": "Wi-Fi / LAN",
+    "usbTab": "Série USB",
+    "wifiLabel": "Nom d'hôte ou adresse IP de la passerelle",
+    "usbLabel": "Port USB CDC de l'ESP32",
+    "probeBtn": "Sonder la passerelle",
+    "targetRequired": "Saisissez une adresse hôte/IP ou choisissez un port série USB."
+  },
+  "iotBaud": {
+    "title": "Débit UART1 de l'onduleur",
+    "subtitle": "Configure la vitesse série RS-232 entre la passerelle ESP32-S3 et l'onduleur (requiert FW passerelle v1.9.0+).",
+    "offline": "Passerelle hors ligne",
+    "currentLabel": "Actif : {{active}} bauds · Enregistré : {{saved}} bauds",
+    "selectAriaLabel": "Débit UART1 onduleur de la passerelle",
+    "saveBtn": "Enregistrer le débit",
+    "savedToast": "Débit {{baud}} bauds enregistré dans la mémoire NVS de la passerelle ESP32.",
+    "authPrompt": "Autoriser l'enregistrement du débit UART1 sur la passerelle ESP32"
   },
   "bench": {
     "title": "Banc de test manuel Stage T2–T4 (optionnel)",
@@ -101,7 +126,8 @@
     "optTelemetryShape": "Inclure la structure de télémétrie (valeurs masquées)",
     "optLiveTelemetry": "Inclure les valeurs numériques de télémétrie",
     "optSerialNumber": "Inclure le numéro de série matériel (QID)",
-    "optPortPath": "Inclure le chemin COM/USB local et l'IP du pont",
+    "optPortPath": "Inclure le chemin COM/USB local et IP/MAC/SSID passerelle",
+    "optBridgeLogs": "Inclure les journaux UART récents expurgés de la passerelle",
     "optManualTests": "Inclure les résultats manuels Stage T2–T4 ({{count}})",
     "consentLabel": "J'ai relu l'aperçu ci-dessus et j'accepte de partager ces diagnostics.",
     "copyBtn": "Copier MD",

@@ -3,6 +3,38 @@
 
 static unsigned long lastUpsCmdEndMs = 0;
 
+bool isSupportedUpsBaud(uint32_t baud) {
+    switch (baud) {
+        case 1200:
+        case 2400:
+        case 4800:
+        case 9600:
+        case 19200:
+        case 38400:
+        case 57600:
+        case 115200:
+            return true;
+        default:
+            return false;
+    }
+}
+
+bool reconfigureUpsUart(uint32_t baud) {
+    if (!isSupportedUpsBaud(baud)) {
+        return false;
+    }
+    UpsSerial.flush();
+    while (UpsSerial.available()) {
+        UpsSerial.read();
+    }
+    UpsSerial.end();
+    UpsSerial.begin(baud, SERIAL_8N1, UPS_RX_PIN, UPS_TX_PIN);
+    activeUpsBaud = baud;
+    lastUpsCmdEndMs = millis();
+    diagLog.info("[DIAG] UPS UART1 reconfigured to %lu baud", static_cast<unsigned long>(baud));
+    return true;
+}
+
 static String readUpsFrame() {
     String response = "";
     unsigned long startWait = millis();
@@ -25,6 +57,7 @@ static String readUpsFrame() {
 
 String executeUpsCommand(const String& rawCmd, bool isStandalonePoll) {
     (void)isStandalonePoll;
+    bool inDiag = (currentMode == MODE_DIAGNOSTICS);
     unsigned long now = millis();
     unsigned long elapsed = now - lastUpsCmdEndMs;
     if (elapsed < UPS_GUARD_DELAY_MS) {
@@ -50,8 +83,9 @@ String executeUpsCommand(const String& rawCmd, bool isStandalonePoll) {
 
     String response = readUpsFrame();
 
-    // 150ms retry logic for Megatec/P01 Q1 query (up to 2 retries, 3 attempts total)
-    if ((response.length() == 0 || response.startsWith("(NAK")) && cleanCmd == "Q1") {
+    // 150ms retry logic for Megatec/P01 Q1 query (up to 2 retries, 3 attempts total).
+    // Disabled in MODE_DIAGNOSTICS so baud probing & diagnostics report accurate single-attempt outcomes.
+    if (!inDiag && (response.length() == 0 || response.startsWith("(NAK")) && cleanCmd == "Q1") {
         for (int retry = 1; retry <= 2; retry++) {
             delay(150);
             while (UpsSerial.available()) {
@@ -72,6 +106,10 @@ String executeUpsCommand(const String& rawCmd, bool isStandalonePoll) {
 
     lastUpsCmdEndMs = millis();
 
+    if (inDiag) {
+        return response;
+    }
+
     if (response.length() == 0 || response.startsWith("(NAK")) {
         ledController.setUpsState(UPS_LED_ERROR);
         if (cleanCmd == "Q1") {
@@ -79,20 +117,22 @@ String executeUpsCommand(const String& rawCmd, bool isStandalonePoll) {
         } else if (upsTelemetry.valid && UpsCommandCache::isStaticIdentityQuery(cleanCmd)) {
             cmdCache.put(cleanCmd, response, true);
         }
-    } else if (response.startsWith("(")) {
+    } else if (response.startsWith("(") || response.startsWith("#")) {
         if (UpsCommandCache::isReadOnlyQuery(cleanCmd)) {
             cmdCache.put(cleanCmd, response, false);
         } else {
             cmdCache.invalidateDynamic();
         }
 
-        if (cleanCmd == "Q1") {
-            upsTelemetry.parseQ1Response(response);
-            tuyaController.updateContextState(upsTelemetry, currentMode == MODE_PROXY);
-        } else if (cleanCmd == "QSK1") {
-            upsTelemetry.parseQskResponse(1, response);
-        } else if (cleanCmd == "QSK2") {
-            upsTelemetry.parseQskResponse(2, response);
+        if (response.startsWith("(")) {
+            if (cleanCmd == "Q1") {
+                upsTelemetry.parseQ1Response(response);
+                tuyaController.updateContextState(upsTelemetry, currentMode == MODE_PROXY);
+            } else if (cleanCmd == "QSK1") {
+                upsTelemetry.parseQskResponse(1, response);
+            } else if (cleanCmd == "QSK2") {
+                upsTelemetry.parseQskResponse(2, response);
+            }
         }
 
         if (!UpsCommandCache::isReadOnlyQuery(cleanCmd) && !inPostCmdSync) {
@@ -105,12 +145,14 @@ String executeUpsCommand(const String& rawCmd, bool isStandalonePoll) {
             }
         }
 
-        int lastSpace = response.lastIndexOf(' ');
-        if (lastSpace > 0 && (response.length() - lastSpace - 1) == 8) {
-            char utilityFailBit = response.charAt(lastSpace + 1);
-            if (utilityFailBit == '1') {
-                ledController.setUpsState(UPS_LED_ON_BATTERY);
-                return response;
+        if (response.startsWith("(")) {
+            int lastSpace = response.lastIndexOf(' ');
+            if (lastSpace > 0 && (response.length() - lastSpace - 1) == 8) {
+                char utilityFailBit = response.charAt(lastSpace + 1);
+                if (utilityFailBit == '1') {
+                    ledController.setUpsState(UPS_LED_ON_BATTERY);
+                    return response;
+                }
             }
         }
         ledController.setUpsState(UPS_LED_HEALTHY);

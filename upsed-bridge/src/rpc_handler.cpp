@@ -74,7 +74,7 @@ void handleJsonRpcRequest(const String& jsonLine, String& jsonResponseOut, int c
     const char* method = reqDoc["method"] | "";
 
     lastDesktopContactMs = millis();
-    if (currentMode != MODE_OTA && currentMode != MODE_OTA_PENDING) {
+    if (currentMode != MODE_OTA && currentMode != MODE_OTA_PENDING && currentMode != MODE_DIAGNOSTICS) {
         if (currentMode != MODE_PROXY) {
             diagLog.info("[MODE] Switched to PROXY mode (desktop contact)");
         }
@@ -92,15 +92,23 @@ void handleJsonRpcRequest(const String& jsonLine, String& jsonResponseOut, int c
             JsonObject errObj = resDoc["error"].to<JsonObject>();
             errObj["code"] = -32602;
             errObj["message"] = "Missing 'cmd' parameter";
+        } else if (currentMode == MODE_DIAGNOSTICS &&
+                   (activeDiagToken.isEmpty() ||
+                    strcmp(reqDoc["params"]["diag_token"] | "", activeDiagToken.c_str()) != 0)) {
+            JsonObject errObj = resDoc["error"].to<JsonObject>();
+            errObj["code"] = -32001;
+            errObj["message"] = "Bridge busy in diagnostics mode";
         } else {
-            bool forceRefresh = reqDoc["params"]["force_refresh"] | false;
+            bool forceRefresh = (currentMode == MODE_DIAGNOSTICS)
+                ? true
+                : (reqDoc["params"]["force_refresh"] | false);
             String cachedRaw;
             unsigned long cachedAgeMs = 0;
             bool isNegative = false;
             uint32_t cachedRtcTs = 0;
 
             if (!forceRefresh && cmdCache.get(String(cmd), cachedRaw, cachedAgeMs, isNegative, cachedRtcTs)) {
-                if (isNegative || cachedRaw.length() == 0) {
+                if (cachedRaw.length() == 0) {
                     JsonObject errObj = resDoc["error"].to<JsonObject>();
                     errObj["code"] = -32000;
                     errObj["message"] = "UPS serial read timeout (cached)";
@@ -116,7 +124,7 @@ void handleJsonRpcRequest(const String& jsonLine, String& jsonResponseOut, int c
                 }
             } else {
                 String upsReply = executeUpsCommand(String(cmd), false);
-                if (String(cmd) == "Q1") {
+                if (currentMode != MODE_DIAGNOSTICS && String(cmd) == "Q1") {
                     lastMasterPollMs = millis();
                 }
                 if (upsReply.length() == 0) {
@@ -124,7 +132,7 @@ void handleJsonRpcRequest(const String& jsonLine, String& jsonResponseOut, int c
                     errObj["code"] = -32000;
                     errObj["message"] = "UPS serial read timeout";
                 } else {
-                    if (!UpsCommandCache::isReadOnlyQuery(String(cmd))) {
+                    if (currentMode != MODE_DIAGNOSTICS && !UpsCommandCache::isReadOnlyQuery(String(cmd))) {
                         String source = (clientNum >= 0 && clientNum < BRIDGE_WS_SERVER_SLOTS)
                             ? ("ws:" + wsClients[clientNum].ip)
                             : "usb";
@@ -251,6 +259,9 @@ void handleJsonRpcRequest(const String& jsonLine, String& jsonResponseOut, int c
         result["remaining"] = backlogStore.count();
     }
     else if (strcmp(method, "bridge.startOta") == 0) {
+        if (currentMode == MODE_DIAGNOSTICS) {
+            exitDiagnosticsMode("diagnostics_preempted_by_ota");
+        }
         if (clientNum < 0) {
             startOtaMode();
             JsonObject result = resDoc["result"].to<JsonObject>();
@@ -265,6 +276,125 @@ void handleJsonRpcRequest(const String& jsonLine, String& jsonResponseOut, int c
             result["ota_pending"] = true;
             result["approval_timeout_sec"] = BRIDGE_OTA_APPROVAL_TIMEOUT_MS / 1000UL;
             result["ip"] = (WiFi.status() == WL_CONNECTED) ? WiFi.localIP().toString() : "";
+        }
+    }
+    else if (strcmp(method, "bridge.enterDiagnostics") == 0) {
+        if (currentMode == MODE_OTA || currentMode == MODE_OTA_PENDING) {
+            JsonObject errObj = resDoc["error"].to<JsonObject>();
+            errObj["code"] = -32002;
+            errObj["message"] = "Bridge is currently in OTA update mode";
+        } else {
+            unsigned long leaseMs = reqDoc["params"]["lease_ms"] | BRIDGE_DIAG_DEFAULT_LEASE_MS;
+            if (leaseMs < BRIDGE_DIAG_MIN_LEASE_MS) leaseMs = BRIDGE_DIAG_MIN_LEASE_MS;
+            if (leaseMs > BRIDGE_DIAG_MAX_LEASE_MS) leaseMs = BRIDGE_DIAG_MAX_LEASE_MS;
+
+            const char* existingTok = reqDoc["params"]["diag_token"] | "";
+            if (currentMode == MODE_DIAGNOSTICS) {
+                if (strlen(existingTok) > 0 && renewDiagnosticsMode(String(existingTok), leaseMs)) {
+                    JsonObject result = resDoc["result"].to<JsonObject>();
+                    result["diag_token"] = activeDiagToken;
+                    result["lease_ms"] = leaseMs;
+                    result["ups_baud"] = activeUpsBaud;
+                    result["saved_ups_baud"] = savedUpsBaud;
+                } else {
+                    JsonObject errObj = resDoc["error"].to<JsonObject>();
+                    errObj["code"] = -32001;
+                    errObj["message"] = "Bridge busy in diagnostics mode";
+                }
+            } else {
+                String tok = enterDiagnosticsMode(leaseMs);
+                JsonObject result = resDoc["result"].to<JsonObject>();
+                result["diag_token"] = tok;
+                result["lease_ms"] = leaseMs;
+                result["ups_baud"] = activeUpsBaud;
+                result["saved_ups_baud"] = savedUpsBaud;
+            }
+        }
+    }
+    else if (strcmp(method, "bridge.renewDiagnostics") == 0) {
+        const char* tok = reqDoc["params"]["diag_token"] | "";
+        unsigned long leaseMs = reqDoc["params"]["lease_ms"] | BRIDGE_DIAG_DEFAULT_LEASE_MS;
+        if (leaseMs < BRIDGE_DIAG_MIN_LEASE_MS) leaseMs = BRIDGE_DIAG_MIN_LEASE_MS;
+        if (leaseMs > BRIDGE_DIAG_MAX_LEASE_MS) leaseMs = BRIDGE_DIAG_MAX_LEASE_MS;
+
+        if (!renewDiagnosticsMode(String(tok), leaseMs)) {
+            JsonObject errObj = resDoc["error"].to<JsonObject>();
+            errObj["code"] = -32001;
+            errObj["message"] = "Invalid or expired diagnostics lease token";
+        } else {
+            long remMs = static_cast<long>(diagLeaseExpiryMs - millis());
+            JsonObject result = resDoc["result"].to<JsonObject>();
+            result["diag_token"] = activeDiagToken;
+            result["lease_ms"] = leaseMs;
+            result["remaining_sec"] = (remMs > 0) ? ((static_cast<unsigned long>(remMs) + 999UL) / 1000UL) : 0UL;
+            result["ups_baud"] = activeUpsBaud;
+            result["saved_ups_baud"] = savedUpsBaud;
+        }
+    }
+    else if (strcmp(method, "bridge.exitDiagnostics") == 0) {
+        if (currentMode != MODE_DIAGNOSTICS) {
+            JsonObject result = resDoc["result"].to<JsonObject>();
+            result["exited"] = true;
+            result["ups_baud"] = activeUpsBaud;
+            result["saved_ups_baud"] = savedUpsBaud;
+        } else {
+            const char* tok = reqDoc["params"]["diag_token"] | "";
+            if (activeDiagToken.isEmpty() || strcmp(tok, activeDiagToken.c_str()) != 0) {
+                JsonObject errObj = resDoc["error"].to<JsonObject>();
+                errObj["code"] = -32001;
+                errObj["message"] = "Invalid diagnostics lease token";
+            } else {
+                exitDiagnosticsMode("diagnostics_exited");
+                JsonObject result = resDoc["result"].to<JsonObject>();
+                result["exited"] = true;
+                result["ups_baud"] = activeUpsBaud;
+                result["saved_ups_baud"] = savedUpsBaud;
+            }
+        }
+    }
+    else if (strcmp(method, "bridge.setUpsBaud") == 0) {
+        uint32_t baud = reqDoc["params"]["baud"] | 0;
+        bool persist = reqDoc["params"]["persist"] | false;
+        const char* tok = reqDoc["params"]["diag_token"] | "";
+
+        if (!isSupportedUpsBaud(baud)) {
+            JsonObject errObj = resDoc["error"].to<JsonObject>();
+            errObj["code"] = -32602;
+            errObj["message"] = "Unsupported UPS UART1 baud rate";
+        } else if (currentMode == MODE_OTA || currentMode == MODE_OTA_PENDING) {
+            JsonObject errObj = resDoc["error"].to<JsonObject>();
+            errObj["code"] = -32002;
+            errObj["message"] = "Bridge is currently in OTA update mode";
+        } else if (persist) {
+            if (currentMode == MODE_DIAGNOSTICS &&
+                (activeDiagToken.isEmpty() || strcmp(tok, activeDiagToken.c_str()) != 0)) {
+                JsonObject errObj = resDoc["error"].to<JsonObject>();
+                errObj["code"] = -32001;
+                errObj["message"] = "Bridge busy in diagnostics mode";
+            } else {
+                prefs.begin("upsed-conf", false);
+                prefs.putUInt("ups_baud", baud);
+                prefs.end();
+                savedUpsBaud = baud;
+                reconfigureUpsUart(baud);
+                cmdCache.clear();
+                diagLog.info("[DIAG] Persisted UPS UART1 baud rate %lu to NVS flash", static_cast<unsigned long>(baud));
+                broadcastBridgeStatusChanged("ups_baud_changed");
+                JsonObject result = resDoc["result"].to<JsonObject>();
+                populateStatusObject(result);
+            }
+        } else {
+            if (currentMode != MODE_DIAGNOSTICS ||
+                activeDiagToken.isEmpty() ||
+                strcmp(tok, activeDiagToken.c_str()) != 0) {
+                JsonObject errObj = resDoc["error"].to<JsonObject>();
+                errObj["code"] = -32001;
+                errObj["message"] = "Ephemeral baud changes require an active diagnostics lease token";
+            } else {
+                reconfigureUpsUart(baud);
+                JsonObject result = resDoc["result"].to<JsonObject>();
+                populateStatusObject(result);
+            }
         }
     }
     else if (strcmp(method, "bridge.pollOtaApproval") == 0) {

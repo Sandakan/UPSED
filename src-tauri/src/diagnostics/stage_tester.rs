@@ -156,6 +156,22 @@ pub fn execute_manual_stage_test_on_transport(
     })
 }
 
+struct BridgeDiagOwnedStageTransport<'a> {
+    bridge: &'a mut BridgeTransport,
+    diag_token: Option<&'a str>,
+}
+
+impl SerialTransport for BridgeDiagOwnedStageTransport<'_> {
+    fn send_command(&mut self, cmd_str: &str) -> Result<String, ProtocolError> {
+        self.bridge
+            .send_command_diagnostics(cmd_str, self.diag_token)
+    }
+
+    fn port_name(&self) -> &str {
+        self.bridge.port_name()
+    }
+}
+
 /// Dispatches a manual Stage T2–T4 test command, reusing `MultiPortManager`'s
 /// transport lock when already connected so active monitoring never contends.
 pub fn run_manual_stage_test(
@@ -163,6 +179,8 @@ pub fn run_manual_stage_test(
     manager: &MultiPortManager,
     fallback_gate: &CommandGate,
 ) -> Result<ManualStageTestEntry, String> {
+    use crate::serial::bridge_adapter::{is_bridge_fw_compatible, MIN_DIAGNOSTICS_BRIDGE_FW};
+
     if manager.is_connected(&req.port_name) {
         // Clone CommandGate and release its mutex BEFORE acquiring the transport lock
         // to preserve the same gate-before-transport lock order used by send_command.
@@ -170,6 +188,29 @@ pub fn run_manual_stage_test(
             .get_gate(&req.port_name)
             .map(|g_arc| g_arc.lock().unwrap().clone())
             .unwrap_or_else(|| fallback_gate.clone());
+
+        if req.transport == CandidateTransport::Esp32Bridge {
+            let status = manager
+                .with_bridge_transport(Some(&req.port_name), |b, _| b.ping())
+                .map_err(|e| e.to_string())?;
+            if !is_bridge_fw_compatible(&status.fw, MIN_DIAGNOSTICS_BRIDGE_FW) {
+                return Err(format!(
+                    "ESP32 Bridge firmware v{} does not support Diagnostics (requires v{} or newer).",
+                    status.fw, MIN_DIAGNOSTICS_BRIDGE_FW
+                ));
+            }
+            return manager
+                .with_bridge_transport(Some(&req.port_name), |bridge, _key| {
+                    let mut wrapped = BridgeDiagOwnedStageTransport {
+                        bridge,
+                        diag_token: req.diag_token.as_deref(),
+                    };
+                    execute_manual_stage_test_on_transport(&mut wrapped, req, &active_gate)
+                        .map_err(ProtocolError::DeviceError)
+                })
+                .map_err(|e| e.to_string());
+        }
+
         let (_, result) = manager
             .with_device_transport(&req.port_name, |transport, _info| {
                 execute_manual_stage_test_on_transport(transport, req, &active_gate)
@@ -182,7 +223,18 @@ pub fn run_manual_stage_test(
         CandidateTransport::Esp32Bridge => {
             let mut transport =
                 BridgeTransport::open(&req.port_name, None).map_err(|e| e.to_string())?;
-            execute_manual_stage_test_on_transport(&mut transport, req, fallback_gate)
+            let status = transport.ping().map_err(|e| e.to_string())?;
+            if !is_bridge_fw_compatible(&status.fw, MIN_DIAGNOSTICS_BRIDGE_FW) {
+                return Err(format!(
+                    "ESP32 Bridge firmware v{} does not support Diagnostics (requires v{} or newer).",
+                    status.fw, MIN_DIAGNOSTICS_BRIDGE_FW
+                ));
+            }
+            let mut wrapped = BridgeDiagOwnedStageTransport {
+                bridge: &mut transport,
+                diag_token: req.diag_token.as_deref(),
+            };
+            execute_manual_stage_test_on_transport(&mut wrapped, req, fallback_gate)
         }
         CandidateTransport::UsbHid => {
             let mut transport = if let Some(path_str) = req.hid_path.as_deref() {

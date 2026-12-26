@@ -428,6 +428,7 @@ pub fn analyze_transport(
         capabilities,
         readback_values: readback,
         queries,
+        bridge_context: None,
         app_version: env!("CARGO_PKG_VERSION").to_string(),
         os_name: std::env::consts::OS.to_string(),
         os_arch: std::env::consts::ARCH.to_string(),
@@ -456,6 +457,7 @@ fn open_error_analysis(
         capabilities: None,
         readback_values: DiagnosticReadbackValues::default(),
         queries: Vec::new(),
+        bridge_context: None,
         app_version: env!("CARGO_PKG_VERSION").to_string(),
         os_name: std::env::consts::OS.to_string(),
         os_arch: std::env::consts::ARCH.to_string(),
@@ -472,7 +474,7 @@ impl SerialTransport for ActiveManagerTransport<'_> {
     fn send_command(&mut self, cmd_str: &str) -> Result<String, ProtocolError> {
         self.manager
             .with_device_transport(self.port_name, |transport, _dev| {
-                transport.send_command(cmd_str)
+                transport.send_command_force_refresh(cmd_str, true)
             })
             .and_then(|(_, res)| res)
     }
@@ -482,13 +484,283 @@ impl SerialTransport for ActiveManagerTransport<'_> {
     }
 }
 
-/// Analyzes a selected candidate using strictly Stage T1 read-only commands.
-/// Reuses `MultiPortManager`'s transport per query if the device is already connected.
-pub fn analyze_candidate(
+struct BridgeDiagManagerTransport<'a> {
+    manager: &'a MultiPortManager,
+    port_name: &'a str,
+    diag_token: Option<&'a str>,
+}
+
+impl SerialTransport for BridgeDiagManagerTransport<'_> {
+    fn send_command(&mut self, cmd_str: &str) -> Result<String, ProtocolError> {
+        self.manager
+            .with_bridge_transport(Some(self.port_name), |bridge, _key| {
+                bridge.send_command_diagnostics(cmd_str, self.diag_token)
+            })
+    }
+
+    fn port_name(&self) -> &str {
+        self.port_name
+    }
+}
+
+struct BridgeDiagOwnedTransport<'a> {
+    bridge: &'a mut BridgeTransport,
+    diag_token: Option<&'a str>,
+}
+
+impl SerialTransport for BridgeDiagOwnedTransport<'_> {
+    fn send_command(&mut self, cmd_str: &str) -> Result<String, ProtocolError> {
+        self.bridge
+            .send_command_diagnostics(cmd_str, self.diag_token)
+    }
+
+    fn port_name(&self) -> &str {
+        self.bridge.port_name()
+    }
+}
+
+fn build_bridge_context(
+    status: &crate::serial::bridge_adapter::BridgeStatus,
+) -> crate::diagnostics::types::BridgeDiagnosticContext {
+    let recent_ups_logs: Vec<String> = crate::serial::bridge_adapter::get_bridge_log_buffer()
+        .lock()
+        .ok()
+        .map(|buf| {
+            buf.iter()
+                .filter(|e| {
+                    e.msg.contains("[UPS]")
+                        || e.msg.contains("[DIAG]")
+                        || e.source == "ESP32-FW"
+                })
+                .rev()
+                .take(25)
+                .map(|e| format!("[{}] [{}] {}", e.level, e.source, e.msg))
+                .collect::<Vec<_>>()
+                .into_iter()
+                .rev()
+                .collect()
+        })
+        .unwrap_or_default();
+
+    crate::diagnostics::types::BridgeDiagnosticContext {
+        firmware_version: status.fw.clone(),
+        active_transport: status.active_transport.clone(),
+        ups_baud: if status.ups_baud > 0 { status.ups_baud } else { 2400 },
+        saved_ups_baud: if status.saved_ups_baud > 0 {
+            status.saved_ups_baud
+        } else {
+            2400
+        },
+        mode: status.mode.clone(),
+        psram_active: status.psram_active,
+        cache_hits: status.cache_hits,
+        cache_misses: status.cache_misses,
+        raw_mac: (!status.mac.trim().is_empty()).then(|| status.mac.clone()),
+        raw_ssid: (!status.ssid.trim().is_empty()).then(|| status.ssid.clone()),
+        raw_ip: (!status.ip.trim().is_empty()).then(|| status.ip.clone()),
+        recent_ups_logs,
+    }
+}
+
+fn build_bridge_baud_list(manual_baud_rate: Option<u32>, saved_baud: u32) -> Vec<u32> {
+    if let Some(b) = manual_baud_rate {
+        return vec![b];
+    }
+    let mut rates = Vec::new();
+    for b in [saved_baud, 2400, 9600] {
+        if b > 0 && !rates.contains(&b) {
+            rates.push(b);
+        }
+    }
+    rates
+}
+
+fn analyze_bridge_candidate(
     candidate: &DeviceCandidate,
     manual_baud_rate: Option<u32>,
+    external_diag_token: Option<&str>,
     manager: &MultiPortManager,
 ) -> DiagnosticAnalysis {
+    use crate::serial::bridge_adapter::{is_bridge_fw_compatible, MIN_DIAGNOSTICS_BRIDGE_FW};
+
+    let is_active = manager.is_connected(&candidate.port_name);
+
+    if is_active {
+        let status = match manager.with_bridge_transport(Some(&candidate.port_name), |b, _| b.ping()) {
+            Ok(st) => st,
+            Err(e) => return open_error_analysis(candidate, Vec::new(), e.to_string()),
+        };
+
+        if !is_bridge_fw_compatible(&status.fw, MIN_DIAGNOSTICS_BRIDGE_FW) {
+            return open_error_analysis(
+                candidate,
+                Vec::new(),
+                format!(
+                    "ESP32 Bridge firmware v{} does not support Diagnostics (requires v{} or newer). Update firmware in IoT Bridge → Firmware & OTA.",
+                    status.fw, MIN_DIAGNOSTICS_BRIDGE_FW
+                ),
+            );
+        }
+
+        let mut owned_token: Option<String> = None;
+        if external_diag_token.is_none() {
+            match manager.with_bridge_transport(Some(&candidate.port_name), |b, _| {
+                b.enter_diagnostics(Some(60_000))
+            }) {
+                Ok(lease) => owned_token = Some(lease.diag_token),
+                Err(e) => return open_error_analysis(candidate, Vec::new(), e.to_string()),
+            }
+        }
+        let active_tok = external_diag_token.or(owned_token.as_deref());
+
+        let baud_list = build_bridge_baud_list(manual_baud_rate, status.saved_ups_baud);
+        let mut current_baud = status.ups_baud;
+        let mut tried = Vec::new();
+        let mut last_analysis: Option<DiagnosticAnalysis> = None;
+
+        for baud in baud_list {
+            if baud != current_baud {
+                let set_res = manager.with_bridge_transport(Some(&candidate.port_name), |b, _| {
+                    b.set_ups_baud(baud, false, active_tok)
+                });
+                match set_res {
+                    Ok(_) => current_baud = baud,
+                    Err(e) => {
+                        if let Some(ref tok) = owned_token {
+                            let _ = manager.with_bridge_transport(Some(&candidate.port_name), |b, _| {
+                                b.exit_diagnostics(tok)
+                            });
+                        }
+                        return open_error_analysis(candidate, tried, e.to_string());
+                    }
+                }
+            }
+            tried.push(baud);
+            let mut transport = BridgeDiagManagerTransport {
+                manager,
+                port_name: &candidate.port_name,
+                diag_token: active_tok,
+            };
+            let mut analysis =
+                analyze_transport(&mut transport, candidate, tried.clone(), Some(baud));
+            let mut ctx = build_bridge_context(&status);
+            ctx.ups_baud = baud;
+            analysis.bridge_context = Some(ctx);
+            if analysis.identification_status != IdentificationConfidence::Unidentified {
+                if let Some(ref tok) = owned_token {
+                    let _ = manager.with_bridge_transport(Some(&candidate.port_name), |b, _| {
+                        b.exit_diagnostics(tok)
+                    });
+                }
+                return analysis;
+            }
+            last_analysis = Some(analysis);
+        }
+
+        if let Some(ref tok) = owned_token {
+            let _ = manager.with_bridge_transport(Some(&candidate.port_name), |b, _| {
+                b.exit_diagnostics(tok)
+            });
+        }
+
+        if let Some(mut analysis) = last_analysis {
+            analysis.baud_rates_tried = tried;
+            analysis
+        } else {
+            open_error_analysis(candidate, tried, "No valid bridge baud rates to probe".into())
+        }
+    } else {
+        let mut bridge = match BridgeTransport::open(&candidate.port_name, None) {
+            Ok(b) => b,
+            Err(e) => return open_error_analysis(candidate, Vec::new(), e.to_string()),
+        };
+
+        let status = match bridge.ping() {
+            Ok(st) => st,
+            Err(e) => return open_error_analysis(candidate, Vec::new(), e.to_string()),
+        };
+
+        if !is_bridge_fw_compatible(&status.fw, MIN_DIAGNOSTICS_BRIDGE_FW) {
+            return open_error_analysis(
+                candidate,
+                Vec::new(),
+                format!(
+                    "ESP32 Bridge firmware v{} does not support Diagnostics (requires v{} or newer). Update firmware in IoT Bridge → Firmware & OTA.",
+                    status.fw, MIN_DIAGNOSTICS_BRIDGE_FW
+                ),
+            );
+        }
+
+        let mut owned_token: Option<String> = None;
+        if external_diag_token.is_none() {
+            match bridge.enter_diagnostics(Some(60_000)) {
+                Ok(lease) => owned_token = Some(lease.diag_token),
+                Err(e) => return open_error_analysis(candidate, Vec::new(), e.to_string()),
+            }
+        }
+        let active_tok = external_diag_token
+            .map(str::to_string)
+            .or_else(|| owned_token.clone());
+
+        let baud_list = build_bridge_baud_list(manual_baud_rate, status.saved_ups_baud);
+        let mut current_baud = status.ups_baud;
+        let mut tried = Vec::new();
+        let mut last_analysis: Option<DiagnosticAnalysis> = None;
+
+        for baud in baud_list {
+            if baud != current_baud {
+                if let Err(e) = bridge.set_ups_baud(baud, false, active_tok.as_deref()) {
+                    if let Some(ref tok) = owned_token {
+                        let _ = bridge.exit_diagnostics(tok);
+                    }
+                    return open_error_analysis(candidate, tried, e.to_string());
+                }
+                current_baud = baud;
+            }
+            tried.push(baud);
+            let mut transport = BridgeDiagOwnedTransport {
+                bridge: &mut bridge,
+                diag_token: active_tok.as_deref(),
+            };
+            let mut analysis =
+                analyze_transport(&mut transport, candidate, tried.clone(), Some(baud));
+            let mut ctx = build_bridge_context(&status);
+            ctx.ups_baud = baud;
+            analysis.bridge_context = Some(ctx);
+            if analysis.identification_status != IdentificationConfidence::Unidentified {
+                if let Some(ref tok) = owned_token {
+                    let _ = bridge.exit_diagnostics(tok);
+                }
+                return analysis;
+            }
+            last_analysis = Some(analysis);
+        }
+
+        if let Some(ref tok) = owned_token {
+            let _ = bridge.exit_diagnostics(tok);
+        }
+
+        if let Some(mut analysis) = last_analysis {
+            analysis.baud_rates_tried = tried;
+            analysis
+        } else {
+            open_error_analysis(candidate, tried, "No valid bridge baud rates to probe".into())
+        }
+    }
+}
+
+/// Analyzes a selected candidate using strictly Stage T1 read-only commands.
+/// For `Esp32Bridge`, enforces firmware `>= 1.9.0`, uses `force_refresh`, and probes UART1 baud rates.
+pub fn analyze_candidate_with_diag_token(
+    candidate: &DeviceCandidate,
+    manual_baud_rate: Option<u32>,
+    diag_token: Option<&str>,
+    manager: &MultiPortManager,
+) -> DiagnosticAnalysis {
+    if candidate.transport == CandidateTransport::Esp32Bridge {
+        return analyze_bridge_candidate(candidate, manual_baud_rate, diag_token, manager);
+    }
+
     if manager.is_connected(&candidate.port_name) {
         let mut transport = ActiveManagerTransport {
             manager,
@@ -498,10 +770,7 @@ pub fn analyze_candidate(
     }
 
     match candidate.transport {
-        CandidateTransport::Esp32Bridge => match BridgeTransport::open(&candidate.port_name, None) {
-            Ok(mut transport) => analyze_transport(&mut transport, candidate, Vec::new(), None),
-            Err(e) => open_error_analysis(candidate, Vec::new(), e.to_string()),
-        },
+        CandidateTransport::Esp32Bridge => unreachable!(),
         CandidateTransport::UsbHid => {
             let opened = if let Some(path_str) = candidate.hid_path.as_deref() {
                 match CString::new(path_str) {
@@ -555,4 +824,13 @@ pub fn analyze_candidate(
             }
         }
     }
+}
+
+/// Backwards-compatible wrapper delegating to `analyze_candidate_with_diag_token`.
+pub fn analyze_candidate(
+    candidate: &DeviceCandidate,
+    manual_baud_rate: Option<u32>,
+    manager: &MultiPortManager,
+) -> DiagnosticAnalysis {
+    analyze_candidate_with_diag_token(candidate, manual_baud_rate, None, manager)
 }

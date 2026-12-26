@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.9.0] - 2026-12-26
+
+### Added
+- **Leased Diagnostics Mode (`MODE_DIAGNOSTICS`):** Added `bridge.enterDiagnostics`, `bridge.renewDiagnostics`, and `bridge.exitDiagnostics` JSON-RPC methods with a 15–120s auto-expiring lease and ephemeral session token (`diag_token`). While active, autonomous `Q1` polling, post-command settle bursts, `cmdCache`, and TuyaLink MQTT/interlock are paused, non-owning `ups.cmd` requests are rejected with `-32001`, and the RGB LED displays a cyan-white breathing wave.
+- **Configurable & Probeable UPS UART1 Baud Rate:** Added `ups_baud` NVS persistence (`upsed-conf`, default `2400`, allowlisted `1200`–`115200`) and `bridge.setUpsBaud` supporting ephemeral diagnostics probing (auto-restored on exit/lease expiry) and persistent updates.
+
+### Fixed
+- **Megatec `I` / `F` Queries & `#`-Prefixed Replies:** Recognized `I` and `F` as read-only static identity queries in `cmd_cache.h` and accepted `#`-prefixed replies in `ups_uart.cpp` without triggering false `bridge.cmdExecuted` broadcasts or post-command `Q1` settle bursts.
+- **Cached `(NAK` Error Misclassification:** Returned cached `(NAK` responses in `ups.cmd` as `{ "raw": "(NAK", "cached": true }` instead of JSON-RPC `-32000` timeout errors.
+- **ESP-IDF 6 / mbedTLS 4 (`espressif32@9.0.0`) Build Compatibility:** Guarded renamed IEEE 802.11 Wi-Fi disconnect reason constants in `diag_log.h` with `ESP_IDF_VERSION` and switched `tuya_mqtt.h` HMAC-SHA256 signing to PSA Crypto (`psa_mac_compute`) when `MBEDTLS_VERSION_MAJOR >= 4`, preserving compatibility with older toolchains.
+
+---
+
 ## [1.8.1] - 2026-12-06
 
 ### Fixed

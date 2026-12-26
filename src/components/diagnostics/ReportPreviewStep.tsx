@@ -43,6 +43,7 @@ const DEFAULT_REDACTION: RedactionOptions = {
   include_serial_number: false,
   include_local_port_path: false,
   include_manual_stage_tests: true,
+  include_bridge_logs: false,
   user_ups_brand_model: '',
   user_notes: '',
 };
@@ -197,6 +198,12 @@ export const ReportPreviewStep: React.FC<ReportPreviewStepProps> = ({
     { key: 'include_serial_number', label: t('diagnostics:report.optSerialNumber') },
     { key: 'include_local_port_path', label: t('diagnostics:report.optPortPath') },
   ];
+  if (analysis.bridge_context) {
+    redactionToggles.push({
+      key: 'include_bridge_logs',
+      label: t('diagnostics:report.optBridgeLogs'),
+    });
+  }
   if (manualTests.length > 0) {
     redactionToggles.push({
       key: 'include_manual_stage_tests',

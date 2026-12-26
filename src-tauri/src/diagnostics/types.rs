@@ -37,6 +37,32 @@ pub struct DeviceCandidate {
     pub is_actively_connected: bool,
     pub confirmed_protocol_id: Option<String>,
     pub has_usb_serial: bool,
+    #[serde(default)]
+    pub bridge_fw: Option<String>,
+    #[serde(default)]
+    pub bridge_mac: Option<String>,
+}
+
+/// Non-sensitive & raw bridge metadata captured during ESP32 Bridge diagnostics.
+/// Raw MAC, SSID, and IP are scrubbed in reports unless `include_local_port_path` is enabled.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct BridgeDiagnosticContext {
+    pub firmware_version: String,
+    pub active_transport: String,
+    pub ups_baud: u32,
+    pub saved_ups_baud: u32,
+    pub mode: String,
+    pub psram_active: bool,
+    pub cache_hits: u64,
+    pub cache_misses: u64,
+    #[serde(default)]
+    pub raw_mac: Option<String>,
+    #[serde(default)]
+    pub raw_ssid: Option<String>,
+    #[serde(default)]
+    pub raw_ip: Option<String>,
+    #[serde(default)]
+    pub recent_ups_logs: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -105,6 +131,8 @@ pub struct DiagnosticAnalysis {
     pub capabilities: Option<DeviceCapabilities>,
     pub readback_values: DiagnosticReadbackValues,
     pub queries: Vec<DiagnosticQueryResult>,
+    #[serde(default)]
+    pub bridge_context: Option<BridgeDiagnosticContext>,
     pub app_version: String,
     pub os_name: String,
     pub os_arch: String,
@@ -131,6 +159,8 @@ pub struct ManualStageTestRequest {
     pub command: VoltronicCommand,
     pub allow_outside_protocol_family: bool,
     pub t4_confirmed: bool,
+    #[serde(default)]
+    pub diag_token: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -160,6 +190,8 @@ pub struct RedactionOptions {
     pub include_serial_number: bool,
     pub include_local_port_path: bool,
     pub include_manual_stage_tests: bool,
+    #[serde(default)]
+    pub include_bridge_logs: bool,
     pub user_ups_brand_model: Option<String>,
     pub user_notes: Option<String>,
 }
@@ -175,6 +207,7 @@ impl Default for RedactionOptions {
             include_serial_number: false,
             include_local_port_path: false,
             include_manual_stage_tests: true,
+            include_bridge_logs: false,
             user_ups_brand_model: None,
             user_notes: None,
         }

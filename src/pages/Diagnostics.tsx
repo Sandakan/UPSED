@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Stethoscope, HelpCircle } from 'lucide-react';
 import { api } from '../lib/tauri';
+import { useAuth } from '../lib/auth';
 import type {
   DeviceCandidate,
   DiagnosticAnalysis,
@@ -19,14 +20,21 @@ import { hasSeenDiagnosticsIntro } from '../components/diagnostics/DiagnosticsHe
 
 type WizardStep = 'inventory' | 'analysis' | 'report';
 
+interface ActiveBridgeLease {
+  portName: string;
+  diagToken: string;
+}
+
 export interface DiagnosticsProps {
   onOpenHelp?: () => void;
 }
 
 export const Diagnostics: React.FC<DiagnosticsProps> = ({ onOpenHelp }) => {
   const { t } = useTranslation(['diagnostics']);
+  const auth = useAuth();
   const [step, setStep] = useState<WizardStep>('inventory');
   const [candidates, setCandidates] = useState<DeviceCandidate[]>([]);
+  const [probedBridges, setProbedBridges] = useState<DeviceCandidate[]>([]);
   const [removedCandidates, setRemovedCandidates] = useState<DeviceCandidate[]>([]);
   const [changeMap, setChangeMap] = useState<Record<string, ChangeStatus>>({});
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
@@ -34,6 +42,8 @@ export const Diagnostics: React.FC<DiagnosticsProps> = ({ onOpenHelp }) => {
   const [manualTests, setManualTests] = useState<ManualStageTestEntry[]>([]);
   const [restoreBaselines, setRestoreBaselines] = useState<Record<string, number | boolean>>({});
   const [showTestBench, setShowTestBench] = useState(false);
+  const [bridgeLease, setBridgeLease] = useState<ActiveBridgeLease | null>(null);
+  const [isSavingBaud, setIsSavingBaud] = useState(false);
 
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -44,10 +54,60 @@ export const Diagnostics: React.FC<DiagnosticsProps> = ({ onOpenHelp }) => {
   const didAutoOpenHelpRef = useRef(false);
   const analysisRunIdRef = useRef(0);
   const sessionIdRef = useRef(0);
+  const bridgeLeaseRef = useRef<ActiveBridgeLease | null>(null);
   const [activeSessionId, setActiveSessionId] = useState(0);
 
+  bridgeLeaseRef.current = bridgeLease;
+
+  const mergedCandidates = React.useMemo(() => {
+    const map = new Map<string, DeviceCandidate>();
+    for (const c of candidates) map.set(c.candidate_id, c);
+    for (const b of probedBridges) {
+      if (!map.has(b.candidate_id)) {
+        map.set(b.candidate_id, b);
+      }
+    }
+    return Array.from(map.values());
+  }, [candidates, probedBridges]);
+
   const selectedCandidate =
-    candidates.find((c) => c.candidate_id === selectedCandidateId) ?? null;
+    mergedCandidates.find((c) => c.candidate_id === selectedCandidateId) ?? null;
+
+  const releaseBridgeLease = useCallback(async () => {
+    const active = bridgeLeaseRef.current;
+    if (!active) return;
+    bridgeLeaseRef.current = null;
+    setBridgeLease(null);
+    try {
+      await api.exitBridgeDiagnostics(active.portName, active.diagToken);
+    } catch {
+      // Bridge lease also auto-expires on firmware side.
+    }
+  }, []);
+
+  // Auto-release any active bridge diagnostics lease on unmount.
+  useEffect(() => {
+    return () => {
+      const active = bridgeLeaseRef.current;
+      if (active) {
+        bridgeLeaseRef.current = null;
+        void api.exitBridgeDiagnostics(active.portName, active.diagToken).catch(() => {});
+      }
+    };
+  }, []);
+
+  // Periodically renew active bridge diagnostics lease while on Step 2.
+  useEffect(() => {
+    if (step !== 'analysis' || !bridgeLease) return;
+    const interval = setInterval(() => {
+      void api
+        .renewBridgeDiagnostics(bridgeLease.portName, bridgeLease.diagToken, 120000)
+        .catch(() => {
+          setBridgeLease(null);
+        });
+    }, 45000);
+    return () => clearInterval(interval);
+  }, [step, bridgeLease]);
 
   useEffect(() => {
     if (didAutoOpenHelpRef.current) return;
@@ -115,8 +175,38 @@ export const Diagnostics: React.FC<DiagnosticsProps> = ({ onOpenHelp }) => {
     const runId = ++analysisRunIdRef.current;
     setError(null);
     setIsAnalyzing(true);
+
+    let diagTokenToUse: string | null = null;
     try {
-      const result = await api.runCandidateDiagnostics(cand, manualBaud ?? null);
+      if (cand.transport === 'Esp32Bridge') {
+        if (bridgeLeaseRef.current && bridgeLeaseRef.current.portName === cand.port_name) {
+          diagTokenToUse = bridgeLeaseRef.current.diagToken;
+        } else {
+          if (bridgeLeaseRef.current) {
+            await releaseBridgeLease();
+          }
+          const lease = await api.enterBridgeDiagnostics(cand.port_name, 120000);
+          if (runId !== analysisRunIdRef.current) {
+            void api.exitBridgeDiagnostics(cand.port_name, lease.diag_token).catch(() => {});
+            return;
+          }
+          const nextLease: ActiveBridgeLease = {
+            portName: cand.port_name,
+            diagToken: lease.diag_token,
+          };
+          bridgeLeaseRef.current = nextLease;
+          setBridgeLease(nextLease);
+          diagTokenToUse = lease.diag_token;
+        }
+      } else if (bridgeLeaseRef.current) {
+        await releaseBridgeLease();
+      }
+
+      const result = await api.runCandidateDiagnostics(
+        cand,
+        manualBaud ?? null,
+        diagTokenToUse
+      );
       if (runId !== analysisRunIdRef.current) return;
       setAnalysis(result);
       if (manualBaud === undefined) {
@@ -137,7 +227,37 @@ export const Diagnostics: React.FC<DiagnosticsProps> = ({ onOpenHelp }) => {
     }
   };
 
+  const handleSaveBridgeBaud = (baud: number) => {
+    if (!analysis || analysis.candidate.transport !== 'Esp32Bridge') return;
+    const portName = analysis.candidate.port_name;
+    const token = bridgeLeaseRef.current?.diagToken ?? null;
+    void auth.requireAuth(async () => {
+      setIsSavingBaud(true);
+      setError(null);
+      try {
+        const updatedStatus = await api.saveBridgeUpsBaud(baud, portName, token);
+        setAnalysis((prev) =>
+          prev && prev.bridge_context
+            ? {
+                ...prev,
+                bridge_context: {
+                  ...prev.bridge_context,
+                  ups_baud: updatedStatus.ups_baud ?? baud,
+                  saved_ups_baud: updatedStatus.saved_ups_baud ?? baud,
+                },
+              }
+            : prev
+        );
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setIsSavingBaud(false);
+      }
+    }, `Authorize saving ${baud} baud to ESP32 Bridge NVS flash`);
+  };
+
   const handleCancelAndReset = () => {
+    void releaseBridgeLease();
     analysisRunIdRef.current += 1;
     const nextSession = ++sessionIdRef.current;
     setActiveSessionId(nextSession);
@@ -244,7 +364,7 @@ export const Diagnostics: React.FC<DiagnosticsProps> = ({ onOpenHelp }) => {
       >
         {step === 'inventory' && (
           <CandidateInventoryStep
-            candidates={candidates}
+            candidates={mergedCandidates}
             removedCandidates={removedCandidates}
             changeMap={changeMap}
             selectedCandidate={selectedCandidate}
@@ -254,6 +374,12 @@ export const Diagnostics: React.FC<DiagnosticsProps> = ({ onOpenHelp }) => {
             onRefresh={() => void refreshInventory(false)}
             onSelect={(cand) => setSelectedCandidateId(cand?.candidate_id ?? null)}
             onAnalyze={(cand) => void handleAnalyze(cand)}
+            onBridgeFound={(cand) =>
+              setProbedBridges((prev) => [
+                cand,
+                ...prev.filter((b) => b.candidate_id !== cand.candidate_id),
+              ])
+            }
           />
         )}
 
@@ -261,10 +387,22 @@ export const Diagnostics: React.FC<DiagnosticsProps> = ({ onOpenHelp }) => {
           <AnalysisResultsStep
             analysis={analysis}
             isReanalyzing={isAnalyzing}
+            bridgeLeaseActive={Boolean(
+              bridgeLease && bridgeLease.portName === analysis.candidate.port_name
+            )}
+            isSavingBaud={isSavingBaud}
+            onExitBridgeDiagnostics={() => void releaseBridgeLease()}
+            onSaveBridgeBaud={handleSaveBridgeBaud}
             onRerunWithBaud={(baud) => void handleAnalyze(analysis.candidate, baud)}
             onOpenTestBench={() => setShowTestBench((v) => !v)}
-            onContinueToReport={() => setStep('report')}
-            onBack={() => setStep('inventory')}
+            onContinueToReport={() => {
+              void releaseBridgeLease();
+              setStep('report');
+            }}
+            onBack={() => {
+              void releaseBridgeLease();
+              setStep('inventory');
+            }}
             showTestBench={showTestBench}
           >
             {showTestBench && (
@@ -272,6 +410,11 @@ export const Diagnostics: React.FC<DiagnosticsProps> = ({ onOpenHelp }) => {
                 analysis={analysis}
                 manualTests={manualTests}
                 sessionId={activeSessionId}
+                bridgeDiagToken={
+                  bridgeLease && bridgeLease.portName === analysis.candidate.port_name
+                    ? bridgeLease.diagToken
+                    : null
+                }
                 restoreBaselines={restoreBaselines}
                 onSaveBaseline={handleSaveBaseline}
                 onAddTestResult={handleAddTestResult}

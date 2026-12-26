@@ -16,6 +16,24 @@ pub const BRIDGE_SERIAL_BAUD: u32 = 115200;
 pub const BRIDGE_DEFAULT_WS_PORT: u16 = 81;
 pub const BRIDGE_DEFAULT_MDNS_HOST: &str = "upsed-bridge.local";
 pub const MIN_SUPPORTED_BRIDGE_FW: &str = "1.0.0";
+pub const MIN_DIAGNOSTICS_BRIDGE_FW: &str = "1.9.0";
+pub const VALID_BRIDGE_UPS_BAUDS: &[u32] =
+    &[1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200];
+
+fn default_ups_baud() -> u32 {
+    2400
+}
+
+pub fn validate_bridge_ups_baud(baud: u32) -> Result<u32, ProtocolError> {
+    if VALID_BRIDGE_UPS_BAUDS.contains(&baud) {
+        Ok(baud)
+    } else {
+        Err(ProtocolError::InvalidParameter(format!(
+            "Unsupported ESP32 bridge UPS UART1 baud rate '{}' (allowed: {:?})",
+            baud, VALID_BRIDGE_UPS_BAUDS
+        )))
+    }
+}
 
 pub fn parse_version_triplet(s: &str) -> Vec<u32> {
     let clean = s.trim_start_matches(|c: char| !c.is_ascii_digit());
@@ -166,6 +184,27 @@ pub struct BridgeStatus {
     pub proxy_stealth_type: String,
     #[serde(default = "default_ten")]
     pub proxy_stealth_dim_pct: u8,
+
+    // UPS UART1 Baud Rate & Diagnostics Mode Telemetry (v1.9.0+)
+    #[serde(default = "default_ups_baud")]
+    pub ups_baud: u32,
+    #[serde(default = "default_ups_baud")]
+    pub saved_ups_baud: u32,
+    #[serde(default)]
+    pub diagnostics_active: bool,
+    #[serde(default)]
+    pub diagnostics_remaining_sec: u64,
+}
+
+/// Lease metadata returned by `bridge.enterDiagnostics` / `bridge.renewDiagnostics`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BridgeDiagnosticsLease {
+    pub diag_token: String,
+    pub lease_ms: u64,
+    #[serde(default = "default_ups_baud")]
+    pub ups_baud: u32,
+    #[serde(default = "default_ups_baud")]
+    pub saved_ups_baud: u32,
 }
 
 /// Configuration and live state of the ESP32-S3 TuyaLink MQTT Controller.
@@ -1201,6 +1240,138 @@ impl BridgeTransport {
         Ok(status)
     }
 
+    fn ensure_diagnostics_fw_supported(&mut self) -> Result<BridgeStatus, ProtocolError> {
+        let status = self.ping()?;
+        if !is_bridge_fw_compatible(&status.fw, MIN_DIAGNOSTICS_BRIDGE_FW) {
+            return Err(ProtocolError::DeviceError(format!(
+                "ESP32 Bridge firmware v{} does not support Diagnostics (requires v{} or newer). Update firmware in IoT Bridge → Firmware & OTA.",
+                status.fw, MIN_DIAGNOSTICS_BRIDGE_FW
+            )));
+        }
+        Ok(status)
+    }
+
+    pub fn enter_diagnostics(
+        &mut self,
+        lease_ms: Option<u64>,
+    ) -> Result<BridgeDiagnosticsLease, ProtocolError> {
+        self.ensure_diagnostics_fw_supported()?;
+        let clamped = lease_ms.unwrap_or(120_000).clamp(15_000, 120_000);
+        let (val, _) = self.call_rpc_with_timeout(
+            "bridge.enterDiagnostics",
+            json!({ "lease_ms": clamped }),
+            Duration::from_millis(3000),
+        )?;
+        serde_json::from_value(val).map_err(|e| {
+            ProtocolError::ParseError(format!("Invalid bridge.enterDiagnostics response: {}", e))
+        })
+    }
+
+    pub fn renew_diagnostics(
+        &mut self,
+        diag_token: &str,
+        lease_ms: Option<u64>,
+    ) -> Result<BridgeDiagnosticsLease, ProtocolError> {
+        let clamped = lease_ms.unwrap_or(120_000).clamp(15_000, 120_000);
+        let (val, _) = self.call_rpc_with_timeout(
+            "bridge.renewDiagnostics",
+            json!({ "diag_token": diag_token, "lease_ms": clamped }),
+            Duration::from_millis(3000),
+        )?;
+        serde_json::from_value(val).map_err(|e| {
+            ProtocolError::ParseError(format!("Invalid bridge.renewDiagnostics response: {}", e))
+        })
+    }
+
+    pub fn exit_diagnostics(&mut self, diag_token: &str) -> Result<(), ProtocolError> {
+        let _ = self.call_rpc_with_timeout(
+            "bridge.exitDiagnostics",
+            json!({ "diag_token": diag_token }),
+            Duration::from_millis(3000),
+        )?;
+        Ok(())
+    }
+
+    pub fn set_ups_baud(
+        &mut self,
+        baud: u32,
+        persist: bool,
+        diag_token: Option<&str>,
+    ) -> Result<BridgeStatus, ProtocolError> {
+        validate_bridge_ups_baud(baud)?;
+        self.ensure_diagnostics_fw_supported()?;
+        let mut params = json!({ "baud": baud, "persist": persist });
+        if let Some(tok) = diag_token.filter(|s| !s.is_empty()) {
+            params["diag_token"] = json!(tok);
+        }
+        let (val, medium) = self.call_rpc_with_timeout(
+            "bridge.setUpsBaud",
+            params,
+            Duration::from_millis(3000),
+        )?;
+        let mut status: BridgeStatus = serde_json::from_value(val).map_err(|e| {
+            ProtocolError::ParseError(format!("Invalid bridge.setUpsBaud response: {}", e))
+        })?;
+        status.active_transport = medium;
+        status.enrich_compatibility();
+        if let Ok(mut guard) = self.last_status.lock() {
+            *guard = Some(status.clone());
+        }
+        Ok(status)
+    }
+
+    /// Sends a live, uncached UPS command over the bridge during Diagnostics Mode.
+    /// Always sets `force_refresh: true` and passes `diag_token` if leased.
+    pub fn send_command_diagnostics(
+        &mut self,
+        cmd_str: &str,
+        diag_token: Option<&str>,
+    ) -> Result<String, ProtocolError> {
+        if let Ok(guard) = self.last_status.lock() {
+            if let Some(ref st) = *guard {
+                if !is_bridge_fw_compatible(&st.fw, MIN_DIAGNOSTICS_BRIDGE_FW) {
+                    return Err(ProtocolError::DeviceError(format!(
+                        "ESP32 Bridge firmware v{} does not support Diagnostics (requires v{} or newer).",
+                        st.fw, MIN_DIAGNOSTICS_BRIDGE_FW
+                    )));
+                }
+            }
+        }
+
+        let clean_cmd = cmd_str.trim_end_matches(['\r', '\n']);
+        let mut params = json!({ "cmd": clean_cmd, "force_refresh": true });
+        if let Some(tok) = diag_token.filter(|s| !s.is_empty()) {
+            params["diag_token"] = json!(tok);
+        }
+        let (result, _) = match self.call_rpc("ups.cmd", params) {
+            Ok(res) => res,
+            Err(ProtocolError::Timeout)
+                if clean_cmd == "Q"
+                    || clean_cmd == "CT"
+                    || clean_cmd == "BZON"
+                    || clean_cmd == "BZOFF" =>
+            {
+                return Ok("(OK".into());
+            }
+            Err(e) => return Err(e),
+        };
+
+        let raw = result
+            .get("raw")
+            .and_then(|v| v.as_str())
+            .ok_or_else(|| {
+                ProtocolError::ParseError("Missing 'raw' field in bridge ups.cmd response".into())
+            })?
+            .trim()
+            .to_string();
+
+        if raw.starts_with("(NAK") {
+            return Err(ProtocolError::CommandNak);
+        }
+
+        Ok(raw)
+    }
+
     pub fn call_rpc(
         &mut self,
         method: &str,
@@ -2104,6 +2275,9 @@ pub fn parse_jsonrpc_doc(doc: &Value) -> Result<Value, ProtocolError> {
             if code == -32000 {
                 return Err(ProtocolError::Timeout);
             }
+            if code == -32001 || code == -32002 {
+                return Err(ProtocolError::DeviceError(msg.to_string()));
+            }
             return Err(ProtocolError::IoError(format!(
                 "Bridge RPC error ({}): {}",
                 code, msg
@@ -2787,5 +2961,43 @@ mod tests {
         assert!(validate_tuya_reporting_params("eco", 10, 8).is_err());
         assert!(validate_tuya_reporting_params("eco", 4000, 8).is_err());
         assert!(validate_tuya_reporting_params("eco", 900, 0).is_err());
+    }
+
+    #[test]
+    fn test_bridge_v190_diagnostics_and_baud_validation() {
+        let json_str = r#"{
+            "bridge": "UPSED_BRIDGE_V1",
+            "fw": "1.9.0",
+            "mode": "diagnostics",
+            "ups_baud": 9600,
+            "saved_ups_baud": 2400,
+            "diagnostics_active": true,
+            "diagnostics_remaining_sec": 115
+        }"#;
+        let status: BridgeStatus = serde_json::from_str(json_str)
+            .expect("BridgeStatus v1.9.0 JSON must deserialize cleanly");
+        assert_eq!(status.mode, "diagnostics");
+        assert_eq!(status.ups_baud, 9600);
+        assert_eq!(status.saved_ups_baud, 2400);
+        assert!(status.diagnostics_active);
+        assert_eq!(status.diagnostics_remaining_sec, 115);
+
+        assert!(!is_bridge_fw_compatible("1.8.1", MIN_DIAGNOSTICS_BRIDGE_FW));
+        assert!(is_bridge_fw_compatible("1.9.0", MIN_DIAGNOSTICS_BRIDGE_FW));
+        assert!(is_bridge_fw_compatible("2.0.0", MIN_DIAGNOSTICS_BRIDGE_FW));
+
+        assert_eq!(validate_bridge_ups_baud(2400).unwrap(), 2400);
+        assert_eq!(validate_bridge_ups_baud(9600).unwrap(), 9600);
+        assert_eq!(validate_bridge_ups_baud(115200).unwrap(), 115200);
+        assert!(validate_bridge_ups_baud(0).is_err());
+        assert!(validate_bridge_ups_baud(14400).is_err());
+
+        let busy_err = parse_jsonrpc_doc(&json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "error": { "code": -32001, "message": "Bridge busy in diagnostics mode" }
+        }))
+        .unwrap_err();
+        assert!(matches!(busy_err, ProtocolError::DeviceError(_)));
     }
 }

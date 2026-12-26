@@ -102,6 +102,39 @@ pub(crate) fn scrub_ipv4_like(input: &str) -> String {
     out
 }
 
+pub(crate) fn scrub_mac_like(input: &str) -> String {
+    let bytes = input.as_bytes();
+    if bytes.len() < 17 {
+        return input.to_string();
+    }
+    let mut out = String::with_capacity(input.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if i + 17 <= bytes.len() {
+            let slice = &bytes[i..i + 17];
+            let sep = slice[2];
+            let prev_ok = i == 0 || !bytes[i - 1].is_ascii_alphanumeric();
+            let next_ok = i + 17 == bytes.len() || !bytes[i + 17].is_ascii_alphanumeric();
+            let is_mac = prev_ok
+                && next_ok
+                && (sep == b':' || sep == b'-')
+                && [2, 5, 8, 11, 14].iter().all(|&idx| slice[idx] == sep)
+                && [0, 1, 3, 4, 6, 7, 9, 10, 12, 13, 15, 16]
+                    .iter()
+                    .all(|&idx| slice[idx].is_ascii_hexdigit());
+            if is_mac {
+                out.push_str("[REDACTED-MAC]");
+                i += 17;
+                continue;
+            }
+        }
+        let ch = input[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
+
 pub(crate) fn scrub_sensitive(
     text: &str,
     analysis: &DiagnosticAnalysis,
@@ -136,6 +169,33 @@ pub(crate) fn scrub_sensitive(
                 s = s.replace(hp, "[REDACTED-PATH]");
             }
         }
+        if let Some(mac) = analysis.candidate.bridge_mac.as_deref() {
+            let clean = mac.trim();
+            if clean.len() >= 6 {
+                s = s.replace(clean, "[REDACTED-MAC]");
+            }
+        }
+        if let Some(bc) = analysis.bridge_context.as_ref() {
+            if let Some(mac) = bc.raw_mac.as_deref() {
+                let clean = mac.trim();
+                if clean.len() >= 6 {
+                    s = s.replace(clean, "[REDACTED-MAC]");
+                }
+            }
+            if let Some(ssid) = bc.raw_ssid.as_deref() {
+                let clean = ssid.trim();
+                if clean.len() >= 2 {
+                    s = s.replace(clean, "[REDACTED-SSID]");
+                }
+            }
+            if let Some(ip) = bc.raw_ip.as_deref() {
+                let clean = ip.trim();
+                if !clean.is_empty() {
+                    s = s.replace(clean, "[REDACTED-IP]");
+                }
+            }
+        }
+        s = scrub_mac_like(&s);
         s = scrub_ipv4_like(&s);
     }
 

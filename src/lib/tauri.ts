@@ -302,13 +302,41 @@ export const api = {
   listDiagnosticCandidates: () =>
     invoke<import('./types').DeviceCandidate[]>('list_diagnostic_candidates'),
 
+  probeDiagnosticBridge: (target: string) =>
+    invoke<import('./types').DeviceCandidate>('probe_diagnostic_bridge', { target }),
+
+  enterBridgeDiagnostics: (portName: string, leaseMs?: number) =>
+    invoke<import('./types').BridgeDiagnosticsLease>('enter_bridge_diagnostics', {
+      portName,
+      leaseMs: leaseMs ?? null,
+    }),
+
+  renewBridgeDiagnostics: (portName: string, diagToken: string, leaseMs?: number) =>
+    invoke<import('./types').BridgeDiagnosticsLease>('renew_bridge_diagnostics', {
+      portName,
+      diagToken,
+      leaseMs: leaseMs ?? null,
+    }),
+
+  exitBridgeDiagnostics: (portName: string, diagToken: string) =>
+    invoke<void>('exit_bridge_diagnostics', { portName, diagToken }),
+
+  saveBridgeUpsBaud: (baud: number, portName?: string | null, diagToken?: string | null) =>
+    invoke<BridgeStatus>('save_bridge_ups_baud', {
+      portName: portName ?? null,
+      baud,
+      diagToken: diagToken ?? null,
+    }),
+
   runCandidateDiagnostics: (
     candidate: import('./types').DeviceCandidate,
-    manualBaudRate?: number | null
+    manualBaudRate?: number | null,
+    diagToken?: string | null
   ) =>
     invoke<import('./types').DiagnosticAnalysis>('run_candidate_diagnostics', {
       candidate,
       manualBaudRate: manualBaudRate ?? null,
+      diagToken: diagToken ?? null,
     }),
 
   runDiagnosticStageCommand: (request: import('./types').ManualStageTestRequest) =>

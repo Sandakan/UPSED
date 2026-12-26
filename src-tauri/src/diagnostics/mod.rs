@@ -6,10 +6,10 @@ pub mod report;
 pub mod stage_tester;
 pub mod types;
 
-pub use analyzer::{analyze_candidate, analyze_transport};
+pub use analyzer::{analyze_candidate, analyze_candidate_with_diag_token, analyze_transport};
 pub use inventory::{
     classify_hid_metadata, classify_serial_metadata, diff_inventory_snapshots,
-    list_diagnostic_candidates,
+    list_diagnostic_candidates, probe_bridge_candidate,
 };
 pub use report::render_diagnostics_report;
 pub use stage_tester::{
