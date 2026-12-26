@@ -139,6 +139,8 @@ export type VoltronicCommand =
   | { type: 'QueryDeviceId' }
   | { type: 'QueryFirmwareVersion' }
   | { type: 'QueryBatteryVoltage' }
+  | { type: 'QueryUpsInfo' }
+  | { type: 'QueryRatingMegatec' }
   | { type: 'QueryPStatus' }
   | { type: 'QueryPWarning' }
   | { type: 'QueryPRating' }
@@ -414,6 +416,134 @@ export interface BridgeRejectedEvent {
   activeClients: number;
   maxClients: number;
   host: string;
+}
+
+export type CandidateTransport = 'Serial' | 'UsbHid' | 'Esp32Bridge';
+export type IdentificationConfidence = 'Confirmed' | 'Likely' | 'Ambiguous' | 'Unidentified';
+export type QueryPhase = 'CoreIdentity' | 'ModelAndRating' | 'StatusAndCapabilities';
+export type QueryOutcome =
+  | 'Supported'
+  | 'UnsupportedNak'
+  | 'Timeout'
+  | 'ParseFailed'
+  | 'TransportError'
+  | 'SkippedByProtocol';
+export type PhysicalObservation = 'NotRecorded' | 'Expected' | 'NoEffect' | 'Unexpected';
+
+export interface DeviceCandidate {
+  candidate_id: string;
+  transport: CandidateTransport;
+  port_name: string;
+  display_label: string;
+  vid?: number | null;
+  pid?: number | null;
+  manufacturer?: string | null;
+  product?: string | null;
+  hid_usage_page?: number | null;
+  hid_usage?: number | null;
+  hid_interface?: number | null;
+  hid_path?: string | null;
+  serial_port_kind?: string | null;
+  confidence: IdentificationConfidence;
+  is_likely_ups: boolean;
+  match_reasons: string[];
+  is_actively_connected: boolean;
+  confirmed_protocol_id?: string | null;
+  has_usb_serial: boolean;
+}
+
+export interface DiagnosticQueryResult {
+  command_code: string;
+  command_name: string;
+  phase: QueryPhase;
+  outcome: QueryOutcome;
+  parsed_summary?: string | null;
+  raw_response?: string | null;
+  contains_sensitive_data: boolean;
+  error_detail?: string | null;
+  duration_ms: number;
+}
+
+export interface DiagnosticReadbackValues {
+  bypass_high_v?: number | null;
+  bypass_low_v?: number | null;
+  bypass_high_hz?: number | null;
+  bypass_low_hz?: number | null;
+  eco_high_v?: number | null;
+  eco_low_v?: number | null;
+  alarm_enabled?: boolean | null;
+}
+
+export interface DiagnosticAnalysis {
+  candidate: DeviceCandidate;
+  identification_status: IdentificationConfidence;
+  status_explanation: string;
+  baud_rates_tried: number[];
+  baud_rate_used?: number | null;
+  confirmed_protocol_id?: string | null;
+  firmware_version?: string | null;
+  model_name?: string | null;
+  manufacturer_reported?: string | null;
+  hardware_signature?: string | null;
+  serial_number_detected: boolean;
+  raw_serial_number?: string | null;
+  capabilities?: DeviceCapabilities | null;
+  readback_values: DiagnosticReadbackValues;
+  queries: DiagnosticQueryResult[];
+  app_version: string;
+  os_name: string;
+  os_arch: string;
+  generated_at_utc: string;
+}
+
+export interface ManualStageTestRequest {
+  candidate_id: string;
+  port_name: string;
+  transport: CandidateTransport;
+  hid_path?: string | null;
+  identification_status: IdentificationConfidence;
+  detected_protocol_id?: string | null;
+  baud_rate?: number | null;
+  command: VoltronicCommand;
+  allow_outside_protocol_family: boolean;
+  t4_confirmed: boolean;
+}
+
+export interface ManualStageTestEntry {
+  id: string;
+  stage: UnlockStage;
+  command_code: string;
+  command_name: string;
+  parameter_summary: string;
+  protocol_override_used: boolean;
+  outcome: QueryOutcome;
+  raw_response?: string | null;
+  error_detail?: string | null;
+  duration_ms: number;
+  executed_at_utc: string;
+  observation: PhysicalObservation;
+  observation_note?: string | null;
+}
+
+export interface RedactionOptions {
+  include_firmware: boolean;
+  include_usb_strings: boolean;
+  include_sanitized_raw_responses: boolean;
+  include_telemetry_structure: boolean;
+  include_live_telemetry_values: boolean;
+  include_serial_number: boolean;
+  include_local_port_path: boolean;
+  include_manual_stage_tests: boolean;
+  user_ups_brand_model?: string | null;
+  user_notes?: string | null;
+}
+
+export interface RenderedDiagnosticsReport {
+  title: string;
+  markdown: string;
+  json: string;
+  included_sections: string[];
+  redacted_fields: string[];
 }
 
 

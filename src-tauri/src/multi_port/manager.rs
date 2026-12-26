@@ -721,4 +721,39 @@ impl MultiPortManager {
 
         f(bridge, key)
     }
+
+    /// Executes a closure against an already-connected device's locked transport
+    /// without disconnecting active monitoring, returning both the device metadata
+    /// and the closure's result.
+    pub fn with_device_transport<F, R>(
+        &self,
+        port_or_ups_id: &str,
+        f: F,
+    ) -> Result<(DiscoveredDevice, R), ProtocolError>
+    where
+        F: FnOnce(&mut dyn SerialTransport, &DiscoveredDevice) -> R,
+    {
+        let (info, transport_arc) = {
+            let devs = self.devices.lock().unwrap();
+            let device = devs
+                .get(port_or_ups_id)
+                .or_else(|| {
+                    devs.values().find(|d| {
+                        d.info.unique_id == port_or_ups_id
+                            || d.ups_id.as_deref() == Some(port_or_ups_id)
+                    })
+                })
+                .ok_or_else(|| {
+                    ProtocolError::DeviceError(format!("Device on {} not found", port_or_ups_id))
+                })?;
+
+            (device.info.clone(), Arc::clone(&device.transport))
+        };
+
+        let mut transport = transport_arc
+            .lock()
+            .map_err(|_| ProtocolError::DeviceError("Transport lock poisoned".into()))?;
+        let res = f(&mut **transport, &info);
+        Ok((info, res))
+    }
 }

@@ -49,7 +49,7 @@ impl SerialTransport for PhysicalSerialPort {
             .flush()
             .map_err(|e| ProtocolError::IoError(format!("Flush failed: {}", e)))?;
 
-        let mut buffer = [0u8; 64];
+        let mut buffer = [0u8; 256];
         let mut total_read = 0;
         let start = std::time::Instant::now();
 

@@ -169,7 +169,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         openLoginModal(action, failMsg);
       }
     } else if (currentStatus?.authenticated) {
-      await action();
+      openLoginModal(
+        action,
+        'Re-enter your credentials to authorize this Stage T4 power operation.'
+      );
     } else {
       openLoginModal(action);
     }

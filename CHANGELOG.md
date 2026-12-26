@@ -11,6 +11,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.5.0] - 2026-12-25
+
+### Added
+- **Device Identification & Diagnostics Page:** Added a dedicated **Diagnostics** view in the sidebar (directly above **Settings**), plus quick links in `DeviceConnectModal` and **Settings → Device Identification & Diagnostics**.
+- **Metadata-Only Inventory & Live Plug/Unplug Detection:** Lists OS serial/COM ports, USB HID interfaces, and active ESP32 bridges using strictly OS metadata (zero bytes transmitted), separating **Likely UPS Candidates** from collapsible **Other Devices** with live `+ Plugged In` / `- Unplugged` / `Replugged` indicators and a guided **Help Me Find My UPS (Unplug & Replug)** assistant.
+- **Tiered Stage T1 Read-Only Analyzer & Megatec `I`/`F` Support:** Added strongly-typed `QueryUpsInfo` (`I`) and `QueryRatingMegatec` (`F`) commands and parsers, active transport lock reuse via `MultiPortManager::with_device_transport`, automatic `[2400, 9600]` serial baud detection, and manual baud-rate override retries.
+- **Opt-In Manual Stage T2–T4 Command Test Bench:** Allows users on `Confirmed` (or warned `Ambiguous`) devices to test individual typed Stage T2, T3 (with read-back pre-fill & **Restore Previous Value**), and Stage T4 commands (behind explicit unloaded-UPS opt-in, checklist, `TypedConfirmModal`, and fresh verification) with quick-abort (`CT`/`CS`) buttons and inline physical observation logging.
+- **Privacy-First Redaction Preview & User-Assisted Submission:** Generates Markdown and `upsed-diagnostics/v1` JSON reports with `QID` serial numbers, local port/USB/bridge paths, IPs, and live telemetry numeric values redacted by default, toggleable per-field redaction controls, explicit review consent, **Open Pre-filled GitHub Issue** (`.github/ISSUE_TEMPLATE/ups-diagnostics.yml`), **Send via Email**, **Copy MD**, and `.md`/`.json` export.
+- **Frontend Component & Unit Test Suite:** Added Vitest + Testing Library (`npm test`) and integrated it into CI alongside `npm run build`.
+
+### Changed
+- **Support Contact Metadata:** Added `bugs.email` in `package.json` and exported `SUPPORT_EMAIL` / `DIAGNOSTICS_ISSUE_URL` from `src/lib/repo.ts`.
+- **Full `en` & `fr` Localization:** Added the `diagnostics` translation namespace and updated `nav`, `modals`, and `settings` locale files.
+
+### Fixed
+- **RS-232 Response Buffer Truncation:** Increased `PhysicalSerialPort::send_command` read buffer from 64 bytes to 256 bytes so full `QPIGS`, `QPIRI`, `QGS`, and `QMD` responses are not truncated over serial connections.
+- **HID Live Enumeration Refresh:** Added `RefreshAndInspectApi` / `with_refreshed_hid_api` and refreshed the HID device list prior to `PortName` opens so newly plugged USB HID UPS devices are detected immediately.
+
+### Security
+- **Backend Stage T4 Fresh-Verification Window:** Tracked `last_verified_at` separately from sliding session activity in `AuthManager` and added `CommandGate::check_fresh_verification` (≤60s) enforced by `run_diagnostic_stage_command`, alongside `USER_ACTION` SQLite audit logging.
+
+---
+
 ## [0.4.1] - 2026-12-06
 
 ### Added

@@ -12,9 +12,14 @@ import { Config } from './pages/Config';
 import { History } from './pages/History';
 import { Events } from './pages/Events';
 import { IoT } from './pages/IoT';
+import { Diagnostics } from './pages/Diagnostics';
 import { Settings, SettingsHandle } from './pages/Settings';
 import { UpsedToaster } from './components/UpsedToaster';
 import { AboutModal } from './components/AboutModal';
+import {
+  DiagnosticsHelpModal,
+  markDiagnosticsIntroSeen,
+} from './components/diagnostics/DiagnosticsHelpModal';
 import { LoginModal } from './components/LoginModal';
 import { AppUpdateBanner } from './components/AppUpdateBanner';
 import { useAppUpdater } from './lib/updater';
@@ -53,6 +58,7 @@ export function App() {
   const [pollInterval, setPollInterval] = useState<number>(10);
   const [isSetupModalDismissed, setIsSetupModalDismissed] = useState(false);
   const [isConnectModalOpen, setIsConnectModalOpen] = useState(false);
+  const [isDiagnosticsHelpOpen, setIsDiagnosticsHelpOpen] = useState(false);
   const [osNotificationsEnabled, setOsNotificationsEnabled] = useState<boolean>(true);
   const [inAppToastsEnabled, setInAppToastsEnabled] = useState<boolean>(true);
 
@@ -837,6 +843,7 @@ export function App() {
         criticalCount={criticalCount}
         warningCount={warningCount}
         onOpenAbout={() => setIsAboutModalOpen(true)}
+        onOpenDiagnosticsHelp={() => setIsDiagnosticsHelpOpen(true)}
       />
 
       {/* Hovering Main Outlet */}
@@ -959,6 +966,10 @@ export function App() {
             />
           )}
 
+          {currentTab === 'diagnostics' && (
+            <Diagnostics onOpenHelp={() => setIsDiagnosticsHelpOpen(true)} />
+          )}
+
           {currentTab === 'settings' && (
             <Settings
               ref={settingsRef}
@@ -986,6 +997,7 @@ export function App() {
               onDownsamplingMaxPointsChange={handleDownsamplingMaxPointsChange}
               onDirtyChange={setIsSettingsDirty}
               onOpenAbout={() => setIsAboutModalOpen(true)}
+              onOpenDiagnostics={() => handleTabChange('diagnostics')}
               updater={updater}
             />
           )}
@@ -1004,6 +1016,23 @@ export function App() {
         isOpen={isAboutModalOpen}
         onClose={() => setIsAboutModalOpen(false)}
         updater={updater}
+      />
+
+      {/* Diagnostics Help & First-Visit Guidance Modal */}
+      <DiagnosticsHelpModal
+        isOpen={isDiagnosticsHelpOpen}
+        isOnDiagnosticsPage={currentTab === 'diagnostics'}
+        onClose={() => {
+          if (currentTab === 'diagnostics') {
+            markDiagnosticsIntroSeen();
+          }
+          setIsDiagnosticsHelpOpen(false);
+        }}
+        onOpenDiagnostics={() => {
+          markDiagnosticsIntroSeen();
+          setIsDiagnosticsHelpOpen(false);
+          handleTabChange('diagnostics');
+        }}
       />
 
       {/* Unsaved Changes Navigation Guard Modal */}
@@ -1032,6 +1061,7 @@ export function App() {
           setConfiguringDevice(dev);
           setIsConnectModalOpen(false);
         }}
+        onOpenDiagnostics={() => handleTabChange('diagnostics')}
       />
 
       {/* UPS Profile Configuration Modal */}

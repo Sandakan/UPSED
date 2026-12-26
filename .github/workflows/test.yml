@@ -31,6 +31,9 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      - name: Run frontend unit & component tests
+        run: npm test
+
       - name: Run TypeScript & Vite build check
         run: npm run build
 

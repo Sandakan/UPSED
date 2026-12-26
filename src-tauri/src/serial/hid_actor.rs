@@ -66,6 +66,7 @@ pub enum HidActorCommand {
         device_id: u64,
     },
     InspectApi(Box<dyn FnOnce(&HidApi) + Send>),
+    RefreshAndInspectApi(Box<dyn FnOnce(&HidApi) + Send>),
     Shutdown,
 }
 
@@ -176,6 +177,14 @@ fn run_actor_loop(rx: Receiver<HidActorCommand>) {
             }
             HidActorCommand::InspectApi(f) => {
                 if let Some(ref api) = hid_api {
+                    f(api);
+                }
+            }
+            HidActorCommand::RefreshAndInspectApi(f) => {
+                if let Some(ref mut api) = hid_api {
+                    if let Err(e) = api.refresh_devices() {
+                        tracing::warn!("Failed to refresh HID devices for diagnostics: {}", e);
+                    }
                     f(api);
                 }
             }
@@ -376,6 +385,9 @@ fn open_device_on_actor(
             ))
         })?,
         HidOpenTarget::PortName(p_name) => {
+            if let Err(e) = api.refresh_devices() {
+                tracing::warn!("Failed to refresh HID devices before opening {}: {}", p_name, e);
+            }
             let parts: Vec<&str> = p_name.split(':').collect();
             if parts.len() >= 3 && parts[0] == "USB" {
                 let vid = u16::from_str_radix(parts[1], 16).map_err(|_| {
@@ -676,6 +688,29 @@ where
         let _ = tx.send(res);
     });
     if actor.tx.send(HidActorCommand::InspectApi(boxed)).is_err() {
+        return None;
+    }
+    rx.recv_timeout(Duration::from_secs(5)).ok()
+}
+
+/// Refreshes OS HID device enumeration on the actor thread before running a
+/// read-only metadata inspection closure. Safe for live plug/unplug diffing.
+pub fn with_refreshed_hid_api<F, R>(f: F) -> Option<R>
+where
+    F: FnOnce(&HidApi) -> R + Send + 'static,
+    R: Send + 'static,
+{
+    let (tx, rx) = sync_channel(1);
+    let actor = get_actor();
+    let boxed = Box::new(move |api: &HidApi| {
+        let res = f(api);
+        let _ = tx.send(res);
+    });
+    if actor
+        .tx
+        .send(HidActorCommand::RefreshAndInspectApi(boxed))
+        .is_err()
+    {
         return None;
     }
     rx.recv_timeout(Duration::from_secs(5)).ok()
