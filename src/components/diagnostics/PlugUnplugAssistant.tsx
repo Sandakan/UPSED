@@ -23,6 +23,7 @@ export const PlugUnplugAssistant: React.FC<PlugUnplugAssistantProps> = ({
   const [mode, setMode] = useState<AssistantMode>('unplug_replug');
   const [step, setStep] = useState<AssistantStep>('choose');
   const baselineIdsRef = useRef<Set<string>>(new Set());
+  const atUnplugIdsRef = useRef<Set<string>>(new Set());
   const unpluggedIdsRef = useRef<Set<string>>(new Set());
   const [removedLabel, setRemovedLabel] = useState<string | null>(null);
   const [pinpointed, setPinpointed] = useState<DeviceCandidate | null>(null);
@@ -33,6 +34,7 @@ export const PlugUnplugAssistant: React.FC<PlugUnplugAssistantProps> = ({
       setRemovedLabel(null);
       setPinpointed(null);
       baselineIdsRef.current = new Set();
+      atUnplugIdsRef.current = new Set();
       unpluggedIdsRef.current = new Set();
     }
   }, [isOpen]);
@@ -45,6 +47,7 @@ export const PlugUnplugAssistant: React.FC<PlugUnplugAssistantProps> = ({
       const removed = Array.from(baselineIdsRef.current).filter((id) => !currentMap.has(id));
       if (removed.length > 0) {
         unpluggedIdsRef.current = new Set(removed);
+        atUnplugIdsRef.current = new Set(candidates.map((c) => c.candidate_id));
         setRemovedLabel(removed[0]);
         setStep('wait_replug');
       }
@@ -52,7 +55,7 @@ export const PlugUnplugAssistant: React.FC<PlugUnplugAssistantProps> = ({
       const returned = Array.from(unpluggedIdsRef.current)
         .map((id) => currentMap.get(id))
         .find((c): c is DeviceCandidate => Boolean(c));
-      const newlyAppeared = candidates.find((c) => !baselineIdsRef.current.has(c.candidate_id));
+      const newlyAppeared = candidates.find((c) => !atUnplugIdsRef.current.has(c.candidate_id));
       const match = returned || newlyAppeared;
       if (match) {
         setPinpointed(match);
@@ -72,6 +75,7 @@ export const PlugUnplugAssistant: React.FC<PlugUnplugAssistantProps> = ({
   const startMode = (selectedMode: AssistantMode) => {
     setMode(selectedMode);
     baselineIdsRef.current = new Set(candidates.map((c) => c.candidate_id));
+    atUnplugIdsRef.current = new Set();
     unpluggedIdsRef.current = new Set();
     setRemovedLabel(null);
     setPinpointed(null);

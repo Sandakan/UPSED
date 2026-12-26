@@ -104,6 +104,9 @@ pub(crate) fn apply_parsed_query_result(
         VoltronicCommand::QueryRatingMegatec => match parse_megatec_rating(raw) {
             Ok(rt) => {
                 update.valid_ups_payload = true;
+                if rt.battery_voltage_v > 0.0 {
+                    update.battery_v = Some(rt.battery_voltage_v);
+                }
                 result.parsed_summary = Some(format!(
                     "{:.1}V / {:.1}A / Bat {:.1}V / {:.1}Hz",
                     rt.rating_voltage_v, rt.rating_current_a, rt.battery_voltage_v, rt.frequency_hz
@@ -115,6 +118,9 @@ pub(crate) fn apply_parsed_query_result(
             Ok(rt) => {
                 update.valid_ups_payload = true;
                 update.rated_va = Some(rt.rated_output_apparent_power_va);
+                if rt.rated_battery_voltage_v > 0.0 {
+                    update.battery_v = Some(rt.rated_battery_voltage_v);
+                }
                 result.parsed_summary = Some(format!(
                     "{}VA / {}W / {:.0}V / Bat {:.0}V",
                     rt.rated_output_apparent_power_va,
@@ -151,6 +157,9 @@ pub(crate) fn apply_parsed_query_result(
         },
         VoltronicCommand::QueryPRating => match PRating::parse(raw) {
             Ok(rt) => {
+                if rt.battery_nominal_voltage_v > 0.0 {
+                    update.battery_v = Some(rt.battery_nominal_voltage_v);
+                }
                 result.parsed_summary = Some(format!(
                     "{:.1}V / {}A / Bat {:.1}V / {:.1}Hz",
                     rt.rated_output_voltage_v,
@@ -201,14 +210,20 @@ pub(crate) fn apply_parsed_query_result(
         VoltronicCommand::QueryStatusQs => match Q1Status::parse_qs(raw) {
             Ok(st) => {
                 update.valid_ups_payload = true;
+                if st.battery_voltage_v > 0.0 {
+                    update.battery_v = Some(st.battery_voltage_v);
+                }
                 result.parsed_summary =
                     Some(format!("QS valid ({} status bits)", st.raw_status_bits.len()));
             }
             Err(e) => set_parse_err(e.to_string()),
         },
         VoltronicCommand::QueryGeneralStatus => match QpigsStatus::parse(raw) {
-            Ok(_) => {
+            Ok(st) => {
                 update.valid_ups_payload = true;
+                if st.battery_voltage_v > 0.0 {
+                    update.battery_v = Some(st.battery_voltage_v);
+                }
                 result.parsed_summary = Some("QPIGS format valid".into());
             }
             Err(e) => set_parse_err(e.to_string()),

@@ -3495,7 +3495,7 @@ pub async fn list_diagnostic_candidates(
         crate::diagnostics::list_diagnostic_candidates(&active)
     })
     .await
-    .map_err(|e| e.to_string())
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -3521,6 +3521,7 @@ pub async fn run_diagnostic_stage_command(
     let state_clone = state.inner().clone();
     let app_clone = app.clone();
     tokio::task::spawn_blocking(move || {
+        let resolved_ups_id = state_clone.manager.get_device_ups_id(&request.port_name);
         let gate = state_clone.gate.lock().unwrap().clone();
         let res = crate::diagnostics::run_manual_stage_test(&request, &state_clone.manager, &gate);
 
@@ -3556,7 +3557,6 @@ pub async fn run_diagnostic_stage_command(
             ),
         };
 
-        let resolved_ups_id = state_clone.manager.get_device_ups_id(&request.port_name);
         let audit_event = EventLogRecord {
             id: None,
             timestamp: now,
@@ -3566,7 +3566,12 @@ pub async fn run_diagnostic_stage_command(
             message,
             acknowledged: true,
         };
-        let _ = state_clone.db.insert_event(&audit_event);
+        if let Err(e) = state_clone.db.insert_event(&audit_event) {
+            tracing::warn!(
+                "Failed to persist diagnostic audit event to SQLite (hardware result preserved): {}",
+                e
+            );
+        }
         let _ = app_clone.emit("ups-event", &audit_event);
 
         res

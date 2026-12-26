@@ -29,9 +29,10 @@ export const Diagnostics: React.FC<DiagnosticsProps> = ({ onOpenHelp }) => {
   const [candidates, setCandidates] = useState<DeviceCandidate[]>([]);
   const [removedCandidates, setRemovedCandidates] = useState<DeviceCandidate[]>([]);
   const [changeMap, setChangeMap] = useState<Record<string, ChangeStatus>>({});
-  const [selectedCandidate, setSelectedCandidate] = useState<DeviceCandidate | null>(null);
+  const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<DiagnosticAnalysis | null>(null);
   const [manualTests, setManualTests] = useState<ManualStageTestEntry[]>([]);
+  const [restoreBaselines, setRestoreBaselines] = useState<Record<string, number | boolean>>({});
   const [showTestBench, setShowTestBench] = useState(false);
 
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -41,6 +42,12 @@ export const Diagnostics: React.FC<DiagnosticsProps> = ({ onOpenHelp }) => {
   const prevCandidatesRef = useRef<DeviceCandidate[] | null>(null);
   const everRemovedRef = useRef<Set<string>>(new Set());
   const didAutoOpenHelpRef = useRef(false);
+  const analysisRunIdRef = useRef(0);
+  const sessionIdRef = useRef(0);
+  const [activeSessionId, setActiveSessionId] = useState(0);
+
+  const selectedCandidate =
+    candidates.find((c) => c.candidate_id === selectedCandidateId) ?? null;
 
   useEffect(() => {
     if (didAutoOpenHelpRef.current) return;
@@ -105,32 +112,65 @@ export const Diagnostics: React.FC<DiagnosticsProps> = ({ onOpenHelp }) => {
   }, [step, isAnalyzing, refreshInventory]);
 
   const handleAnalyze = async (cand: DeviceCandidate, manualBaud?: number) => {
+    const runId = ++analysisRunIdRef.current;
     setError(null);
     setIsAnalyzing(true);
     try {
       const result = await api.runCandidateDiagnostics(cand, manualBaud ?? null);
+      if (runId !== analysisRunIdRef.current) return;
       setAnalysis(result);
       if (manualBaud === undefined) {
+        const nextSession = ++sessionIdRef.current;
+        setActiveSessionId(nextSession);
         setManualTests([]);
+        setRestoreBaselines({});
         setShowTestBench(false);
       }
       setStep('analysis');
     } catch (err) {
+      if (runId !== analysisRunIdRef.current) return;
       setError(err instanceof Error ? err.message : String(err));
     } finally {
-      setIsAnalyzing(false);
+      if (runId === analysisRunIdRef.current) {
+        setIsAnalyzing(false);
+      }
     }
   };
 
   const handleCancelAndReset = () => {
+    analysisRunIdRef.current += 1;
+    const nextSession = ++sessionIdRef.current;
+    setActiveSessionId(nextSession);
+    setIsAnalyzing(false);
     setAnalysis(null);
     setManualTests([]);
+    setRestoreBaselines({});
     setShowTestBench(false);
-    setSelectedCandidate(null);
+    setSelectedCandidateId(null);
     setStep('inventory');
   };
 
-  const handleUpdateObservation = (id: string, obs: PhysicalObservation, note: string) => {
+  const handleAddTestResult = (entry: ManualStageTestEntry, sourceSessionId: number) => {
+    if (sourceSessionId !== sessionIdRef.current) return;
+    setManualTests((prev) => [entry, ...prev]);
+  };
+
+  const handleSaveBaseline = (
+    commandId: string,
+    baseline: number | boolean,
+    sourceSessionId: number
+  ) => {
+    if (sourceSessionId !== sessionIdRef.current) return;
+    setRestoreBaselines((prev) => ({ ...prev, [commandId]: baseline }));
+  };
+
+  const handleUpdateObservation = (
+    id: string,
+    obs: PhysicalObservation,
+    note: string,
+    sourceSessionId: number
+  ) => {
+    if (sourceSessionId !== sessionIdRef.current) return;
     setManualTests((prev) =>
       prev.map((item) =>
         item.id === id ? { ...item, observation: obs, observation_note: note } : item
@@ -212,7 +252,7 @@ export const Diagnostics: React.FC<DiagnosticsProps> = ({ onOpenHelp }) => {
             isAnalyzing={isAnalyzing}
             error={error}
             onRefresh={() => void refreshInventory(false)}
-            onSelect={setSelectedCandidate}
+            onSelect={(cand) => setSelectedCandidateId(cand?.candidate_id ?? null)}
             onAnalyze={(cand) => void handleAnalyze(cand)}
           />
         )}
@@ -231,7 +271,10 @@ export const Diagnostics: React.FC<DiagnosticsProps> = ({ onOpenHelp }) => {
               <CommandTestBench
                 analysis={analysis}
                 manualTests={manualTests}
-                onAddTestResult={(entry) => setManualTests((prev) => [entry, ...prev])}
+                sessionId={activeSessionId}
+                restoreBaselines={restoreBaselines}
+                onSaveBaseline={handleSaveBaseline}
+                onAddTestResult={handleAddTestResult}
                 onUpdateObservation={handleUpdateObservation}
               />
             )}

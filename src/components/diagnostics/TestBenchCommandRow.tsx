@@ -126,7 +126,7 @@ export const TestBenchCommandRow: React.FC<TestBenchCommandRowProps> = ({
       {def.stage === 'T3ConfigWrite' && baseline !== undefined && (
         <div className="flex items-center justify-between pt-1.5 border-t border-white/[0.06]">
           <span className="text-[10.5px] text-slate-400">
-            Previous read-back value: <code className="text-slate-200">{String(baseline)}</code>
+            Initial analysis value: <code className="text-slate-200">{String(baseline)}</code>
           </span>
           <button
             type="button"

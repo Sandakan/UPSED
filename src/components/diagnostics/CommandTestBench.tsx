@@ -23,8 +23,16 @@ import { ManualTestLogList } from './ManualTestLogList';
 export interface CommandTestBenchProps {
   analysis: DiagnosticAnalysis;
   manualTests: ManualStageTestEntry[];
-  onAddTestResult: (entry: ManualStageTestEntry) => void;
-  onUpdateObservation: (id: string, obs: PhysicalObservation, note: string) => void;
+  sessionId?: number;
+  restoreBaselines?: Record<string, number | boolean>;
+  onSaveBaseline?: (commandId: string, baseline: number | boolean, sessionId: number) => void;
+  onAddTestResult: (entry: ManualStageTestEntry, sessionId: number) => void;
+  onUpdateObservation: (
+    id: string,
+    obs: PhysicalObservation,
+    note: string,
+    sessionId: number
+  ) => void;
 }
 
 type BenchStage = Exclude<UnlockStage, 'T1ReadOnly'>;
@@ -32,6 +40,9 @@ type BenchStage = Exclude<UnlockStage, 'T1ReadOnly'>;
 export const CommandTestBench: React.FC<CommandTestBenchProps> = ({
   analysis,
   manualTests,
+  sessionId = 0,
+  restoreBaselines: externalBaselines,
+  onSaveBaseline,
   onAddTestResult,
   onUpdateObservation,
 }) => {
@@ -43,8 +54,12 @@ export const CommandTestBench: React.FC<CommandTestBenchProps> = ({
   const [t4ChecklistConfirmed, setT4ChecklistConfirmed] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [restoreBaselines, setRestoreBaselines] = useState<Record<string, number | boolean>>({});
+  const [localRestoreBaselines, setLocalRestoreBaselines] = useState<
+    Record<string, number | boolean>
+  >({});
   const [restoreDelayMins, setRestoreDelayMins] = useState<number>(2);
+
+  const restoreBaselines = externalBaselines ?? localRestoreBaselines;
 
   const [pendingConfirm, setPendingConfirm] = useState<{
     def: CommandTestDefinition;
@@ -80,6 +95,7 @@ export const CommandTestBench: React.FC<CommandTestBenchProps> = ({
     t4Confirmed: boolean,
     saveBaseline?: number | boolean
   ) => {
+    const dispatchSessionId = sessionId;
     setErrorMsg(null);
     setIsRunning(true);
     try {
@@ -95,10 +111,14 @@ export const CommandTestBench: React.FC<CommandTestBenchProps> = ({
         allow_outside_protocol_family: allowOutsideProtocol,
         t4_confirmed: t4Confirmed,
       });
-      if (saveBaseline !== undefined) {
-        setRestoreBaselines((prev) => ({ ...prev, [def.id]: saveBaseline }));
+      if (saveBaseline !== undefined && entry.outcome === 'Supported') {
+        if (onSaveBaseline) {
+          onSaveBaseline(def.id, saveBaseline, dispatchSessionId);
+        } else {
+          setLocalRestoreBaselines((prev) => ({ ...prev, [def.id]: saveBaseline }));
+        }
       }
-      onAddTestResult(entry);
+      onAddTestResult(entry, dispatchSessionId);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
     } finally {
@@ -109,6 +129,25 @@ export const CommandTestBench: React.FC<CommandTestBenchProps> = ({
   const requestCommandRun = (def: CommandTestDefinition, overrideCmd?: VoltronicCommand) => {
     setErrorMsg(null);
     const val = paramValues[def.id] ?? def.defaultValue ?? 0;
+
+    if (
+      !overrideCmd &&
+      (def.paramKind === 'shutdownDelay' || def.paramKind === 'shutdownRestore')
+    ) {
+      const minutes = Number(val);
+      if (
+        !Number.isFinite(minutes) ||
+        minutes < 0.1 ||
+        minutes > 99 ||
+        (minutes >= 1.0 && !Number.isInteger(minutes))
+      ) {
+        setErrorMsg(
+          'Shutdown delay must be between 0.1 and 99 minutes (whole integer required when 1.0 or higher).'
+        );
+        return;
+      }
+    }
+
     const cmd = overrideCmd ?? def.buildCommand(val, restoreDelayMins);
     const prevReadback =
       def.stage === 'T3ConfigWrite' && def.readbackKey
@@ -289,7 +328,10 @@ export const CommandTestBench: React.FC<CommandTestBenchProps> = ({
         </div>
       )}
 
-      <ManualTestLogList entries={manualTests} onUpdateObservation={onUpdateObservation} />
+      <ManualTestLogList
+        entries={manualTests}
+        onUpdateObservation={(id, obs, note) => onUpdateObservation(id, obs, note, sessionId)}
+      />
 
       <ConfirmModal
         isOpen={Boolean(pendingConfirm && pendingConfirm.def.stage !== 'T4PowerControl')}

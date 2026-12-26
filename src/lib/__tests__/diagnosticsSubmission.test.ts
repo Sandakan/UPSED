@@ -23,6 +23,8 @@ describe('diagnosticsSubmission URL builders', () => {
     expect(built.bodyTruncated).toBe(false);
     expect(built.url).toContain('github.com/Sandakan/UPSED/issues/new?');
     expect(built.url).toContain('template=ups-diagnostics.yml');
+    expect(built.url).toContain('report=');
+    expect(built.url).not.toContain('&body=');
     expect(built.url).toContain('All+good');
     expect(built.url.length).toBeLessThanOrEqual(GITHUB_URL_MAX_LEN);
   });
@@ -32,6 +34,8 @@ describe('diagnosticsSubmission URL builders', () => {
     const built = buildGitHubIssueUrl(makeReport(huge));
     expect(built.bodyTruncated).toBe(true);
     expect(built.url.length).toBeLessThan(GITHUB_URL_MAX_LEN);
+    expect(built.url).toContain('report=');
+    expect(built.url).not.toContain('&body=');
     expect(built.url).toContain('copied+to+your+clipboard');
   });
 

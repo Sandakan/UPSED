@@ -71,7 +71,7 @@ pub fn render_diagnostics_report(
         redacted_fields.push("Live Telemetry Payloads".into());
     }
 
-    let label = options
+    let raw_label = options
         .user_ups_brand_model
         .as_deref()
         .map(str::trim)
@@ -79,6 +79,7 @@ pub fn render_diagnostics_report(
         .map(str::to_string)
         .or_else(|| analysis.model_name.clone())
         .unwrap_or_else(|| "Unidentified UPS".into());
+    let label = scrub_sensitive(&raw_label, analysis, options);
 
     let title = format!(
         "[Diagnostics] {} ({:?}{})",
@@ -92,21 +93,50 @@ pub fn render_diagnostics_report(
     );
 
     let transport_str = transport_descriptor(analysis, options.include_local_port_path);
+    let model_display = analysis
+        .model_name
+        .as_deref()
+        .map(|s| scrub_sensitive(s, analysis, options))
+        .unwrap_or_else(|| "Not reported".into());
+    let mfr_display = analysis
+        .manufacturer_reported
+        .as_deref()
+        .map(|s| scrub_sensitive(s, analysis, options))
+        .unwrap_or_else(|| "Not reported".into());
     let fw_display = if options.include_firmware {
-        analysis.firmware_version.as_deref().unwrap_or("Not reported")
+        analysis
+            .firmware_version
+            .as_deref()
+            .map(|s| scrub_sensitive(s, analysis, options))
+            .unwrap_or_else(|| "Not reported".into())
     } else {
-        "[REDACTED]"
+        "[REDACTED]".into()
     };
     let usb_mfr = if options.include_usb_strings {
-        analysis.candidate.manufacturer.as_deref().unwrap_or("Not reported")
+        analysis
+            .candidate
+            .manufacturer
+            .as_deref()
+            .map(|s| scrub_sensitive(s, analysis, options))
+            .unwrap_or_else(|| "Not reported".into())
     } else {
-        "[REDACTED]"
+        "[REDACTED]".into()
     };
     let usb_prod = if options.include_usb_strings {
-        analysis.candidate.product.as_deref().unwrap_or("Not reported")
+        analysis
+            .candidate
+            .product
+            .as_deref()
+            .map(|s| scrub_sensitive(s, analysis, options))
+            .unwrap_or_else(|| "Not reported".into())
     } else {
-        "[REDACTED]"
+        "[REDACTED]".into()
     };
+    let sig_display = analysis
+        .hardware_signature
+        .as_deref()
+        .map(|s| scrub_sensitive(s, analysis, options))
+        .unwrap_or_else(|| "Unavailable".into());
 
     let mut md = format!(
         "## {title}\n\n### Identification Summary\n\n| Field | Value |\n| --- | --- |\n\
@@ -125,12 +155,12 @@ pub fn render_diagnostics_report(
             .as_deref()
             .map(|p| format!("`P{}`", p))
             .unwrap_or_else(|| "Unconfirmed".into()),
-        analysis.model_name.as_deref().unwrap_or("Not reported"),
-        analysis.manufacturer_reported.as_deref().unwrap_or("Not reported"),
-        fw_display,
+        escape_md_cell(&model_display),
+        escape_md_cell(&mfr_display),
+        escape_md_cell(&fw_display),
         escape_md_cell(&transport_str),
-        escape_md_cell(usb_mfr),
-        escape_md_cell(usb_prod),
+        escape_md_cell(&usb_mfr),
+        escape_md_cell(&usb_prod),
     );
     if !analysis.baud_rates_tried.is_empty() {
         md.push_str(&format!(
@@ -146,7 +176,7 @@ pub fn render_diagnostics_report(
     };
     md.push_str(&format!(
         "| Hardware Signature | {} |\n| Serial Number (QID) | {} |\n| UPSED Version | `v{}` |\n| Operating System | `{} ({})` |\n| Generated (UTC) | `{}` |\n\n",
-        analysis.hardware_signature.as_deref().unwrap_or("Unavailable"),
+        escape_md_cell(&sig_display),
         serial_display,
         analysis.app_version,
         analysis.os_name,
@@ -172,12 +202,22 @@ pub fn render_diagnostics_report(
             analysis,
             options,
         );
-        let summary = q
-            .parsed_summary
-            .as_deref()
-            .or(q.error_detail.as_deref())
-            .map(|s| scrub_sensitive(s, analysis, options))
-            .unwrap_or_else(|| "—".into());
+        let summary = if q.command_code == "QVFW" && !options.include_firmware {
+            "[REDACTED]".into()
+        } else if let Some(s) = q.parsed_summary.as_deref() {
+            scrub_sensitive(s, analysis, options)
+        } else if q.error_detail.is_some()
+            && q.contains_sensitive_data
+            && !options.include_live_telemetry_values
+            && q.outcome == QueryOutcome::ParseFailed
+        {
+            "Parse failed (raw telemetry values redacted)".into()
+        } else {
+            q.error_detail
+                .as_deref()
+                .map(|s| scrub_sensitive(s, analysis, options))
+                .unwrap_or_else(|| "—".into())
+        };
         md.push_str(&format!(
             "| `{}` ({}) | `{:?}` | {} | {} | `{}` |\n",
             q.command_code,
@@ -257,10 +297,10 @@ pub fn render_diagnostics_report(
             "status": analysis.identification_status,
             "explanation": scrub_sensitive(&analysis.status_explanation, analysis, options),
             "protocol_id": analysis.confirmed_protocol_id,
-            "model_name": analysis.model_name,
-            "manufacturer_reported": analysis.manufacturer_reported,
-            "firmware_version": options.include_firmware.then(|| analysis.firmware_version.clone()).flatten(),
-            "hardware_signature": analysis.hardware_signature,
+            "model_name": analysis.model_name.as_deref().map(|s| scrub_sensitive(s, analysis, options)),
+            "manufacturer_reported": analysis.manufacturer_reported.as_deref().map(|s| scrub_sensitive(s, analysis, options)),
+            "firmware_version": options.include_firmware.then(|| analysis.firmware_version.as_deref().map(|s| scrub_sensitive(s, analysis, options))).flatten(),
+            "hardware_signature": analysis.hardware_signature.as_deref().map(|s| scrub_sensitive(s, analysis, options)),
             "serial_number_detected": analysis.serial_number_detected,
             "serial_number": options.include_serial_number.then(|| analysis.raw_serial_number.clone()).flatten(),
             "capabilities": analysis.capabilities,
@@ -269,8 +309,8 @@ pub fn render_diagnostics_report(
             "descriptor": transport_str,
             "vid": analysis.candidate.vid,
             "pid": analysis.candidate.pid,
-            "manufacturer": options.include_usb_strings.then(|| analysis.candidate.manufacturer.clone()).flatten(),
-            "product": options.include_usb_strings.then(|| analysis.candidate.product.clone()).flatten(),
+            "manufacturer": options.include_usb_strings.then(|| analysis.candidate.manufacturer.as_deref().map(|s| scrub_sensitive(s, analysis, options))).flatten(),
+            "product": options.include_usb_strings.then(|| analysis.candidate.product.as_deref().map(|s| scrub_sensitive(s, analysis, options))).flatten(),
             "baud_rates_tried": analysis.baud_rates_tried,
             "baud_rate_used": analysis.baud_rate_used,
             "hid_usage_page": analysis.candidate.hid_usage_page,

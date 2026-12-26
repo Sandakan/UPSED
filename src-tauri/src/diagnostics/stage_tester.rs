@@ -164,15 +164,15 @@ pub fn run_manual_stage_test(
     fallback_gate: &CommandGate,
 ) -> Result<ManualStageTestEntry, String> {
     if manager.is_connected(&req.port_name) {
-        let gate_arc = manager.get_gate(&req.port_name);
+        // Clone CommandGate and release its mutex BEFORE acquiring the transport lock
+        // to preserve the same gate-before-transport lock order used by send_command.
+        let active_gate = manager
+            .get_gate(&req.port_name)
+            .map(|g_arc| g_arc.lock().unwrap().clone())
+            .unwrap_or_else(|| fallback_gate.clone());
         let (_, result) = manager
             .with_device_transport(&req.port_name, |transport, _info| {
-                if let Some(ref g_arc) = gate_arc {
-                    let g = g_arc.lock().unwrap();
-                    execute_manual_stage_test_on_transport(transport, req, &g)
-                } else {
-                    execute_manual_stage_test_on_transport(transport, req, fallback_gate)
-                }
+                execute_manual_stage_test_on_transport(transport, req, &active_gate)
             })
             .map_err(|e| e.to_string())?;
         return result;
@@ -186,16 +186,17 @@ pub fn run_manual_stage_test(
         }
         CandidateTransport::UsbHid => {
             let mut transport = if let Some(path_str) = req.hid_path.as_deref() {
-                if let Ok(cpath) = CString::new(path_str) {
-                    HidTransport::open_path(&cpath, &req.port_name)
-                        .or_else(|_| HidTransport::open_by_port_name(&req.port_name))
-                } else {
-                    HidTransport::open_by_port_name(&req.port_name)
-                }
+                let cpath = CString::new(path_str)
+                    .map_err(|_| "Selected HID device path is invalid; re-scan and select the device again.".to_string())?;
+                HidTransport::open_path(&cpath, &req.port_name).map_err(|e| {
+                    format!(
+                        "Selected HID device path is no longer available ({}). Re-scan and re-analyze before testing.",
+                        e
+                    )
+                })?
             } else {
-                HidTransport::open_by_port_name(&req.port_name)
-            }
-            .map_err(|e| e.to_string())?;
+                HidTransport::open_by_port_name(&req.port_name).map_err(|e| e.to_string())?
+            };
             execute_manual_stage_test_on_transport(&mut transport, req, fallback_gate)
         }
         CandidateTransport::Serial => {

@@ -161,19 +161,27 @@ export const AnalysisResultsStep: React.FC<AnalysisResultsStepProps> = ({
       {/* Manual Baud Retry for Serial */}
       {isSerial && (
         <div className="p-3.5 rounded-xl border border-white/[0.08] bg-black/20 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs text-slate-300">
-            {t('diagnostics:analysis.baudTried', {
-              rates: analysis.baud_rates_tried.length
-                ? analysis.baud_rates_tried.join(', ')
-                : 'active connection',
-            })}
+          <div className="text-xs text-slate-300 space-y-0.5">
+            <div>
+              {t('diagnostics:analysis.baudTried', {
+                rates: analysis.baud_rates_tried.length
+                  ? analysis.baud_rates_tried.join(', ')
+                  : 'active connection',
+              })}
+            </div>
+            {analysis.candidate.is_actively_connected && (
+              <div className="text-[11px] text-amber-300">
+                {t('diagnostics:analysis.activeBaudNotice')}
+              </div>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <select
               value={selectedBaud}
+              disabled={analysis.candidate.is_actively_connected || isReanalyzing}
               onChange={(e) => setSelectedBaud(Number(e.target.value))}
               aria-label={t('diagnostics:analysis.baudRateLabel')}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/[0.12] text-xs font-mono text-slate-100"
+              className="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/[0.12] text-xs font-mono text-slate-100 disabled:opacity-50"
             >
               {BAUD_OPTIONS.map((b) => (
                 <option key={b} value={b}>
@@ -183,9 +191,9 @@ export const AnalysisResultsStep: React.FC<AnalysisResultsStepProps> = ({
             </select>
             <button
               type="button"
-              disabled={isReanalyzing}
+              disabled={isReanalyzing || analysis.candidate.is_actively_connected}
               onClick={() => onRerunWithBaud(selectedBaud)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.06] hover:bg-white/[0.12] text-slate-100 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.06] hover:bg-white/[0.12] text-slate-100 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               {isReanalyzing ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />

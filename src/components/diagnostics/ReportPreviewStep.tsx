@@ -66,6 +66,8 @@ export const ReportPreviewStep: React.FC<ReportPreviewStepProps> = ({
 
   useEffect(() => {
     let cancelled = false;
+    setReport(null);
+    setConsented(false);
     setIsRendering(true);
     api
       .renderDiagnosticsReport(analysis, manualTests, options)
@@ -77,6 +79,7 @@ export const ReportPreviewStep: React.FC<ReportPreviewStepProps> = ({
       })
       .catch((err) => {
         if (!cancelled) {
+          setReport(null);
           setIsRendering(false);
           setStatusBanner({
             kind: 'error',
@@ -116,7 +119,8 @@ export const ReportPreviewStep: React.FC<ReportPreviewStepProps> = ({
     if (!report || !consented) return;
     const { url, bodyTruncated } = buildGitHubIssueUrl(report);
     if (bodyTruncated) {
-      await copyMarkdown(true);
+      const copied = await copyMarkdown(true);
+      if (!copied) return;
     }
     try {
       await openExternalLink(url);
@@ -140,7 +144,8 @@ export const ReportPreviewStep: React.FC<ReportPreviewStepProps> = ({
     if (!report || !consented) return;
     const { url, bodyTruncated } = buildMailtoUrl(SUPPORT_EMAIL, report);
     if (bodyTruncated) {
-      await copyMarkdown(true);
+      const copied = await copyMarkdown(true);
+      if (!copied) return;
     }
     try {
       await openExternalLink(url);

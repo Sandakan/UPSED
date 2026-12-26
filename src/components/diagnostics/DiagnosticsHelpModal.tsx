@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   HelpCircle,
@@ -13,6 +13,9 @@ import {
 import { PrimaryButton } from '../PrimaryButton';
 
 export const DIAGNOSTICS_INTRO_SEEN_KEY = 'upsed-diagnostics-intro-seen';
+
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function hasSeenDiagnosticsIntro(): boolean {
   try {
@@ -48,6 +51,8 @@ export const DiagnosticsHelpModal: React.FC<DiagnosticsHelpModalProps> = ({
   const { t } = useTranslation(['diagnostics', 'common']);
   const [shouldRender, setShouldRender] = useState(isOpen);
   const [isClosing, setIsClosing] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -64,12 +69,70 @@ export const DiagnosticsHelpModal: React.FC<DiagnosticsHelpModalProps> = ({
   }, [isOpen, shouldRender]);
 
   useEffect(() => {
+    if (!isOpen) {
+      if (previousFocusRef.current) {
+        previousFocusRef.current.focus();
+        previousFocusRef.current = null;
+      }
+      return;
+    }
+    if (!previousFocusRef.current) {
+      previousFocusRef.current = document.activeElement as HTMLElement | null;
+    }
+    if (!shouldRender) return;
+
+    const panel = dialogRef.current;
+    const focusables = panel
+      ? Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
+      : [];
+    if (focusables.length > 0) {
+      focusables[0].focus();
+    } else {
+      panel?.focus();
+    }
+  }, [isOpen, shouldRender]);
+
+  useEffect(() => {
+    return () => {
+      if (previousFocusRef.current) {
+        previousFocusRef.current.focus();
+        previousFocusRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     if (!isOpen) return;
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const container = dialogRef.current;
+        if (!container) return;
+        const items = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+        if (items.length === 0) {
+          e.preventDefault();
+          container.focus();
+          return;
+        }
+        const first = items[0];
+        const last = items[items.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        if (e.shiftKey) {
+          if (!active || active === first || !container.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (!active || active === last || !container.contains(active)) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
+
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
@@ -118,7 +181,9 @@ export const DiagnosticsHelpModal: React.FC<DiagnosticsHelpModalProps> = ({
       aria-labelledby="diagnostics-help-title"
     >
       <div
-        className={`w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden flex flex-col ${
+        ref={dialogRef}
+        tabIndex={-1}
+        className={`w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden flex flex-col focus:outline-none ${
           isClosing ? 'animate-modal-out' : 'animate-modal-in'
         }`}
         style={{

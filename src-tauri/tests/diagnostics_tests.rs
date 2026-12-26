@@ -269,3 +269,136 @@ fn diag_007_report_redacts_serial_paths_and_telemetry_by_default() {
     assert!(!revealed.markdown.contains("### Manual Stage T2–T4 Verification Results"));
     assert!(revealed.markdown.contains("- **Redacted:**"));
 }
+
+#[test]
+fn diag_008_malformed_q1_after_qpi_nak_stays_ambiguous() {
+    let mut mock = MockSerialPort::new("COM4")
+        .with_response("QPI", "(NAK")
+        .with_response("Q1", "(HELLO");
+    let cand = classify_serial_metadata("COM4", &SerialPortType::Unknown, None);
+
+    let analysis = analyze_transport(&mut mock, &cand, vec![2400], Some(2400));
+    assert_eq!(analysis.identification_status, IdentificationConfidence::Ambiguous);
+    assert!(analysis.confirmed_protocol_id.is_none());
+}
+
+#[test]
+fn diag_009_serialless_hid_paths_have_distinct_candidate_ids() {
+    let a = classify_hid_metadata(
+        "USB:0665:5161",
+        0x0665,
+        0x5161,
+        Some("Voltronic".into()),
+        Some("USB UPS".into()),
+        0x0084,
+        0x0004,
+        0,
+        Some("\\\\?\\HID#VID_0665&PID_5161#port_a".into()),
+        false,
+        None,
+    );
+    let b = classify_hid_metadata(
+        "USB:0665:5161",
+        0x0665,
+        0x5161,
+        Some("Voltronic".into()),
+        Some("USB UPS".into()),
+        0x0084,
+        0x0004,
+        0,
+        Some("\\\\?\\HID#VID_0665&PID_5161#port_b".into()),
+        false,
+        None,
+    );
+    assert_ne!(a.candidate_id, b.candidate_id);
+}
+
+#[test]
+fn diag_010_hardware_signature_includes_battery_v_from_ratings() {
+    // Megatec F response populates battery_v
+    let mut megatec = MockSerialPort::new("COM3")
+        .with_response("QPI", "(NAK")
+        .with_response("Q1", "(231.4 231.5 229.7 021 50.0 2.26 29.3 00000001")
+        .with_response("I", "#MUSTEK         POWER1000 VER1.0    ")
+        .with_response("F", "#230.0 004 24.00 50.0");
+    let serial_cand = classify_serial_metadata("COM3", &SerialPortType::Unknown, None);
+    let megatec_analysis = analyze_transport(&mut megatec, &serial_cand, vec![2400], Some(2400));
+    assert_eq!(
+        megatec_analysis.hardware_signature.as_deref(),
+        Some("P00:24V")
+    );
+
+    // P01 QPIRI/QPIGS populates battery_v in hardware signature
+    let mut p01 = MockSerialPort::with_axpert_golden_responses("USB:0665:5161:1D9528FA")
+        .with_response("QPI", "(PI01");
+    let hid_cand = sample_hid_candidate();
+    let p01_analysis = analyze_transport(&mut p01, &hid_cand, Vec::new(), None);
+    let sig = p01_analysis.hardware_signature.unwrap_or_default();
+    assert!(
+        sig.contains("P01:") && sig.contains('V') && !sig.contains(":?V:"),
+        "Expected populated battery voltage in hardware signature, got: {}",
+        sig
+    );
+}
+
+#[test]
+fn diag_011_redaction_preserves_ip_punctuation_scrubs_title_firmware_and_parse_errors() {
+    let mut mock = MockSerialPort::new("COM3")
+        .with_response("QPI", "(NAK")
+        .with_response("Q1", "(231.4 231.5 229.7 021 50.0 2.26 29.3 00000001")
+        .with_response("I", "#MUSTEK         POWER1000 FW99.1    ")
+        .with_response("F", "#230.0 004 24.00 50.0");
+    let cand = classify_serial_metadata("COM3", &SerialPortType::Unknown, None);
+    let mut analysis = analyze_transport(&mut mock, &cand, vec![2400], Some(2400));
+    analysis.raw_serial_number = Some("SNSECRET77".into());
+    analysis.queries.push(upsed_lib::diagnostics::DiagnosticQueryResult {
+        command_code: "QGS".into(),
+        command_name: "General Status".into(),
+        phase: upsed_lib::diagnostics::QueryPhase::StatusAndCapabilities,
+        outcome: QueryOutcome::ParseFailed,
+        parsed_summary: None,
+        raw_response: Some("(230.1 50.0 230.0".into()),
+        contains_sensitive_data: true,
+        error_detail: Some("Bad float in '(230.1 50.0 230.0'".into()),
+        duration_ms: 10,
+    });
+    analysis.queries.push(upsed_lib::diagnostics::DiagnosticQueryResult {
+        command_code: "QVFW".into(),
+        command_name: "Firmware Version".into(),
+        phase: upsed_lib::diagnostics::QueryPhase::CoreIdentity,
+        outcome: QueryOutcome::Supported,
+        parsed_summary: Some("Firmware FW99.1".into()),
+        raw_response: Some("(VERFW:FW99.1".into()),
+        contains_sensitive_data: false,
+        error_detail: None,
+        duration_ms: 10,
+    });
+
+    let opts = RedactionOptions {
+        include_firmware: false,
+        include_live_telemetry_values: false,
+        include_serial_number: false,
+        user_ups_brand_model: Some("MyUPS SNSECRET77 at 192.168.1.50.".into()),
+        user_notes: Some("Reached via 192.168.1.50.".into()),
+        ..Default::default()
+    };
+
+    let report = render_diagnostics_report(&analysis, &[], &opts);
+    // #8 trailing punctuation preserved around redacted IP
+    assert!(report.markdown.contains("[REDACTED-IP]."));
+    assert!(!report.markdown.contains("192.168.1.50"));
+    // #9 title scrubbed
+    assert!(!report.title.contains("SNSECRET77"));
+    assert!(!report.title.contains("192.168.1.50"));
+    assert!(report.title.contains("[REDACTED-SERIAL]"));
+    assert!(report.title.contains("[REDACTED-IP]."));
+    // #10 firmware redacted across QVFW summary and Megatec I
+    assert!(!report.markdown.contains("FW99.1"));
+    assert!(!report.json.contains("FW99.1"));
+    // #23 QGS parse error masked when live telemetry values are excluded
+    assert!(!report.markdown.contains("230.1 50.0 230.0"));
+    assert!(report
+        .markdown
+        .contains("Parse failed (raw telemetry values redacted)"));
+}
+

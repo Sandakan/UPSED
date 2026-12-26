@@ -231,10 +231,6 @@ pub fn analyze_transport(
                     saw_valid_ups_payload = true;
                 }
                 Err(e) => {
-                    if raw.starts_with('(') {
-                        confirmed_protocol_id = Some("00".into());
-                        saw_valid_ups_payload = true;
-                    }
                     q1_res.outcome = QueryOutcome::ParseFailed;
                     q1_res.error_detail = Some(e.to_string());
                 }
@@ -467,21 +463,38 @@ fn open_error_analysis(
     }
 }
 
+struct ActiveManagerTransport<'a> {
+    manager: &'a MultiPortManager,
+    port_name: &'a str,
+}
+
+impl SerialTransport for ActiveManagerTransport<'_> {
+    fn send_command(&mut self, cmd_str: &str) -> Result<String, ProtocolError> {
+        self.manager
+            .with_device_transport(self.port_name, |transport, _dev| {
+                transport.send_command(cmd_str)
+            })
+            .and_then(|(_, res)| res)
+    }
+
+    fn port_name(&self) -> &str {
+        self.port_name
+    }
+}
+
 /// Analyzes a selected candidate using strictly Stage T1 read-only commands.
-/// Reuses `MultiPortManager`'s transport lock if the device is already connected.
+/// Reuses `MultiPortManager`'s transport per query if the device is already connected.
 pub fn analyze_candidate(
     candidate: &DeviceCandidate,
     manual_baud_rate: Option<u32>,
     manager: &MultiPortManager,
 ) -> DiagnosticAnalysis {
     if manager.is_connected(&candidate.port_name) {
-        if let Ok((_info, analysis)) =
-            manager.with_device_transport(&candidate.port_name, |transport, _dev| {
-                analyze_transport(transport, candidate, Vec::new(), manual_baud_rate)
-            })
-        {
-            return analysis;
-        }
+        let mut transport = ActiveManagerTransport {
+            manager,
+            port_name: &candidate.port_name,
+        };
+        return analyze_transport(&mut transport, candidate, Vec::new(), None);
     }
 
     match candidate.transport {
@@ -491,11 +504,12 @@ pub fn analyze_candidate(
         },
         CandidateTransport::UsbHid => {
             let opened = if let Some(path_str) = candidate.hid_path.as_deref() {
-                if let Ok(cpath) = CString::new(path_str) {
-                    HidTransport::open_path(&cpath, &candidate.port_name)
-                        .or_else(|_| HidTransport::open_by_port_name(&candidate.port_name))
-                } else {
-                    HidTransport::open_by_port_name(&candidate.port_name)
+                match CString::new(path_str) {
+                    Ok(cpath) => HidTransport::open_path(&cpath, &candidate.port_name),
+                    Err(e) => Err(ProtocolError::DeviceError(format!(
+                        "Invalid HID device path: {}",
+                        e
+                    ))),
                 }
             } else {
                 HidTransport::open_by_port_name(&candidate.port_name)

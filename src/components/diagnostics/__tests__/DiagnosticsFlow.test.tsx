@@ -240,7 +240,7 @@ describe('Diagnostics UI components', () => {
         })
       );
     });
-    expect(await screen.findByRole('button', { name: /Restore Previous Value/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Restore Initial Value/i })).toBeInTheDocument();
 
     // Stage T4 hidden until toggled on and checklist checked
     await user.click(screen.getByRole('button', { name: 'Stage T4' }));
@@ -261,7 +261,93 @@ describe('Diagnostics UI components', () => {
     });
   });
 
-  it('gates submission behind consent, updates preview on redaction toggle, cancels cleanly, and surfaces errors', async () => {
+  it('ignores devices plugged in before unplug and rejects invalid fractional delay or NAK baseline', async () => {
+    const user = userEvent.setup();
+    const onPinpointed = vi.fn();
+    const unrelatedNew: DeviceCandidate = {
+      ...otherCandidate,
+      candidate_id: 'serial:COM11',
+      port_name: 'COM11',
+      display_label: 'Unrelated USB Adapter',
+    };
+
+    const { rerender } = render(
+      <PlugUnplugAssistant
+        isOpen={true}
+        candidates={[upsCandidate, otherCandidate]}
+        onClose={() => {}}
+        onPinpointed={onPinpointed}
+      />
+    );
+    await user.click(screen.getByText(/Unplug & Replug/i));
+
+    // Unrelated device appears while waiting for unplug.
+    rerender(
+      <PlugUnplugAssistant
+        isOpen={true}
+        candidates={[upsCandidate, otherCandidate, unrelatedNew]}
+        onClose={() => {}}
+        onPinpointed={onPinpointed}
+      />
+    );
+    // Now UPS is unplugged; unrelated device must NOT be falsely pinpointed.
+    rerender(
+      <PlugUnplugAssistant
+        isOpen={true}
+        candidates={[otherCandidate, unrelatedNew]}
+        onClose={() => {}}
+        onPinpointed={onPinpointed}
+      />
+    );
+    expect(screen.getByText(/Detected unplug/i)).toBeInTheDocument();
+    expect(screen.queryByText(/UPS candidate pinpointed/i)).not.toBeInTheDocument();
+
+    // Unmount and test CommandTestBench NAK baseline & fractional shutdown delay.
+    rerender(<div />);
+    mockRunStageCmd.mockResolvedValueOnce({
+      id: 't3-nak',
+      stage: 'T3ConfigWrite',
+      command_code: 'PHV264',
+      command_name: 'Set Bypass High Voltage',
+      parameter_summary: '264 V',
+      protocol_override_used: false,
+      outcome: 'UnsupportedNak',
+      duration_ms: 15,
+      executed_at_utc: '2026-12-25T16:00:00Z',
+      observation: 'NotRecorded',
+      observation_note: null,
+    });
+
+    render(
+      <CommandTestBench
+        analysis={sampleAnalysis}
+        manualTests={[]}
+        onAddTestResult={() => {}}
+        onUpdateObservation={() => {}}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: 'Stage T3' }));
+    await user.click(screen.getAllByRole('button', { name: /^Test$/i })[0]);
+    await user.click(screen.getByRole('button', { name: /Confirm & Send/i }));
+    await waitFor(() => expect(mockRunStageCmd).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('button', { name: /Restore Initial Value/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Stage T4' }));
+    await user.click(screen.getByLabelText(/Enable Stage T4 Power Control/i));
+    await user.click(screen.getByLabelText(/NO critical equipment/i));
+    const delayInput = screen.getByLabelText('Delayed Output Shutdown');
+    await user.clear(delayInput);
+    await user.type(delayInput, '1.5');
+    // Click Test button on Delayed Output Shutdown row (index 1, after CancelShutdown)
+    const t4TestButtons = screen.getAllByRole('button', { name: /^Test$/i });
+    await user.click(t4TestButtons[1]);
+    expect(
+      screen.getByText(/whole integer required when 1\.0 or higher/i)
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Execute Stage T4 Test/i })).not.toBeInTheDocument();
+  });
+
+  it('gates submission behind consent, resets consent on redaction toggle, aborts truncated links on copy error, and cancels cleanly', async () => {
     const user = userEvent.setup();
     const onCancel = vi.fn();
     mockOpenUrl.mockRejectedValueOnce(new Error('No browser registered'));
@@ -280,20 +366,51 @@ describe('Diagnostics UI components', () => {
     });
 
     const ghBtn = screen.getByRole('button', { name: /Open GitHub Issue/i });
+    const consentBox = screen.getByLabelText(/consent to sharing/i);
     expect(ghBtn).toBeDisabled();
 
+    // Consent resets when a redaction toggle changes (#18).
+    await user.click(consentBox);
+    expect(consentBox).toBeChecked();
     await user.click(screen.getByLabelText(/Include hardware serial number/i));
     await waitFor(() => {
       expect(screen.getByTestId('report-preview-content')).toHaveTextContent('SERIAL=SECRET1234');
     });
+    expect(consentBox).not.toBeChecked();
+    expect(ghBtn).toBeDisabled();
 
-    await user.click(screen.getByLabelText(/consent to sharing/i));
+    await user.click(consentBox);
     expect(ghBtn).toBeEnabled();
 
     await user.click(ghBtn);
     await waitFor(() => {
       expect(screen.getByRole('status')).toHaveTextContent(/No browser registered/i);
     });
+
+    // Truncated report aborts opening GitHub link when clipboard copy fails (#19).
+    mockRenderReport.mockResolvedValueOnce({
+      title: '[Diagnostics] Huge',
+      markdown: 'X'.repeat(5000),
+      json: '{}',
+      included_sections: ['Identification Summary'],
+      redacted_fields: [],
+    });
+    const writeTextSpy = vi
+      .spyOn(navigator.clipboard, 'writeText')
+      .mockRejectedValueOnce(new Error('Clipboard blocked'));
+    mockOpenUrl.mockClear();
+
+    await user.click(screen.getByLabelText(/Include firmware version/i));
+    await waitFor(() => {
+      expect(screen.getByTestId('report-preview-content')).toHaveTextContent('XXXX');
+    });
+    await user.click(consentBox);
+    await user.click(ghBtn);
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent(/Clipboard blocked/i);
+    });
+    expect(mockOpenUrl).not.toHaveBeenCalled();
+    writeTextSpy.mockRestore();
 
     await user.click(screen.getByRole('button', { name: /Cancel & Discard/i }));
     expect(onCancel).toHaveBeenCalled();

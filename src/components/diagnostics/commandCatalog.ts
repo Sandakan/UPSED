@@ -48,7 +48,7 @@ export const COMMAND_TEST_CATALOG: CommandTestDefinition[] = [
     isPSeriesOnly: false,
     physicalImpact: 'Toggles or silences the audible alarm buzzer (retries with legacy Q if BZOFF returns NAK).',
     warning: 'Will emit or mute an audible beep on the UPS.',
-    recoveryHint: 'Run Buzzer On or toggle again to restore alarm sound.',
+    recoveryHint: 'Run Buzzer On to re-enable (repeat toggle only if legacy Q fallback was used).',
     paramKind: 'none',
     buildCommand: () => ({ type: 'BuzzerToggle' }),
   },

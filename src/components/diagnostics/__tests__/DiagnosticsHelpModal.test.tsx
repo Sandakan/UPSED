@@ -80,7 +80,7 @@ describe('DiagnosticsHelpModal & ? icon triggers', () => {
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText(/What is Diagnostics For\?/i)).toBeInTheDocument();
-    expect(screen.getByText(/Zero commands are sent/i)).toBeInTheDocument();
+    expect(screen.getByText(/Diagnostics discovery sends no commands/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Open Diagnostics/i }));
     expect(localStorage.getItem(DIAGNOSTICS_INTRO_SEEN_KEY)).toBe('true');
@@ -105,6 +105,61 @@ describe('DiagnosticsHelpModal & ? icon triggers', () => {
 
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('moves focus into the modal, traps Tab cycling, and restores focus on close', async () => {
+    const user = userEvent.setup();
+
+    const { rerender } = render(
+      <>
+        <button type="button">Outside Trigger</button>
+        <DiagnosticsHelpModal
+          isOpen={false}
+          isOnDiagnosticsPage={false}
+          onClose={() => {}}
+          onOpenDiagnostics={() => {}}
+        />
+      </>
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Outside Trigger' });
+    trigger.focus();
+    expect(trigger).toHaveFocus();
+
+    rerender(
+      <>
+        <button type="button">Outside Trigger</button>
+        <DiagnosticsHelpModal
+          isOpen={true}
+          isOnDiagnosticsPage={false}
+          onClose={() => {}}
+          onOpenDiagnostics={() => {}}
+        />
+      </>
+    );
+
+    const closeIcon = screen.getByRole('button', { name: /Close dialog/i });
+    const openBtn = screen.getByRole('button', { name: /Open Diagnostics/i });
+    expect(closeIcon).toHaveFocus();
+
+    await user.tab({ shift: true });
+    expect(openBtn).toHaveFocus();
+
+    await user.tab();
+    expect(closeIcon).toHaveFocus();
+
+    rerender(
+      <>
+        <button type="button">Outside Trigger</button>
+        <DiagnosticsHelpModal
+          isOpen={false}
+          isOnDiagnosticsPage={false}
+          onClose={() => {}}
+          onOpenDiagnostics={() => {}}
+        />
+      </>
+    );
+    expect(trigger).toHaveFocus();
   });
 
   it('auto-opens help once on first visit to Diagnostics, persists seen state, and allows reopening', async () => {

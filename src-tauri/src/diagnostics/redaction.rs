@@ -64,11 +64,22 @@ pub(crate) fn scrub_ipv4_like(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     let mut token = String::new();
     let flush = |tok: &str, dest: &mut String| {
-        let parts: Vec<&str> = tok.split('.').collect();
+        let trimmed_start = tok.trim_start_matches('.');
+        let lead_len = tok.len() - trimmed_start.len();
+        let core = trimmed_start.trim_end_matches('.');
+        let trail_len = trimmed_start.len() - core.len();
+
+        let parts: Vec<&str> = core.split('.').collect();
         let is_ip =
             parts.len() == 4 && parts.iter().all(|p| !p.is_empty() && p.parse::<u8>().is_ok());
         if is_ip {
+            for _ in 0..lead_len {
+                dest.push('.');
+            }
             dest.push_str("[REDACTED-IP]");
+            for _ in 0..trail_len {
+                dest.push('.');
+            }
         } else {
             dest.push_str(tok);
         }
@@ -103,6 +114,15 @@ pub(crate) fn scrub_sensitive(
             let clean = sn.trim();
             if clean.len() >= 4 {
                 s = s.replace(clean, "[REDACTED-SERIAL]");
+            }
+        }
+    }
+
+    if !options.include_firmware {
+        if let Some(fw) = analysis.firmware_version.as_deref() {
+            let clean = fw.trim();
+            if clean.len() >= 2 {
+                s = s.replace(clean, "[REDACTED-FW]");
             }
         }
     }
@@ -142,6 +162,10 @@ pub(crate) fn sanitize_raw_cell(
         } else {
             "[REDACTED]".into()
         };
+    }
+
+    if command_code == "QVFW" && !options.include_firmware {
+        return "[REDACTED]".into();
     }
 
     if contains_sensitive {

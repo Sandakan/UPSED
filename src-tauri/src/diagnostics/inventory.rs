@@ -217,7 +217,22 @@ pub fn classify_hid_metadata(
         _ => format!("USB HID ({:04X}:{:04X})", vid, pid),
     };
 
-    let candidate_id = format!("hid:{}", port_name);
+    let path_tag = hid_path
+        .as_deref()
+        .filter(|p| !p.is_empty())
+        .map(|p| {
+            use sha2::{Digest, Sha256};
+            let digest = Sha256::digest(p.as_bytes());
+            format!(
+                "|p{:02x}{:02x}{:02x}{:02x}",
+                digest[0], digest[1], digest[2], digest[3]
+            )
+        })
+        .unwrap_or_default();
+    let candidate_id = format!(
+        "hid:{}|i{}|u{:04X}{}",
+        port_name, interface_number, usage_page, path_tag
+    );
 
     DeviceCandidate {
         candidate_id,
@@ -250,13 +265,16 @@ fn hid_info_to_candidate(dev: &DeviceInfo, active_devices: &[DiscoveredDevice]) 
         dev.product_id(),
         id_str
     );
-    let active_match = active_devices.iter().find(|d| d.port_name == port_name);
     let path_str = dev.path().to_string_lossy().to_string();
     let hid_path = if path_str.is_empty() {
         None
     } else {
-        Some(path_str)
+        Some(path_str.clone())
     };
+    let active_match = active_devices.iter().find(|d| {
+        d.port_name == port_name
+            && (d.usb_uuid.is_none() || hid_path.is_none() || d.usb_uuid == hid_path)
+    });
     let has_usb_serial = dev
         .serial_number()
         .map(|s| !s.trim().is_empty())
@@ -277,39 +295,37 @@ fn hid_info_to_candidate(dev: &DeviceInfo, active_devices: &[DiscoveredDevice]) 
     )
 }
 
-fn list_serial_candidates(active_devices: &[DiscoveredDevice]) -> Vec<DeviceCandidate> {
-    let ports: Vec<SerialPortInfo> = serialport::available_ports().unwrap_or_default();
-    ports
+fn list_serial_candidates(active_devices: &[DiscoveredDevice]) -> Result<Vec<DeviceCandidate>, String> {
+    let ports: Vec<SerialPortInfo> = serialport::available_ports()
+        .map_err(|e| format!("Serial port enumeration failed: {}", e))?;
+    Ok(ports
         .iter()
+        .filter(|p| {
+            // Suppress native Serial entry when this COM port is already owned by an active ESP32 Bridge.
+            let bridge_port = format!("BRIDGE:{}", p.port_name);
+            !active_devices.iter().any(|d| d.port_name == bridge_port)
+        })
         .map(|p| {
-            let active_match = active_devices
-                .iter()
-                .find(|d| d.port_name == p.port_name || d.port_name == format!("BRIDGE:{}", p.port_name));
+            let active_match = active_devices.iter().find(|d| d.port_name == p.port_name);
             classify_serial_metadata(&p.port_name, &p.port_type, active_match)
         })
-        .collect()
+        .collect())
 }
 
-fn list_hid_candidates(active_devices: &[DiscoveredDevice]) -> Vec<DeviceCandidate> {
+fn list_hid_candidates(active_devices: &[DiscoveredDevice]) -> Result<Vec<DeviceCandidate>, String> {
     let active_owned = active_devices.to_vec();
     hid_actor::with_refreshed_hid_api(move |api| {
         let mut seen = HashSet::new();
         let mut out = Vec::new();
         for dev in api.device_list() {
             let candidate = hid_info_to_candidate(dev, &active_owned);
-            let dedup_key = format!(
-                "{}|{}|{}",
-                candidate.candidate_id,
-                candidate.hid_usage_page.unwrap_or(0),
-                candidate.hid_interface.unwrap_or(-1)
-            );
-            if seen.insert(dedup_key) {
+            if seen.insert(candidate.candidate_id.clone()) {
                 out.push(candidate);
             }
         }
         out
     })
-    .unwrap_or_default()
+    .ok_or_else(|| "USB HID enumeration timed out while HID subsystem was busy".to_string())
 }
 
 fn list_bridge_candidates(active_devices: &[DiscoveredDevice]) -> Vec<DeviceCandidate> {
@@ -352,11 +368,14 @@ fn list_bridge_candidates(active_devices: &[DiscoveredDevice]) -> Vec<DeviceCand
 
 /// Inventories all serial ports, USB HID interfaces, and active ESP32 bridges
 /// strictly using OS metadata. Never transmits any bytes to hardware.
-pub fn list_diagnostic_candidates(active_devices: &[DiscoveredDevice]) -> Vec<DeviceCandidate> {
+/// Returns an error if OS enumeration fails or times out so callers retain the previous snapshot.
+pub fn list_diagnostic_candidates(
+    active_devices: &[DiscoveredDevice],
+) -> Result<Vec<DeviceCandidate>, String> {
     let mut candidates = Vec::new();
     candidates.extend(list_bridge_candidates(active_devices));
-    candidates.extend(list_serial_candidates(active_devices));
-    candidates.extend(list_hid_candidates(active_devices));
+    candidates.extend(list_serial_candidates(active_devices)?);
+    candidates.extend(list_hid_candidates(active_devices)?);
 
     // Deduplicate identical candidate_ids, preferring the highest-confidence entry.
     candidates.sort_by(|a, b| {
@@ -368,7 +387,7 @@ pub fn list_diagnostic_candidates(active_devices: &[DiscoveredDevice]) -> Vec<De
 
     let mut seen_ids = HashSet::new();
     candidates.retain(|c| seen_ids.insert(c.candidate_id.clone()));
-    candidates
+    Ok(candidates)
 }
 
 /// Computes newly plugged (`added`) and unplugged (`removed`) candidate IDs

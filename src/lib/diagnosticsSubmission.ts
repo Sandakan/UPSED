@@ -26,7 +26,7 @@ export function buildGitHubIssueUrl(report: RenderedDiagnosticsReport): BuiltSub
     template: 'ups-diagnostics.yml',
     labels: 'device-compatibility,diagnostics',
     title: report.title,
-    body: report.markdown,
+    report: report.markdown,
   });
   const fullUrl = `${DIAGNOSTICS_ISSUE_URL}?${params.toString()}`;
   if (fullUrl.length <= GITHUB_URL_MAX_LEN) {
@@ -37,7 +37,7 @@ export function buildGitHubIssueUrl(report: RenderedDiagnosticsReport): BuiltSub
     template: 'ups-diagnostics.yml',
     labels: 'device-compatibility,diagnostics',
     title: report.title,
-    body: TRUNCATED_GITHUB_NOTICE,
+    report: TRUNCATED_GITHUB_NOTICE,
   });
   return {
     url: `${DIAGNOSTICS_ISSUE_URL}?${fallbackParams.toString()}`,
