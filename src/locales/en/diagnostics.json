@@ -120,5 +120,20 @@
     "backToInventory": "Back to Devices",
     "continueToReport": "Preview & Redact Report",
     "backToAnalysis": "Back to Analysis"
+  },
+  "helpModal": {
+    "title": "What is Diagnostics For?",
+    "subtitle": "Safely identify unrecognized UPS hardware and share compatibility reports.",
+    "step1Title": "Pinpoint Your UPS Port",
+    "step1Desc": "Browse serial/COM and USB HID devices using OS metadata only, or use the unplug/replug finder to identify the right cable.",
+    "step2Title": "Analyze Safely & Test Optionally",
+    "step2Desc": "Run strictly Stage T1 read-only queries first. On confirmed or warned ambiguous devices, you can optionally test Stage T2–T4 commands one by one.",
+    "step3Title": "Review, Redact & Share",
+    "step3Desc": "Preview the report, verify sensitive fields are redacted, and submit via GitHub Issue, Email, or local .md/.json export.",
+    "safetyNote": "Zero commands are sent to any device until you explicitly select a candidate and start analysis.",
+    "openDiagnosticsBtn": "Open Diagnostics",
+    "gotItBtn": "Got it",
+    "triggerTooltip": "What is Diagnostics for?",
+    "triggerAriaLabel": "About Diagnostics"
   }
 }

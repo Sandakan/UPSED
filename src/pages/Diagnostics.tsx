@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Stethoscope } from 'lucide-react';
+import { Stethoscope, HelpCircle } from 'lucide-react';
 import { api } from '../lib/tauri';
 import type {
   DeviceCandidate,
@@ -15,10 +15,15 @@ import {
 import { AnalysisResultsStep } from '../components/diagnostics/AnalysisResultsStep';
 import { CommandTestBench } from '../components/diagnostics/CommandTestBench';
 import { ReportPreviewStep } from '../components/diagnostics/ReportPreviewStep';
+import { hasSeenDiagnosticsIntro } from '../components/diagnostics/DiagnosticsHelpModal';
 
 type WizardStep = 'inventory' | 'analysis' | 'report';
 
-export const Diagnostics: React.FC = () => {
+export interface DiagnosticsProps {
+  onOpenHelp?: () => void;
+}
+
+export const Diagnostics: React.FC<DiagnosticsProps> = ({ onOpenHelp }) => {
   const { t } = useTranslation(['diagnostics']);
   const [step, setStep] = useState<WizardStep>('inventory');
   const [candidates, setCandidates] = useState<DeviceCandidate[]>([]);
@@ -35,6 +40,15 @@ export const Diagnostics: React.FC = () => {
 
   const prevCandidatesRef = useRef<DeviceCandidate[] | null>(null);
   const everRemovedRef = useRef<Set<string>>(new Set());
+  const didAutoOpenHelpRef = useRef(false);
+
+  useEffect(() => {
+    if (didAutoOpenHelpRef.current) return;
+    didAutoOpenHelpRef.current = true;
+    if (onOpenHelp && !hasSeenDiagnosticsIntro()) {
+      onOpenHelp();
+    }
+  }, [onOpenHelp]);
 
   const refreshInventory = useCallback(async (silent = false) => {
     if (!silent) setIsRefreshing(true);
@@ -143,6 +157,17 @@ export const Diagnostics: React.FC = () => {
             <p className="text-xs text-slate-400 mt-0.5">{t('diagnostics:pageSubtitle')}</p>
           </div>
         </div>
+        {onOpenHelp && (
+          <button
+            type="button"
+            onClick={onOpenHelp}
+            aria-label={t('diagnostics:helpModal.triggerAriaLabel')}
+            title={t('diagnostics:helpModal.triggerTooltip')}
+            className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 border border-white/[0.1] bg-white/[0.04] text-slate-300 hover:text-emerald-300 hover:border-emerald-500/40 hover:bg-emerald-950/30 transition cursor-pointer"
+          >
+            <HelpCircle className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
       {/* Step Indicator */}

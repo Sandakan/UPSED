@@ -120,5 +120,20 @@
     "backToInventory": "Retour aux appareils",
     "continueToReport": "Aperçu & Partage",
     "backToAnalysis": "Retour à l'analyse"
+  },
+  "helpModal": {
+    "title": "À quoi servent les diagnostics ?",
+    "subtitle": "Identifiez en toute sécurité un onduleur non reconnu et partagez des rapports de compatibilité.",
+    "step1Title": "Localiser le port de l'onduleur",
+    "step1Desc": "Parcourez les ports série/COM et USB HID via les métadonnées OS uniquement, ou utilisez l'assistant débrancher/rebrancher.",
+    "step2Title": "Analyser & tester optionnellement",
+    "step2Desc": "Lancez d'abord des requêtes Stage T1 en lecture seule. Sur un appareil confirmé ou ambigu (avec avertissement), vous pouvez tester les commandes Stage T2–T4 une par une.",
+    "step3Title": "Vérifier, masquer & partager",
+    "step3Desc": "Relisez l'aperçu, vérifiez que les champs sensibles sont masqués et envoyez via GitHub, e-mail ou export local .md/.json.",
+    "safetyNote": "Aucune commande n'est envoyée à un appareil tant que vous n'avez pas choisi un candidat et lancé l'analyse.",
+    "openDiagnosticsBtn": "Ouvrir les diagnostics",
+    "gotItBtn": "Compris",
+    "triggerTooltip": "À quoi servent les diagnostics ?",
+    "triggerAriaLabel": "À propos des diagnostics"
   }
 }

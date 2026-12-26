@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Lock,
   Stethoscope,
+  HelpCircle,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { UnlockStage } from '../lib/types';
@@ -24,6 +25,7 @@ interface SidebarProps {
   criticalCount: number;
   warningCount: number;
   onOpenAbout?: () => void;
+  onOpenDiagnosticsHelp?: () => void;
 }
 
 const NAV_GROUPS = [
@@ -53,8 +55,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   criticalCount,
   warningCount,
   onOpenAbout,
+  onOpenDiagnosticsHelp,
 }) => {
-  const { t } = useTranslation(['nav', 'common']);
+  const { t } = useTranslation(['nav', 'common', 'diagnostics']);
   const auth = useAuth();
 
   // Badge: red for critical, amber for warning-only
@@ -156,20 +159,36 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {(() => {
           const isActive = currentTab === 'diagnostics';
           return (
-            <button
-              onClick={() => onTabChange('diagnostics')}
-              className={`w-full flex items-center space-x-3 px-3 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer ${
+            <div
+              className={`w-full flex items-center gap-1 rounded-xl pr-1.5 transition-all ${
                 isActive
                   ? 'text-white'
                   : 'text-slate-300 hover:text-white hover:bg-white/[0.04]'
               }`}
               style={navItemStyle(isActive)}
             >
-              <Stethoscope
-                className={`w-4 h-4 shrink-0 ${isActive ? 'text-emerald-400' : 'text-slate-400'}`}
-              />
-              <span>{t('nav:items.diagnostics')}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => onTabChange('diagnostics')}
+                className="flex-1 min-w-0 flex items-center space-x-3 px-3 py-2 text-sm font-medium text-left cursor-pointer"
+              >
+                <Stethoscope
+                  className={`w-4 h-4 shrink-0 ${isActive ? 'text-emerald-400' : 'text-slate-400'}`}
+                />
+                <span className="truncate">{t('nav:items.diagnostics')}</span>
+              </button>
+              {onOpenDiagnosticsHelp && (
+                <button
+                  type="button"
+                  onClick={onOpenDiagnosticsHelp}
+                  aria-label={t('diagnostics:helpModal.triggerAriaLabel')}
+                  title={t('diagnostics:helpModal.triggerTooltip')}
+                  className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-emerald-300 hover:bg-white/[0.08] border border-transparent hover:border-white/[0.12] transition cursor-pointer"
+                >
+                  <HelpCircle className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           );
         })()}
 
