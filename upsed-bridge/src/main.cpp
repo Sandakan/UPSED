@@ -171,6 +171,7 @@ void loop() {
     unsigned long nowMs = millis();
     if (currentMode == MODE_DIAGNOSTICS && static_cast<long>(nowMs - diagLeaseExpiryMs) >= 0) {
         exitDiagnosticsMode("diagnostics_lease_expired");
+        nowMs = millis();
     }
 
     // 5. Autonomous Master Hardware Polling (Proxy & Standalone Modes)

@@ -190,6 +190,14 @@ pub fn run_manual_stage_test(
             .unwrap_or_else(|| fallback_gate.clone());
 
         if req.transport == CandidateTransport::Esp32Bridge {
+            let tok = req
+                .diag_token
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .ok_or_else(|| {
+                    "Bridge Diagnostics Mode is not active. Re-enter Diagnostics Mode before running manual commands on this bridge.".to_string()
+                })?;
             let status = manager
                 .with_bridge_transport(Some(&req.port_name), |b, _| b.ping())
                 .map_err(|e| e.to_string())?;
@@ -199,11 +207,25 @@ pub fn run_manual_stage_test(
                     status.fw, MIN_DIAGNOSTICS_BRIDGE_FW
                 ));
             }
+            if !status.diagnostics_active {
+                return Err(
+                    "Bridge Diagnostics lease expired or exited. Re-enter Diagnostics Mode before running manual commands.".into(),
+                );
+            }
+            if let Some(target_baud) = req.baud_rate {
+                if status.ups_baud != target_baud {
+                    manager
+                        .with_bridge_transport(Some(&req.port_name), |b, _| {
+                            b.set_ups_baud(target_baud, false, Some(tok))
+                        })
+                        .map_err(|e| e.to_string())?;
+                }
+            }
             return manager
                 .with_bridge_transport(Some(&req.port_name), |bridge, _key| {
                     let mut wrapped = BridgeDiagOwnedStageTransport {
                         bridge,
-                        diag_token: req.diag_token.as_deref(),
+                        diag_token: Some(tok),
                     };
                     execute_manual_stage_test_on_transport(&mut wrapped, req, &active_gate)
                         .map_err(ProtocolError::DeviceError)
@@ -221,6 +243,14 @@ pub fn run_manual_stage_test(
 
     match req.transport {
         CandidateTransport::Esp32Bridge => {
+            let tok = req
+                .diag_token
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .ok_or_else(|| {
+                    "Bridge Diagnostics Mode is not active. Re-enter Diagnostics Mode before running manual commands on this bridge.".to_string()
+                })?;
             let mut transport =
                 BridgeTransport::open(&req.port_name, None).map_err(|e| e.to_string())?;
             let status = transport.ping().map_err(|e| e.to_string())?;
@@ -230,9 +260,21 @@ pub fn run_manual_stage_test(
                     status.fw, MIN_DIAGNOSTICS_BRIDGE_FW
                 ));
             }
+            if !status.diagnostics_active {
+                return Err(
+                    "Bridge Diagnostics lease expired or exited. Re-enter Diagnostics Mode before running manual commands.".into(),
+                );
+            }
+            if let Some(target_baud) = req.baud_rate {
+                if status.ups_baud != target_baud {
+                    transport
+                        .set_ups_baud(target_baud, false, Some(tok))
+                        .map_err(|e| e.to_string())?;
+                }
+            }
             let mut wrapped = BridgeDiagOwnedStageTransport {
                 bridge: &mut transport,
-                diag_token: req.diag_token.as_deref(),
+                diag_token: Some(tok),
             };
             execute_manual_stage_test_on_transport(&mut wrapped, req, fallback_gate)
         }

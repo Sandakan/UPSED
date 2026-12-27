@@ -521,6 +521,7 @@ impl SerialTransport for BridgeDiagOwnedTransport<'_> {
 
 fn build_bridge_context(
     status: &crate::serial::bridge_adapter::BridgeStatus,
+    port_name: &str,
 ) -> crate::diagnostics::types::BridgeDiagnosticContext {
     let recent_ups_logs: Vec<String> = crate::serial::bridge_adapter::get_bridge_log_buffer()
         .lock()
@@ -528,9 +529,10 @@ fn build_bridge_context(
         .map(|buf| {
             buf.iter()
                 .filter(|e| {
-                    e.msg.contains("[UPS]")
-                        || e.msg.contains("[DIAG]")
-                        || e.source == "ESP32-FW"
+                    e.bridge_port.as_deref() == Some(port_name)
+                        && (e.msg.contains("[UPS]")
+                            || e.msg.contains("[DIAG]")
+                            || e.source == "ESP32-FW")
                 })
                 .rev()
                 .take(25)
@@ -643,7 +645,7 @@ fn analyze_bridge_candidate(
             };
             let mut analysis =
                 analyze_transport(&mut transport, candidate, tried.clone(), Some(baud));
-            let mut ctx = build_bridge_context(&status);
+            let mut ctx = build_bridge_context(&status, &candidate.port_name);
             ctx.ups_baud = baud;
             analysis.bridge_context = Some(ctx);
             if analysis.identification_status != IdentificationConfidence::Unidentified {
@@ -724,7 +726,7 @@ fn analyze_bridge_candidate(
             };
             let mut analysis =
                 analyze_transport(&mut transport, candidate, tried.clone(), Some(baud));
-            let mut ctx = build_bridge_context(&status);
+            let mut ctx = build_bridge_context(&status, &candidate.port_name);
             ctx.ups_baud = baud;
             analysis.bridge_context = Some(ctx);
             if analysis.identification_status != IdentificationConfidence::Unidentified {

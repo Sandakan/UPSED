@@ -171,7 +171,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } else if (currentStatus?.authenticated) {
       openLoginModal(
         action,
-        'Re-enter your credentials to authorize this Stage T4 power operation.'
+        reason || 'Re-enter your credentials to confirm this privileged action.'
       );
     } else {
       openLoginModal(action);

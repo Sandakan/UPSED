@@ -513,4 +513,129 @@ fn diag_014_bridge_context_report_scrubs_mac_ssid_ip_and_gates_logs() {
     assert!(!logs_report.markdown.contains("MyHomeWiFi_24G"));
 }
 
+#[test]
+fn diag_015_probe_bridge_target_utf8_and_macos_serial_routing() {
+    use upsed_lib::diagnostics::inventory::is_serial_port_path;
 
+    // Multi-byte UTF-8 hostname must not panic and is not a serial path.
+    assert!(!is_serial_port_path("abé.local"));
+    assert!(!is_serial_port_path("upsed-bridge.local"));
+    assert!(!is_serial_port_path("192.168.1.50"));
+
+    // Standard Windows & macOS/Linux serial paths must be recognized.
+    assert!(is_serial_port_path("COM7"));
+    assert!(is_serial_port_path("com12"));
+    assert!(is_serial_port_path("/dev/ttyACM0"));
+    assert!(is_serial_port_path("/dev/cu.usbmodem1101"));
+    assert!(is_serial_port_path(
+        "BRIDGE:/dev/cu.usbmodem1101"
+            .strip_prefix("BRIDGE:")
+            .unwrap()
+    ));
+}
+
+#[test]
+fn diag_016_transfer_diagnostics_pause_preserves_deadline() {
+    use std::time::{Duration, Instant};
+    use upsed_lib::multi_port::MultiPortManager;
+
+    let manager = MultiPortManager::new();
+    let ws_port = "BRIDGE:WS:192.168.1.50:81";
+    let usb_port = "BRIDGE:COM7";
+    let deadline = Instant::now() + Duration::from_secs(60);
+
+    manager.set_diagnostics_paused(ws_port, Some(deadline));
+    assert!(manager.is_diagnostics_paused(ws_port));
+    assert!(!manager.is_diagnostics_paused(usb_port));
+
+    manager.transfer_diagnostics_pause(ws_port, usb_port);
+    assert!(!manager.is_diagnostics_paused(ws_port));
+    assert!(manager.is_diagnostics_paused(usb_port));
+}
+
+#[test]
+fn diag_017_bridge_logs_mask_numeric_telemetry_when_excluded() {
+    let mut mock = MockSerialPort::with_axpert_golden_responses("BRIDGE:WS:192.168.1.50:81")
+        .with_response("QPI", "(PI01");
+    let cand = DeviceCandidate {
+        candidate_id: "bridge:BRIDGE:WS:192.168.1.50:81".into(),
+        transport: CandidateTransport::Esp32Bridge,
+        port_name: "BRIDGE:WS:192.168.1.50:81".into(),
+        display_label: "ESP32 UPSED Bridge".into(),
+        vid: None,
+        pid: None,
+        manufacturer: Some("UPSED".into()),
+        product: Some("Wi-Fi WebSocket Bridge".into()),
+        hid_usage_page: None,
+        hid_usage: None,
+        hid_interface: None,
+        hid_path: None,
+        serial_port_kind: None,
+        confidence: IdentificationConfidence::Confirmed,
+        is_likely_ups: true,
+        match_reasons: vec!["Verified bridge".into()],
+        is_actively_connected: false,
+        confirmed_protocol_id: None,
+        has_usb_serial: false,
+        bridge_fw: Some("1.9.0".into()),
+        bridge_mac: Some("AA:BB:CC:DD:EE:FF".into()),
+    };
+
+    let mut analysis = analyze_transport(&mut mock, &cand, vec![9600], Some(9600));
+    analysis.bridge_context = Some(upsed_lib::diagnostics::BridgeDiagnosticContext {
+        firmware_version: "1.9.0".into(),
+        active_transport: "websocket".into(),
+        ups_baud: 9600,
+        saved_ups_baud: 2400,
+        mode: "diagnostics".into(),
+        psram_active: true,
+        cache_hits: 0,
+        cache_misses: 1,
+        raw_mac: Some("AA:BB:CC:DD:EE:FF".into()),
+        raw_ssid: None,
+        raw_ip: None,
+        recent_ups_logs: vec![
+            "[WARN] [ESP32-FW] [UPS] Malformed Q1 reply: (NAK 238.0 50.0 13.6".into(),
+        ],
+    });
+
+    // Bridge logs enabled, live telemetry excluded -> numeric tokens masked, Q1 preserved.
+    let masked_opts = RedactionOptions {
+        include_bridge_logs: true,
+        include_live_telemetry_values: false,
+        ..Default::default()
+    };
+    let masked_report = render_diagnostics_report(&analysis, &[], &masked_opts);
+    let masked_logs_section = masked_report
+        .markdown
+        .split("### Recent Bridge UART Logs")
+        .nth(1)
+        .expect("Recent Bridge UART Logs section missing")
+        .split("### ")
+        .next()
+        .unwrap();
+    assert!(masked_logs_section.contains("Q1"));
+    assert!(masked_logs_section.contains("<num>"));
+    assert!(!masked_logs_section.contains("238.0"));
+    assert!(!masked_logs_section.contains("50.0"));
+    assert!(!masked_logs_section.contains("13.6"));
+
+    // Both enabled -> raw numeric values retained.
+    let full_opts = RedactionOptions {
+        include_bridge_logs: true,
+        include_live_telemetry_values: true,
+        ..Default::default()
+    };
+    let full_report = render_diagnostics_report(&analysis, &[], &full_opts);
+    let full_logs_section = full_report
+        .markdown
+        .split("### Recent Bridge UART Logs")
+        .nth(1)
+        .expect("Recent Bridge UART Logs section missing")
+        .split("### ")
+        .next()
+        .unwrap();
+    assert!(full_logs_section.contains("238.0"));
+    assert!(full_logs_section.contains("50.0"));
+    assert!(full_logs_section.contains("13.6"));
+}

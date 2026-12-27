@@ -24,12 +24,17 @@ export const BridgeProbePanel: React.FC<BridgeProbePanelProps> = ({
   const [isProbing, setIsProbing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const wifiEditedRef = useRef(false);
+  const probeReqIdRef = useRef(0);
 
   const serialCandidates = candidates.filter((c) => c.transport === 'Serial');
   const esp32Candidates = serialCandidates.filter((c) => c.vid === 0x303a);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      probeReqIdRef.current += 1;
+      setIsProbing(false);
+      return;
+    }
     let cancelled = false;
     wifiEditedRef.current = false;
     setErrorMsg(null);
@@ -45,6 +50,7 @@ export const BridgeProbePanel: React.FC<BridgeProbePanelProps> = ({
       });
     return () => {
       cancelled = true;
+      probeReqIdRef.current += 1;
     };
   }, [isOpen]);
 
@@ -65,16 +71,21 @@ export const BridgeProbePanel: React.FC<BridgeProbePanelProps> = ({
       setErrorMsg(t('diagnostics:bridgeProbe.targetRequired'));
       return;
     }
+    const reqId = ++probeReqIdRef.current;
     setIsProbing(true);
     setErrorMsg(null);
     try {
       const found = await api.probeDiagnosticBridge(target);
+      if (reqId !== probeReqIdRef.current) return;
       onBridgeFound(found);
       onClose();
     } catch (err) {
+      if (reqId !== probeReqIdRef.current) return;
       setErrorMsg(err instanceof Error ? err.message : String(err));
     } finally {
-      setIsProbing(false);
+      if (reqId === probeReqIdRef.current) {
+        setIsProbing(false);
+      }
     }
   };
 

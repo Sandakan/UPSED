@@ -32,7 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 - **Backend Stage T4 Fresh-Verification Window:** Tracked `last_verified_at` separately from sliding session activity in `AuthManager` and added `CommandGate::check_fresh_verification` (≤60s) enforced by `run_diagnostic_stage_command`, alongside `USER_ACTION` SQLite audit logging.
-- **Bridge Diagnostics Firmware Gate & Lease Isolation:** Enforced minimum bridge firmware `>= 1.9.0` for running Diagnostics over `Esp32Bridge`, isolated active diagnostics sessions with ephemeral tokens (`-32001` busy rejection for other clients), and required Stage T3 authentication for persisting bridge UART1 baud rates.
+- **Bridge Diagnostics Firmware Gate & Lease Isolation:** Enforced minimum bridge firmware `>= 1.9.0` for running Diagnostics over `Esp32Bridge`, isolated active diagnostics sessions with ephemeral tokens (`-32001` busy rejection for other clients), and required Stage T3 authentication in the desktop app before persisting bridge UART1 baud rates.
 
 ---
 

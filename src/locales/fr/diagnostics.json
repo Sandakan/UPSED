@@ -93,6 +93,8 @@
     "hideBenchBtn": "Masquer le banc de test",
     "disabledUnidentified": "Désactivé pour les périphériques non identifiés ou silencieux.",
     "ambiguousWarning": "Attention : ce périphérique a renvoyé des réponses ambiguës. Les commandes peuvent être rejetées ou avoir un effet inattendu.",
+    "bridgeLeaseRequired": "Le mode diagnostic de la passerelle n'est pas actif. Réactivez le mode diagnostic pour isoler la passerelle et restaurer le débit UART1 testé avant d'envoyer des commandes manuelles.",
+    "reenterBridgeDiagBtn": "Réactiver le mode diagnostic",
     "allowOutsideProtocol": "Autoriser les tests hors famille de protocole détectée",
     "pSeriesOnlyBadge": "Série P",
     "abortT2Hint": "Si un test batterie est en cours, annulez immédiatement :",

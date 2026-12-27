@@ -2985,6 +2985,7 @@ pub async fn flash_bridge_firmware(
         ),
         timestamp: chrono::Utc::now().to_rfc3339(),
         source: "DESKTOP-OTA".into(),
+        bridge_port: None,
     });
 
     // 3. Request on-demand OTA Lease
@@ -3234,6 +3235,7 @@ pub async fn flash_bridge_firmware(
         msg: "Wireless OTA firmware flash completed successfully. Bridge rebooted.".into(),
         timestamp: chrono::Utc::now().to_rfc3339(),
         source: "DESKTOP-OTA".into(),
+        bridge_port: None,
     });
 
     Ok("Bridge firmware updated successfully".into())
@@ -3592,24 +3594,27 @@ pub async fn exit_bridge_diagnostics(
 ) -> Result<(), String> {
     let state_clone = state.inner().clone();
     let status_opt = tokio::task::spawn_blocking(move || {
-        state_clone.manager.set_diagnostics_paused(&port_name, None);
-        if state_clone.manager.is_connected(&port_name) {
-            let _ = state_clone
+        let status_opt = if state_clone.manager.is_connected(&port_name) {
+            state_clone
                 .manager
-                .with_bridge_transport(Some(&port_name), |b, _| b.exit_diagnostics(&diag_token));
+                .with_bridge_transport(Some(&port_name), |b, _| b.exit_diagnostics(&diag_token))
+                .map_err(|e| e.to_string())?;
             state_clone
                 .manager
                 .with_bridge_transport(Some(&port_name), |b, _| b.ping())
                 .ok()
-        } else if let Ok(mut bridge) = BridgeTransport::open(&port_name, None) {
-            let _ = bridge.exit_diagnostics(&diag_token);
-            bridge.ping().ok()
         } else {
-            None
-        }
+            let mut bridge = BridgeTransport::open(&port_name, None).map_err(|e| e.to_string())?;
+            bridge
+                .exit_diagnostics(&diag_token)
+                .map_err(|e| e.to_string())?;
+            bridge.ping().ok()
+        };
+        state_clone.manager.set_diagnostics_paused(&port_name, None);
+        Ok::<_, String>(status_opt)
     })
     .await
-    .map_err(|e| e.to_string())?;
+    .map_err(|e| e.to_string())??;
 
     if let Some(st) = status_opt {
         let _ = app.emit("bridge-status", &st);
@@ -3637,9 +3642,26 @@ pub async fn save_bridge_ups_baud(
     let state_clone = state.inner().clone();
     let port_for_audit = port_name.clone();
     let res = tokio::task::spawn_blocking(move || {
-        execute_on_any_bridge(&state_clone, port_name.as_deref(), |bridge| {
-            bridge.set_ups_baud(baud, true, diag_token.as_deref())
-        })
+        if let Some(target_port) = port_name.as_deref() {
+            if state_clone.manager.is_connected(target_port) {
+                state_clone
+                    .manager
+                    .with_bridge_transport(Some(target_port), |bridge, _key| {
+                        bridge.set_ups_baud(baud, true, diag_token.as_deref())
+                    })
+                    .map_err(|e| e.to_string())
+            } else {
+                let mut bridge =
+                    BridgeTransport::open(target_port, None).map_err(|e| e.to_string())?;
+                bridge
+                    .set_ups_baud(baud, true, diag_token.as_deref())
+                    .map_err(|e| e.to_string())
+            }
+        } else {
+            execute_on_any_bridge(&state_clone, None, |bridge| {
+                bridge.set_ups_baud(baud, true, diag_token.as_deref())
+            })
+        }
     })
     .await
     .map_err(|e| e.to_string())??;

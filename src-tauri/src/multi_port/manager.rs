@@ -176,6 +176,17 @@ impl MultiPortManager {
         false
     }
 
+    /// Moves an active (non-expired) diagnostics pause deadline from `from_port` to `to_port`.
+    pub fn transfer_diagnostics_pause(&self, from_port: &str, to_port: &str) {
+        if let Ok(mut map) = self.diagnostics_paused_ports.lock() {
+            if let Some(deadline) = map.remove(from_port) {
+                if Instant::now() < deadline {
+                    map.insert(to_port.to_string(), deadline);
+                }
+            }
+        }
+    }
+
     /// Force-resets stale sockets on all active bridge transports (used upon system resume/wake).
     pub fn reset_stale_transports(&self) {
         type SharedTransport = Arc<Mutex<Box<dyn SerialTransport>>>;

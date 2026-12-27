@@ -85,9 +85,10 @@ export const Diagnostics: React.FC<DiagnosticsProps> = ({ onOpenHelp }) => {
     }
   }, []);
 
-  // Auto-release any active bridge diagnostics lease on unmount.
+  // Auto-release any active bridge diagnostics lease on unmount and invalidate in-flight acquisitions.
   useEffect(() => {
     return () => {
+      analysisRunIdRef.current += 1;
       const active = bridgeLeaseRef.current;
       if (active) {
         bridgeLeaseRef.current = null;
@@ -229,15 +230,21 @@ export const Diagnostics: React.FC<DiagnosticsProps> = ({ onOpenHelp }) => {
 
   const handleSaveBridgeBaud = (baud: number) => {
     if (!analysis || analysis.candidate.transport !== 'Esp32Bridge') return;
+    const savedSessionId = sessionIdRef.current;
+    const savedCandidateId = analysis.candidate.candidate_id;
     const portName = analysis.candidate.port_name;
     const token = bridgeLeaseRef.current?.diagToken ?? null;
     void auth.requireAuth(async () => {
+      if (sessionIdRef.current !== savedSessionId) return;
       setIsSavingBaud(true);
       setError(null);
       try {
         const updatedStatus = await api.saveBridgeUpsBaud(baud, portName, token);
+        if (sessionIdRef.current !== savedSessionId) return;
         setAnalysis((prev) =>
-          prev && prev.bridge_context
+          prev &&
+          prev.bridge_context &&
+          prev.candidate.candidate_id === savedCandidateId
             ? {
                 ...prev,
                 bridge_context: {
@@ -249,9 +256,12 @@ export const Diagnostics: React.FC<DiagnosticsProps> = ({ onOpenHelp }) => {
             : prev
         );
       } catch (err) {
+        if (sessionIdRef.current !== savedSessionId) return;
         setError(err instanceof Error ? err.message : String(err));
       } finally {
-        setIsSavingBaud(false);
+        if (sessionIdRef.current === savedSessionId) {
+          setIsSavingBaud(false);
+        }
       }
     }, `Authorize saving ${baud} baud to ESP32 Bridge NVS flash`);
   };
@@ -415,6 +425,13 @@ export const Diagnostics: React.FC<DiagnosticsProps> = ({ onOpenHelp }) => {
                     ? bridgeLease.diagToken
                     : null
                 }
+                onReenterBridgeDiagnostics={() =>
+                  void handleAnalyze(
+                    analysis.candidate,
+                    analysis.bridge_context?.ups_baud ?? analysis.baud_rate_used ?? undefined
+                  )
+                }
+                isReenteringBridgeDiag={isAnalyzing}
                 restoreBaselines={restoreBaselines}
                 onSaveBaseline={handleSaveBaseline}
                 onAddTestResult={handleAddTestResult}

@@ -3,12 +3,23 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BridgeProbePanel } from '../BridgeProbePanel';
 import { AnalysisResultsStep } from '../AnalysisResultsStep';
+import { CommandTestBench } from '../CommandTestBench';
 import { ReportPreviewStep } from '../ReportPreviewStep';
 import type { DeviceCandidate, DiagnosticAnalysis } from '../../../lib/types';
 
 const mockProbeBridge = vi.fn();
 const mockGetFallbackHost = vi.fn().mockResolvedValue('upsed-bridge.local');
 const mockRenderReport = vi.fn();
+
+vi.mock('../../../lib/auth', () => ({
+  useAuth: () => ({
+    status: { authenticated: true, os_auth_available: false, provider_name: 'Mock', user: 'admin' },
+    requireAuth: async (action: () => Promise<void>) => action(),
+    requireFreshAuth: async (action: () => Promise<void>) => action(),
+    openLoginModal: vi.fn(),
+    logout: vi.fn(),
+  }),
+}));
 
 vi.mock('../../../lib/tauri', () => ({
   api: {
@@ -164,5 +175,66 @@ describe('ESP32 Bridge Diagnostics UI', () => {
         'BRIDGE_LOGS=INCLUDED'
       );
     });
+  });
+
+  it('ignores a late probe completion after the panel is closed/cancelled', async () => {
+    const user = userEvent.setup();
+    const onBridgeFound = vi.fn();
+    const onClose = vi.fn();
+
+    let resolveProbe!: (val: DeviceCandidate) => void;
+    mockProbeBridge.mockReturnValueOnce(
+      new Promise<DeviceCandidate>((resolve) => {
+        resolveProbe = resolve;
+      })
+    );
+
+    const { rerender } = render(
+      <BridgeProbePanel
+        isOpen={true}
+        candidates={[]}
+        onClose={onClose}
+        onBridgeFound={onBridgeFound}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /Probe Bridge/i }));
+    rerender(
+      <BridgeProbePanel
+        isOpen={false}
+        candidates={[]}
+        onClose={onClose}
+        onBridgeFound={onBridgeFound}
+      />
+    );
+
+    resolveProbe(probedBridge);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(onBridgeFound).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('prompts to re-enter Diagnostics Mode and disables bridge manual tests when lease token is null', async () => {
+    const user = userEvent.setup();
+    const onReenter = vi.fn();
+
+    render(
+      <CommandTestBench
+        analysis={bridgeAnalysis}
+        manualTests={[]}
+        bridgeDiagToken={null}
+        onReenterBridgeDiagnostics={onReenter}
+        onAddTestResult={() => {}}
+        onUpdateObservation={() => {}}
+      />
+    );
+
+    expect(screen.getByTestId('bridge-lease-required-banner')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Cancel Test \(CT\)/i })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: /Re-enter Diagnostics Mode/i }));
+    expect(onReenter).toHaveBeenCalled();
   });
 });

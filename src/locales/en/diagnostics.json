@@ -93,6 +93,8 @@
     "hideBenchBtn": "Hide Manual Test Bench",
     "disabledUnidentified": "Disabled for unidentified/unresponsive devices.",
     "ambiguousWarning": "Warning: This device returned ambiguous responses. Proceed with caution — commands may behave unexpectedly or be rejected.",
+    "bridgeLeaseRequired": "Bridge Diagnostics Mode is not active. Re-enter Diagnostics Mode to isolate the bridge and restore the tested UART1 baud rate before sending manual commands.",
+    "reenterBridgeDiagBtn": "Re-enter Diagnostics Mode",
     "allowOutsideProtocol": "Allow testing outside detected protocol family",
     "pSeriesOnlyBadge": "P-series",
     "abortT2Hint": "If a battery test is running, abort immediately:",

@@ -401,6 +401,8 @@ pub struct BridgeLogEntry {
     pub msg: String,
     pub timestamp: String,
     pub source: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bridge_port: Option<String>,
 }
 
 /// Discovered 2.4GHz Wi-Fi network from the ESP32 scan.
@@ -566,7 +568,7 @@ pub fn push_bridge_log(entry: BridgeLogEntry) {
             && entry.seq > 0
             && buf
                 .iter()
-                .any(|existing| existing.seq == entry.seq && existing.msg == entry.msg)
+                .any(|existing| existing.bridge_port == entry.bridge_port && existing.seq == entry.seq && existing.msg == entry.msg)
         {
             return;
         }
@@ -628,6 +630,7 @@ impl BridgeTransport {
             ),
             timestamp: chrono::Utc::now().to_rfc3339(),
             source: "BRIDGE-RPC".into(),
+            bridge_port: None,
         });
 
         let mut serial_port_name = None;
@@ -687,6 +690,7 @@ impl BridgeTransport {
             ),
             timestamp: chrono::Utc::now().to_rfc3339(),
             source: "BRIDGE-RPC".into(),
+            bridge_port: None,
         });
 
         Ok(transport)
@@ -763,6 +767,7 @@ impl BridgeTransport {
             msg: format!("Pushing Wi-Fi configuration for SSID: '{}'", ssid),
             timestamp: chrono::Utc::now().to_rfc3339(),
             source: "BRIDGE-RPC".into(),
+            bridge_port: None,
         });
 
         let (val, medium) = self.call_rpc_with_timeout(
@@ -789,6 +794,7 @@ impl BridgeTransport {
                 ),
                 timestamp: chrono::Utc::now().to_rfc3339(),
                 source: "BRIDGE-RPC".into(),
+                bridge_port: None,
             });
         } else {
             push_bridge_log(BridgeLogEntry {
@@ -801,6 +807,7 @@ impl BridgeTransport {
                 ),
                 timestamp: chrono::Utc::now().to_rfc3339(),
                 source: "BRIDGE-RPC".into(),
+                bridge_port: None,
             });
         }
 
@@ -818,6 +825,7 @@ impl BridgeTransport {
             msg: "Requesting ESP32 2.4GHz Wi-Fi scan...".into(),
             timestamp: chrono::Utc::now().to_rfc3339(),
             source: "BRIDGE-RPC".into(),
+            bridge_port: None,
         });
 
         let (val, _) =
@@ -836,6 +844,7 @@ impl BridgeTransport {
             msg: format!("Wi-Fi scan returned {} networks", networks.len()),
             timestamp: chrono::Utc::now().to_rfc3339(),
             source: "BRIDGE-RPC".into(),
+            bridge_port: None,
         });
 
         Ok(networks)
@@ -1039,6 +1048,7 @@ impl BridgeTransport {
             msg: "Activating on-demand OTA mode on ESP32 Bridge...".into(),
             timestamp: chrono::Utc::now().to_rfc3339(),
             source: "BRIDGE-RPC".into(),
+            bridge_port: None,
         });
 
         let params = match legacy_token {
@@ -1106,6 +1116,7 @@ impl BridgeTransport {
             ),
             timestamp: chrono::Utc::now().to_rfc3339(),
             source: "BRIDGE-RPC".into(),
+            bridge_port: None,
         });
 
         let (val, _) = self.call_rpc(
@@ -1149,6 +1160,7 @@ impl BridgeTransport {
             msg: "Requesting immediate TuyaLink MQTT reconnection...".into(),
             timestamp: chrono::Utc::now().to_rfc3339(),
             source: "BRIDGE-RPC".into(),
+            bridge_port: None,
         });
 
         let (val, _) = self.call_rpc_with_timeout(
@@ -1177,6 +1189,7 @@ impl BridgeTransport {
             ),
             timestamp: chrono::Utc::now().to_rfc3339(),
             source: "BRIDGE-RPC".into(),
+            bridge_port: None,
         });
 
         let (val, _) = self.call_rpc_with_timeout(
@@ -1218,6 +1231,7 @@ impl BridgeTransport {
             ),
             timestamp: chrono::Utc::now().to_rfc3339(),
             source: "BRIDGE-RPC".into(),
+            bridge_port: None,
         });
 
         let params = match override_val {
@@ -1434,6 +1448,7 @@ impl BridgeTransport {
                         msg: format!("USB port '{}' reconnected! Switching transport from WebSocket back to USB", port_name),
                         timestamp: chrono::Utc::now().to_rfc3339(),
                         source: "BRIDGE-RPC".into(),
+                        bridge_port: None,
                     });
                     self.active_medium = "usb".to_string();
                     should_try_usb = true;
@@ -1469,6 +1484,7 @@ impl BridgeTransport {
                             ),
                             timestamp: chrono::Utc::now().to_rfc3339(),
                             source: "BRIDGE-RPC".into(),
+                            bridge_port: None,
                         });
                         self.serial_port = None;
                         self.active_medium = "websocket".to_string();
@@ -1499,6 +1515,7 @@ impl BridgeTransport {
                     msg: format!("WebSocket RPC failed: {:?}", ws_err),
                     timestamp: chrono::Utc::now().to_rfc3339(),
                     source: "BRIDGE-RPC".into(),
+                    bridge_port: None,
                 });
                 Err(ws_err)
             }
@@ -1529,14 +1546,16 @@ struct BridgeLogPlaybackTracker {
     count: usize,
     last_seq: u64,
     last_ts: String,
+    bridge_port: Option<String>,
 }
 
 impl BridgeLogPlaybackTracker {
-    fn new() -> Self {
+    fn new(bridge_port: Option<String>) -> Self {
         Self {
             count: 0,
             last_seq: 0,
             last_ts: String::new(),
+            bridge_port,
         }
     }
 
@@ -1549,6 +1568,7 @@ impl BridgeLogPlaybackTracker {
                 msg: "--- Starting bridge log playback ---".into(),
                 timestamp: chrono::Utc::now().to_rfc3339(),
                 source: "BRIDGE-RPC".into(),
+                bridge_port: None,
             });
         }
         self.count += 1;
@@ -1562,7 +1582,7 @@ impl BridgeLogPlaybackTracker {
                 }
             }
         }
-        process_bridge_notification(doc);
+        process_bridge_notification(doc, self.bridge_port.as_deref());
     }
 
     fn finish(&mut self) {
@@ -1587,6 +1607,7 @@ impl BridgeLogPlaybackTracker {
                 ),
                 timestamp: chrono::Utc::now().to_rfc3339(),
                 source: "BRIDGE-RPC".into(),
+                bridge_port: None,
             });
             self.count = 0;
         }
@@ -1621,6 +1642,7 @@ impl BridgeTransport {
             self.serial_port = Some(opened);
         }
 
+        let port_label = self.port_name().to_string();
         let port = self.serial_port.as_mut().unwrap();
         let _ = port.set_timeout(timeout);
         let _ = port.clear(serialport::ClearBuffer::Input);
@@ -1635,7 +1657,7 @@ impl BridgeTransport {
 
         let mut reader = BufReader::new(port);
         let start = Instant::now();
-        let mut playback_tracker = BridgeLogPlaybackTracker::new();
+        let mut playback_tracker = BridgeLogPlaybackTracker::new(Some(port_label.clone()));
 
         // Read loop: demultiplex real-time notifications until matching RPC ID response arrives
         while start.elapsed() < timeout {
@@ -1657,7 +1679,7 @@ impl BridgeTransport {
                                 if method == "bridge.log" {
                                     playback_tracker.record_log(&doc);
                                 } else if method == "bridge.cmdExecuted" {
-                                    process_bridge_cmd_executed(&doc);
+                                    process_bridge_cmd_executed(&doc, Some(&port_label));
                                 } else if method == "bridge.stateChanged" {
                                     process_bridge_state_changed(&doc);
                                 } else if method == "bridge.statusChanged" {
@@ -1711,7 +1733,7 @@ impl BridgeTransport {
         }
 
         let start = Instant::now();
-        let mut playback_tracker = BridgeLogPlaybackTracker::new();
+        let mut playback_tracker = BridgeLogPlaybackTracker::new(Some(self.port_name().to_string()));
         while start.elapsed() < timeout {
             let read_res = if let Some(ref mut sock) = self.ws_socket {
                 sock.read()
@@ -1730,7 +1752,7 @@ impl BridgeTransport {
                                 if method == "bridge.log" {
                                     playback_tracker.record_log(&doc);
                                 } else if method == "bridge.cmdExecuted" {
-                                    process_bridge_cmd_executed(&doc);
+                                    process_bridge_cmd_executed(&doc, Some(self.port_name()));
                                 } else if method == "bridge.stateChanged" {
                                     process_bridge_state_changed(&doc);
                                 } else if method == "bridge.statusChanged" {
@@ -1901,6 +1923,7 @@ impl BridgeTransport {
                         ),
                         timestamp: chrono::Utc::now().to_rfc3339(),
                         source: "BRIDGE-RPC".into(),
+                        bridge_port: None,
                     });
                     self.ws_host = Some(new_ip.clone());
                     self.fallback_ws_host = Some(new_ip.clone());
@@ -1929,7 +1952,7 @@ impl BridgeTransport {
     }
 }
 
-fn process_bridge_notification(doc: &Value) {
+fn process_bridge_notification(doc: &Value, bridge_port: Option<&str>) {
     if let Some(params) = doc.get("params") {
         let seq = params.get("seq").and_then(|v| v.as_u64()).unwrap_or(0);
         let ms = params.get("ms").and_then(|v| v.as_u64()).unwrap_or(0);
@@ -1962,11 +1985,12 @@ fn process_bridge_notification(doc: &Value) {
             msg,
             timestamp,
             source: "ESP32-FW".to_string(),
+            bridge_port: bridge_port.map(|s| s.to_string()),
         });
     }
 }
 
-fn process_bridge_cmd_executed(doc: &Value) {
+fn process_bridge_cmd_executed(doc: &Value, bridge_port: Option<&str>) {
     if let Some(params) = doc.get("params") {
         let cmd = params.get("cmd").and_then(|v| v.as_str()).unwrap_or("");
         let source = params
@@ -1982,6 +2006,7 @@ fn process_bridge_cmd_executed(doc: &Value) {
             msg: format!("Remote client ({}) executed UPS command: {}", source, cmd),
             timestamp: chrono::Utc::now().to_rfc3339(),
             source: "ESP32-FW".into(),
+            bridge_port: bridge_port.map(|s| s.to_string()),
         });
 
         emit_bridge_cmd_executed(cmd, source, ts);
@@ -2044,6 +2069,7 @@ fn process_bridge_rejected(doc: &Value, host_label: &str) -> String {
         msg: format!("Connection rejected by {}: {} ({})", host_label, message, reason),
         timestamp: chrono::Utc::now().to_rfc3339(),
         source: "BRIDGE-RPC".into(),
+        bridge_port: None,
     });
 
     emit_bridge_rejected(&BridgeRejectedEvent {
@@ -2076,6 +2102,7 @@ fn process_bridge_status_changed(doc: &Value, last_status: &Arc<Mutex<Option<Bri
 impl BridgeTransport {
     pub fn drain_notifications(&mut self) -> Vec<BridgeStateChangedEvent> {
         let mut events = Vec::new();
+        let port_label = self.port_name().to_string();
 
         // 1. Drain serial port if active
         if let Some(ref mut port) = self.serial_port {
@@ -2097,8 +2124,8 @@ impl BridgeTransport {
                             {
                                 if let Some(method) = doc.get("method").and_then(|m| m.as_str()) {
                                     match method {
-                                        "bridge.log" => process_bridge_notification(&doc),
-                                        "bridge.cmdExecuted" => process_bridge_cmd_executed(&doc),
+                                        "bridge.log" => process_bridge_notification(&doc, Some(&port_label)),
+                                        "bridge.cmdExecuted" => process_bridge_cmd_executed(&doc, Some(&port_label)),
                                         "bridge.stateChanged" => {
                                             if let Some(ev) = process_bridge_state_changed(&doc) {
                                                 events.push(ev);
@@ -2135,8 +2162,8 @@ impl BridgeTransport {
                             {
                                 if let Some(method) = doc.get("method").and_then(|m| m.as_str()) {
                                     match method {
-                                        "bridge.log" => process_bridge_notification(&doc),
-                                        "bridge.cmdExecuted" => process_bridge_cmd_executed(&doc),
+                                        "bridge.log" => process_bridge_notification(&doc, Some(&port_label)),
+                                        "bridge.cmdExecuted" => process_bridge_cmd_executed(&doc, Some(&port_label)),
                                         "bridge.stateChanged" => {
                                             if let Some(ev) = process_bridge_state_changed(&doc) {
                                                 events.push(ev);
@@ -2712,6 +2739,7 @@ mod tests {
             msg: "Test log message".into(),
             timestamp: chrono::Utc::now().to_rfc3339(),
             source: "TEST".into(),
+            bridge_port: None,
         };
         push_bridge_log(entry);
         let logs = get_all_bridge_logs();
@@ -2849,7 +2877,7 @@ mod tests {
 
     #[test]
     fn test_bridge_log_playback_tracker() {
-        let mut tracker = BridgeLogPlaybackTracker::new();
+        let mut tracker = BridgeLogPlaybackTracker::new(None);
         assert_eq!(tracker.count, 0);
 
         let notif1 = json!({

@@ -378,6 +378,16 @@ fn list_bridge_candidates(active_devices: &[DiscoveredDevice]) -> Vec<DeviceCand
         .collect()
 }
 
+/// Returns true if `s` looks like a local OS serial port path (e.g. `/dev/...` or `COM7`).
+/// Uses ASCII byte checks so arbitrary UTF-8 hostnames cannot panic.
+pub fn is_serial_port_path(s: &str) -> bool {
+    let bytes = s.as_bytes();
+    s.starts_with("/dev/")
+        || (bytes.len() >= 4
+            && bytes[..3].eq_ignore_ascii_case(b"COM")
+            && bytes[3..].iter().all(|b| b.is_ascii_digit()))
+}
+
 /// Explicitly probes an ESP32-S3 bridge over USB CDC or Wi-Fi WebSocket using JSON-RPC `bridge.ping` only.
 /// Sends ZERO bytes to the UPS UART1 interface.
 pub fn probe_bridge_candidate(
@@ -395,17 +405,19 @@ pub fn probe_bridge_candidate(
         return Err("Enter a USB serial port (e.g. COM7 / /dev/ttyACM0) or Wi-Fi host/IP.".into());
     }
 
-    let is_serial_path = trimmed.starts_with("/dev/")
-        || (trimmed.len() >= 4
-            && trimmed[..3].eq_ignore_ascii_case("COM")
-            && trimmed[3..].chars().all(|c| c.is_ascii_digit()));
+    let is_serial_path = is_serial_port_path(trimmed);
 
     let (port_name, status, kind) = if let Some(rest) = trimmed.strip_prefix("BRIDGE:WS:") {
         let (pn, st) = probe_ws_bridge(rest)
             .ok_or_else(|| format!("No UPSED ESP32 bridge responded at ws://{}", rest))?;
         (pn, st, "Wi-Fi WebSocket Bridge")
     } else if let Some(rest) = trimmed.strip_prefix("BRIDGE:") {
-        if rest.contains('.') || rest.contains(':') || rest == "upsed-bridge.local" {
+        if is_serial_port_path(rest) {
+            let st = probe_serial_bridge(rest).ok_or_else(|| {
+                format!("No UPSED ESP32 bridge responded on USB port '{}'", rest)
+            })?;
+            (format!("BRIDGE:{}", rest), st, "USB Serial Bridge")
+        } else if rest.contains('.') || rest.contains(':') || rest == "upsed-bridge.local" {
             let (pn, st) = probe_ws_bridge(rest)
                 .ok_or_else(|| format!("No UPSED ESP32 bridge responded at ws://{}", rest))?;
             (pn, st, "Wi-Fi WebSocket Bridge")

@@ -25,6 +25,8 @@ export interface CommandTestBenchProps {
   manualTests: ManualStageTestEntry[];
   sessionId?: number;
   bridgeDiagToken?: string | null;
+  onReenterBridgeDiagnostics?: () => void;
+  isReenteringBridgeDiag?: boolean;
   restoreBaselines?: Record<string, number | boolean>;
   onSaveBaseline?: (commandId: string, baseline: number | boolean, sessionId: number) => void;
   onAddTestResult: (entry: ManualStageTestEntry, sessionId: number) => void;
@@ -43,6 +45,8 @@ export const CommandTestBench: React.FC<CommandTestBenchProps> = ({
   manualTests,
   sessionId = 0,
   bridgeDiagToken,
+  onReenterBridgeDiagnostics,
+  isReenteringBridgeDiag = false,
   restoreBaselines: externalBaselines,
   onSaveBaseline,
   onAddTestResult,
@@ -60,6 +64,9 @@ export const CommandTestBench: React.FC<CommandTestBenchProps> = ({
     Record<string, number | boolean>
   >({});
   const [restoreDelayMins, setRestoreDelayMins] = useState<number>(2);
+
+  const bridgeLeaseMissing =
+    analysis.candidate.transport === 'Esp32Bridge' && !bridgeDiagToken;
 
   const restoreBaselines = externalBaselines ?? localRestoreBaselines;
 
@@ -211,6 +218,28 @@ export const CommandTestBench: React.FC<CommandTestBenchProps> = ({
         </div>
       )}
 
+      {bridgeLeaseMissing && (
+        <div
+          className="p-3 rounded-xl border border-cyan-500/40 bg-cyan-950/25 flex flex-wrap items-center justify-between gap-2 text-xs text-cyan-100"
+          data-testid="bridge-lease-required-banner"
+        >
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 text-cyan-300 mt-0.5" />
+            <span>{t('diagnostics:bench.bridgeLeaseRequired')}</span>
+          </div>
+          {onReenterBridgeDiagnostics && (
+            <button
+              type="button"
+              disabled={isReenteringBridgeDiag}
+              onClick={onReenterBridgeDiagnostics}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white cursor-pointer"
+            >
+              {t('diagnostics:bench.reenterBridgeDiagBtn')}
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex rounded-xl p-1 bg-black/30 border border-white/[0.08] gap-1">
           {(['T2NonDestructive', 'T3ConfigWrite', 'T4PowerControl'] as BenchStage[]).map((st) => (
@@ -247,9 +276,9 @@ export const CommandTestBench: React.FC<CommandTestBenchProps> = ({
           <span className="text-[11px] text-amber-200">{t('diagnostics:bench.abortT2Hint')}</span>
           <button
             type="button"
-            disabled={isRunning}
+            disabled={isRunning || bridgeLeaseMissing}
             onClick={() => requestCommandRun(cancelTestDef)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-500 text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-500 disabled:opacity-40 text-white cursor-pointer"
           >
             <OctagonX className="w-3.5 h-3.5" />
             <span>Cancel Test (CT)</span>
@@ -274,7 +303,7 @@ export const CommandTestBench: React.FC<CommandTestBenchProps> = ({
             </label>
             <button
               type="button"
-              disabled={isRunning || !t4Enabled || !t4ChecklistConfirmed}
+              disabled={isRunning || bridgeLeaseMissing || !t4Enabled || !t4ChecklistConfirmed}
               onClick={() => requestCommandRun(cancelShutdownDef)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white cursor-pointer"
             >
@@ -308,6 +337,7 @@ export const CommandTestBench: React.FC<CommandTestBenchProps> = ({
             const outOfFamily = def.isPSeriesOnly && !isPSeries;
             const disabled =
               isRunning ||
+              bridgeLeaseMissing ||
               (outOfFamily && !allowOutsideProtocol) ||
               (def.stage === 'T4PowerControl' && !t4ChecklistConfirmed);
             return (

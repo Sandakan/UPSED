@@ -298,7 +298,14 @@ pub fn render_diagnostics_report(
         let scrubbed_logs: Vec<String> = bc
             .recent_ups_logs
             .iter()
-            .map(|l| scrub_sensitive(l, analysis, options))
+            .map(|l| {
+                let s = scrub_sensitive(l, analysis, options);
+                if options.include_live_telemetry_values {
+                    s
+                } else {
+                    crate::diagnostics::redaction::mask_numeric_tokens(&s)
+                }
+            })
             .collect();
         let include_logs = options.include_bridge_logs && !scrubbed_logs.is_empty();
         if !bc.recent_ups_logs.is_empty() {

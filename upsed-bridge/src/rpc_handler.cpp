@@ -372,16 +372,27 @@ void handleJsonRpcRequest(const String& jsonLine, String& jsonResponseOut, int c
                 errObj["code"] = -32001;
                 errObj["message"] = "Bridge busy in diagnostics mode";
             } else {
-                prefs.begin("upsed-conf", false);
-                prefs.putUInt("ups_baud", baud);
-                prefs.end();
-                savedUpsBaud = baud;
-                reconfigureUpsUart(baud);
-                cmdCache.clear();
-                diagLog.info("[DIAG] Persisted UPS UART1 baud rate %lu to NVS flash", static_cast<unsigned long>(baud));
-                broadcastBridgeStatusChanged("ups_baud_changed");
-                JsonObject result = resDoc["result"].to<JsonObject>();
-                populateStatusObject(result);
+                if (!prefs.begin("upsed-conf", false)) {
+                    JsonObject errObj = resDoc["error"].to<JsonObject>();
+                    errObj["code"] = -32000;
+                    errObj["message"] = "Failed to persist UPS UART1 baud rate to NVS flash";
+                } else {
+                    size_t written = prefs.putUInt("ups_baud", baud);
+                    prefs.end();
+                    if (written == 0) {
+                        JsonObject errObj = resDoc["error"].to<JsonObject>();
+                        errObj["code"] = -32000;
+                        errObj["message"] = "Failed to persist UPS UART1 baud rate to NVS flash";
+                    } else {
+                        savedUpsBaud = baud;
+                        reconfigureUpsUart(baud);
+                        cmdCache.clear();
+                        diagLog.info("[DIAG] Persisted UPS UART1 baud rate %lu to NVS flash", static_cast<unsigned long>(baud));
+                        broadcastBridgeStatusChanged("ups_baud_changed");
+                        JsonObject result = resDoc["result"].to<JsonObject>();
+                        populateStatusObject(result);
+                    }
+                }
             }
         } else {
             if (currentMode != MODE_DIAGNOSTICS ||
@@ -445,14 +456,20 @@ void handleJsonRpcRequest(const String& jsonLine, String& jsonResponseOut, int c
         tuyaController.populateConfigJson(result, upsTelemetry, currentMode == MODE_PROXY);
     }
     else if (strcmp(method, "bridge.testTuyaPublish") == 0) {
-        if (!upsTelemetry.valid) {
-            String q1Raw = executeUpsCommand("Q1", false);
-            upsTelemetry.parseQ1Response(q1Raw);
+        if (currentMode == MODE_DIAGNOSTICS) {
+            JsonObject errObj = resDoc["error"].to<JsonObject>();
+            errObj["code"] = -32001;
+            errObj["message"] = "Bridge busy in diagnostics mode";
+        } else {
+            if (!upsTelemetry.valid) {
+                String q1Raw = executeUpsCommand("Q1", false);
+                upsTelemetry.parseQ1Response(q1Raw);
+            }
+            bool ok = tuyaController.publishTelemetryReport(upsTelemetry, currentMode == MODE_PROXY, "manual");
+            JsonObject result = resDoc["result"].to<JsonObject>();
+            result["published"] = ok;
+            tuyaController.populateConfigJson(result, upsTelemetry, currentMode == MODE_PROXY);
         }
-        bool ok = tuyaController.publishTelemetryReport(upsTelemetry, currentMode == MODE_PROXY, "manual");
-        JsonObject result = resDoc["result"].to<JsonObject>();
-        result["published"] = ok;
-        tuyaController.populateConfigJson(result, upsTelemetry, currentMode == MODE_PROXY);
     }
     else if (strcmp(method, "bridge.reconnectTuya") == 0) {
         tuyaController.forceReconnect();

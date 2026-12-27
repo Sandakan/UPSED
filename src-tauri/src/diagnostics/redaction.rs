@@ -202,6 +202,60 @@ pub(crate) fn scrub_sensitive(
     s
 }
 
+/// Replaces standalone or prefixed numeric telemetry values (e.g. `238.0`, `13.6`, `50.0`)
+/// with `<num>` while preserving command names (`Q1`, `QPIGS`), hex/version identifiers, and bracketed tags.
+pub(crate) fn mask_numeric_tokens(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut chars = input.chars().peekable();
+    let mut in_brackets = false;
+    let mut prev_is_ident = false;
+
+    while let Some(c) = chars.next() {
+        if c == '[' {
+            in_brackets = true;
+            prev_is_ident = false;
+            out.push(c);
+            continue;
+        }
+        if c == ']' {
+            in_brackets = false;
+            prev_is_ident = false;
+            out.push(c);
+            continue;
+        }
+        if !in_brackets && !prev_is_ident && c.is_ascii_digit() {
+            let mut token = String::new();
+            token.push(c);
+            while let Some(&next) = chars.peek() {
+                if next.is_ascii_digit() || next == '.' {
+                    token.push(chars.next().unwrap());
+                } else {
+                    break;
+                }
+            }
+            let next_is_ident = chars
+                .peek()
+                .map(|n| n.is_ascii_alphabetic() || *n == '_')
+                .unwrap_or(false);
+            let dot_count = token.bytes().filter(|&b| b == b'.').count();
+            // Mask decimal numbers (e.g. 238.0, 13.6) and standalone integers >= 2 digits
+            if !next_is_ident
+                && (dot_count == 1 && !token.ends_with('.') || (dot_count == 0 && token.len() >= 2))
+            {
+                out.push_str("<num>");
+            } else {
+                out.push_str(&token);
+            }
+            prev_is_ident = next_is_ident;
+            continue;
+        }
+        prev_is_ident = c.is_ascii_alphanumeric() || c == '_';
+        out.push(c);
+    }
+
+    out
+}
+
 pub(crate) fn sanitize_raw_cell(
     raw: Option<&str>,
     command_code: &str,
