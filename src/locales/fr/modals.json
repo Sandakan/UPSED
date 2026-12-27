@@ -18,7 +18,8 @@
     "activeBadge": "Actif",
     "autoSwitch": "Bascule automatiquement la télémétrie sur le port sélectionné dès la connexion.",
     "connectBtn": "Connecter à {{port}}",
-    "selectPortFirst": "Sélectionnez une interface pour vous connecter"
+    "selectPortFirst": "Sélectionnez une interface pour vous connecter",
+    "openDiagnostics": "Vous ne trouvez pas votre onduleur ? Ouvrir les diagnostics"
   },
   "setup": {
     "title": "Configurer les spécifications matérielles",

@@ -246,6 +246,7 @@ impl CredentialStore for MemoryStore {
 struct Session {
     username: String,
     last_activity: Instant,
+    last_verified_at: Instant,
 }
 
 #[derive(Debug, Default)]
@@ -343,10 +344,12 @@ impl AuthManager {
         }
 
         {
+            let now = Instant::now();
             let mut session = self.session.lock().unwrap();
             *session = Some(Session {
                 username: user.clone(),
-                last_activity: Instant::now(),
+                last_activity: now,
+                last_verified_at: now,
             });
         }
 
@@ -383,10 +386,12 @@ impl AuthManager {
             .map_err(AuthError::StorageError)?;
 
         // Immediately authenticate after initial setup
+        let now = Instant::now();
         let mut session = self.session.lock().unwrap();
         *session = Some(Session {
             username: trimmed_user.to_string(),
-            last_activity: Instant::now(),
+            last_activity: now,
+            last_verified_at: now,
         });
 
         // Reset any failure tracker
@@ -449,6 +454,7 @@ impl AuthManager {
             *session = Some(Session {
                 username: stored.username,
                 last_activity: now,
+                last_verified_at: now,
             });
         }
 
@@ -473,6 +479,30 @@ impl AuthManager {
             }
         } else {
             false
+        }
+    }
+
+    /// Returns true only when the session is active (not idle-expired) AND the
+    /// user completed an explicit verification (`verify_os`, `login`, or `setup`)
+    /// within `max_age`. Does not extend `last_verified_at`.
+    pub fn is_freshly_verified(&self, max_age: Duration) -> bool {
+        let mut session = self.session.lock().unwrap();
+        if let Some(ref mut s) = *session {
+            if s.last_activity.elapsed() >= self.idle_timeout {
+                *session = None;
+                return false;
+            }
+            s.last_verified_at.elapsed() <= max_age
+        } else {
+            false
+        }
+    }
+
+    /// Adjusts `last_verified_at` for integration tests simulating a stale session.
+    pub fn set_last_verified_for_test(&self, verified_at: Instant) {
+        let mut session = self.session.lock().unwrap();
+        if let Some(ref mut s) = *session {
+            s.last_verified_at = verified_at;
         }
     }
 

@@ -199,5 +199,27 @@
       "autoTooltip": "Fluid Auto-Fit (min 480px)",
       "fixedTooltip": "Fixed {{count}} Columns"
     }
+  },
+  "stats": {
+    "min": "Min",
+    "avg": "Avg",
+    "max": "Max",
+    "latest": "Latest",
+    "spread": "Spread",
+    "median": "Median",
+    "p95": "P95",
+    "zoomedWindow": "Zoomed window",
+    "samplesCount": "{{count}} samples",
+    "refLines": "Ref lines",
+    "both": "Both",
+    "help": {
+      "min": "Lowest recorded value in the visible window. Helps spot voltage sags, frequency drops, or minimum battery levels.",
+      "avg": "Arithmetic mean of all readings in the visible window. Shows the typical baseline level over time.",
+      "max": "Highest recorded value in the visible window. Helps identify peak loads, voltage surges, or thermal peaks.",
+      "latest": "Most recent recorded reading in the visible window. Shows where the metric currently stands.",
+      "spread": "Difference between Max and Min (Max − Min). Measures total fluctuation or volatility; smaller spread means a steadier signal.",
+      "median": "Middle value when all readings are sorted (50th percentile). Less affected by brief spikes or outages than Avg.",
+      "p95": "95th percentile — 95% of readings are at or below this value. Highlights sustained high levels while ignoring rare brief spikes."
+    }
   }
 }

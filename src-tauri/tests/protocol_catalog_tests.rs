@@ -21,6 +21,8 @@ fn catalog() -> Vec<(VoltronicCommand, &'static str, UnlockStage, bool)> {
         (C::QueryDeviceId, "QID", T1ReadOnly, false),
         (C::QueryFirmwareVersion, "QVFW", T1ReadOnly, false),
         (C::QueryBatteryVoltage, "QBV", T1ReadOnly, false),
+        (C::QueryUpsInfo, "I", T1ReadOnly, false),
+        (C::QueryRatingMegatec, "F", T1ReadOnly, false),
         // T1 P-series queries
         (C::QueryPStatus, "QGS", T1ReadOnly, true),
         (C::QueryPWarning, "QWS", T1ReadOnly, true),
@@ -121,7 +123,11 @@ fn cat_005_t2_and_t1_commands_never_carry_arguments_that_modify_config() {
 fn cat_006_only_t1_queries_start_with_q_and_none_carry_arguments_other_than_group() {
     for (cmd, wire, stage, _) in catalog() {
         if stage == T1ReadOnly {
-            assert!(wire.starts_with('Q'), "{:?}", cmd);
+            assert!(
+                wire.starts_with('Q') || wire == "I" || wire == "F",
+                "{:?}",
+                cmd
+            );
         } else {
             assert!(!wire.starts_with('Q'), "{:?} non-query begins with Q", cmd);
         }

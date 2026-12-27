@@ -23,8 +23,16 @@ import {
   Tooltip,
   CartesianGrid,
   Legend,
+  ReferenceLine,
 } from 'recharts';
 import { EventLogRecord, TelemetryRecord } from '../lib/types';
+import { computeSeriesStats, formatStatValue } from '../lib/chartStats';
+import { HistoryChartStatsStrip, HistorySeriesStatConfig } from '../components/HistoryChartStatsStrip';
+import {
+  HistoryRefLineControls,
+  VisibleRefLines,
+  RefLineSeriesSelection,
+} from '../components/HistoryRefLineControls';
 import { detectOutageDetails, deriveVisibleOutageIntervals } from '../lib/outage';
 import { detectDataGaps, injectGapAnchorPoints, deriveVisibleDataGaps, formatGapDuration } from '../lib/dataGaps';
 import {
@@ -68,6 +76,22 @@ export const History: React.FC<HistoryProps> = ({
   const { t } = useTranslation(['history', 'common']);
   const [activeTab, setActiveTab] = useState<'telemetry' | 'events' | 'charts'>('telemetry');
   const [chartMetric, setChartMetric] = useState<'voltage' | 'frequency' | 'power' | 'battery' | 'temperature'>('voltage');
+  const [visibleRefLines, setVisibleRefLines] = useState<VisibleRefLines>({
+    min: false,
+    avg: false,
+    max: false,
+  });
+  const [refLineSeries, setRefLineSeries] = useState<RefLineSeriesSelection>('primary');
+
+  const handleToggleRefLine = useCallback((key: keyof VisibleRefLines) => {
+    setVisibleRefLines((prev) => ({ ...prev, [key]: !prev[key] }));
+  }, []);
+
+  useEffect(() => {
+    if (chartMetric === 'power' && refLineSeries === 'both') {
+      setRefLineSeries('primary');
+    }
+  }, [chartMetric, refLineSeries]);
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
@@ -417,6 +441,89 @@ export const History: React.FC<HistoryProps> = ({
     return deriveVisibleDataGaps(visibleChartData);
   }, [visibleChartData]);
 
+  const activeSeriesConfigs: HistorySeriesStatConfig[] = useMemo(() => {
+    switch (chartMetric) {
+      case 'voltage':
+        return [
+          {
+            id: 'grid_voltage',
+            label: t('history:chartLegends.gridV'),
+            unit: 'V',
+            color: '#22c55e',
+            stats: computeSeriesStats(visibleChartData, 'grid_voltage'),
+          },
+          {
+            id: 'output_voltage',
+            label: t('history:chartLegends.outV'),
+            unit: 'V',
+            color: '#3b82f6',
+            stats: computeSeriesStats(visibleChartData, 'output_voltage'),
+          },
+        ];
+      case 'frequency':
+        return [
+          {
+            id: 'grid_frequency',
+            label: t('history:chartLegends.gridHz'),
+            unit: 'Hz',
+            color: '#22c55e',
+            stats: computeSeriesStats(visibleChartData, 'grid_frequency'),
+          },
+          {
+            id: 'output_frequency',
+            label: t('history:chartLegends.outHz'),
+            unit: 'Hz',
+            color: '#818cf8',
+            stats: computeSeriesStats(visibleChartData, 'output_frequency'),
+          },
+        ];
+      case 'power':
+        return [
+          {
+            id: 'load_pct',
+            label: t('history:chartLegends.loadPct'),
+            unit: '%',
+            color: '#22c55e',
+            stats: computeSeriesStats(visibleChartData, 'load_pct'),
+          },
+          {
+            id: 'output_watts',
+            label: t('history:chartLegends.outW'),
+            unit: 'W',
+            color: '#3b82f6',
+            stats: computeSeriesStats(visibleChartData, 'output_watts'),
+          },
+        ];
+      case 'battery':
+        return [
+          {
+            id: 'battery_voltage',
+            label: t('history:chartLegends.batV'),
+            unit: 'V',
+            color: '#22c55e',
+            stats: computeSeriesStats(visibleChartData, 'battery_voltage'),
+          },
+        ];
+      case 'temperature':
+        return [
+          {
+            id: 'temperature_c',
+            label: t('history:chartLegends.tempC'),
+            unit: '°C',
+            color: '#f97316',
+            stats: computeSeriesStats(visibleChartData, 'temperature_c'),
+          },
+        ];
+    }
+  }, [chartMetric, visibleChartData, t]);
+
+  const refLineTargetSeries = useMemo(() => {
+    if (activeSeriesConfigs.length <= 1) return activeSeriesConfigs;
+    if (refLineSeries === 'primary') return [activeSeriesConfigs[0]];
+    if (refLineSeries === 'secondary') return [activeSeriesConfigs[1]];
+    return chartMetric === 'power' ? [activeSeriesConfigs[0]] : activeSeriesConfigs;
+  }, [activeSeriesConfigs, refLineSeries, chartMetric]);
+
   const tableGapThreshold = useMemo(() => {
     if (activeTelemetry.length < 2) return 60 * 1000;
     const deltas: number[] = [];
@@ -606,6 +713,15 @@ export const History: React.FC<HistoryProps> = ({
                   onZoomOut={zoomHistoryOut}
                   canZoomIn={canHistoryZoomIn}
                 />
+                <HistoryRefLineControls
+                  visibleRefLines={visibleRefLines}
+                  onToggleRefLine={handleToggleRefLine}
+                  seriesSelection={refLineSeries}
+                  onChangeSeriesSelection={setRefLineSeries}
+                  primaryLabel={activeSeriesConfigs[0]?.label ?? ''}
+                  secondaryLabel={activeSeriesConfigs[1]?.label}
+                  allowBothSeries={chartMetric !== 'power'}
+                />
                 <div className="flex flex-wrap gap-1.5">
                   {(['voltage', 'frequency', 'power', 'battery', 'temperature'] as const).map((m) => (
                     <button
@@ -623,6 +739,12 @@ export const History: React.FC<HistoryProps> = ({
                 </div>
               </div>
             </div>
+
+            <HistoryChartStatsStrip
+              series={activeSeriesConfigs}
+              isZoomed={isHistoryZoomed}
+              section="core"
+            />
 
             <div
               ref={historyZoomRef}
@@ -791,9 +913,50 @@ export const History: React.FC<HistoryProps> = ({
                     {chartMetric === 'temperature' && (
                       <Area connectNulls={false} type="monotone" dataKey="temperature_c" name={t('history:chartLegends.tempC')} stroke="#f97316" strokeWidth={2} fill="url(#histGrad1)" unit="°C" />
                     )}
+
+                    {refLineTargetSeries.flatMap((series) => {
+                      if (!series.stats) return [];
+                      const lines: React.ReactNode[] = [];
+                      const statEntries: Array<{
+                        key: keyof VisibleRefLines;
+                        value: number;
+                        dash: string;
+                      }> = [
+                        { key: 'max', value: series.stats.max, dash: '4 4' },
+                        { key: 'avg', value: series.stats.avg, dash: '6 3' },
+                        { key: 'min', value: series.stats.min, dash: '4 4' },
+                      ];
+                      for (const entry of statEntries) {
+                        if (!visibleRefLines[entry.key]) continue;
+                        const labelText = `${t(`history:stats.${entry.key}`)}: ${formatStatValue(entry.value)}${series.unit}`;
+                        lines.push(
+                          <ReferenceLine
+                            key={`ref-${series.id}-${entry.key}`}
+                            y={entry.value}
+                            stroke={series.color}
+                            strokeOpacity={0.8}
+                            strokeDasharray={entry.dash}
+                            label={{
+                              value: labelText,
+                              position: entry.key === 'min' ? 'insideBottomRight' : 'insideTopRight',
+                              fill: series.color,
+                              fontSize: 10,
+                            }}
+                          />
+                        );
+                      }
+                      return lines;
+                    })}
                   </AreaChart>
                 </ResponsiveContainer>
               )}
+            </div>
+
+            <div className="pt-2 border-t border-white/[0.06]">
+              <HistoryChartStatsStrip
+                series={activeSeriesConfigs}
+                section="secondary"
+              />
             </div>
           </div>
         ) : activeTab === 'telemetry' ? (

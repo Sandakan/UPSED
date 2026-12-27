@@ -729,6 +729,8 @@ fn format_command_audit_msg(cmd: &VoltronicCommand, resp: Option<&str>) -> Strin
             "User queried Firmware Version (QVFW)".to_string()
         }
         VoltronicCommand::QueryBatteryVoltage => "User queried Battery Voltage (QBV)".to_string(),
+        VoltronicCommand::QueryUpsInfo => "User queried UPS Info (I)".to_string(),
+        VoltronicCommand::QueryRatingMegatec => "User queried Megatec Rating (F)".to_string(),
     };
 
     if let Some(r) = resp {
@@ -2983,6 +2985,7 @@ pub async fn flash_bridge_firmware(
         ),
         timestamp: chrono::Utc::now().to_rfc3339(),
         source: "DESKTOP-OTA".into(),
+        bridge_port: None,
     });
 
     // 3. Request on-demand OTA Lease
@@ -3232,6 +3235,7 @@ pub async fn flash_bridge_firmware(
         msg: "Wireless OTA firmware flash completed successfully. Bridge rebooted.".into(),
         timestamp: chrono::Utc::now().to_rfc3339(),
         source: "DESKTOP-OTA".into(),
+        bridge_port: None,
     });
 
     Ok("Bridge firmware updated successfully".into())
@@ -3481,6 +3485,311 @@ pub async fn notify_system_resume(state: State<'_, AppState>) -> Result<(), Stri
     .await
     .map_err(|e| e.to_string())?;
     Ok(())
+}
+
+#[tauri::command]
+pub async fn list_diagnostic_candidates(
+    state: State<'_, AppState>,
+) -> Result<Vec<crate::diagnostics::DeviceCandidate>, String> {
+    let state_clone = state.inner().clone();
+    tokio::task::spawn_blocking(move || {
+        let active = state_clone.manager.list_devices();
+        crate::diagnostics::list_diagnostic_candidates(&active)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn probe_diagnostic_bridge(
+    state: State<'_, AppState>,
+    target: String,
+) -> Result<crate::diagnostics::DeviceCandidate, String> {
+    let state_clone = state.inner().clone();
+    tokio::task::spawn_blocking(move || {
+        let active = state_clone.manager.list_devices();
+        let fallback_host = state_clone
+            .db
+            .get_setting("bridge_fallback_host")
+            .ok()
+            .flatten()
+            .filter(|s| !s.trim().is_empty());
+        crate::diagnostics::probe_bridge_candidate(&target, &active, fallback_host.as_deref())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn enter_bridge_diagnostics(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    port_name: String,
+    lease_ms: Option<u64>,
+) -> Result<crate::serial::bridge_adapter::BridgeDiagnosticsLease, String> {
+    let state_clone = state.inner().clone();
+    let res = tokio::task::spawn_blocking(move || {
+        let lease = if state_clone.manager.is_connected(&port_name) {
+            state_clone
+                .manager
+                .with_bridge_transport(Some(&port_name), |b, _| b.enter_diagnostics(lease_ms))
+                .map_err(|e| e.to_string())?
+        } else {
+            let mut bridge = BridgeTransport::open(&port_name, None).map_err(|e| e.to_string())?;
+            bridge.enter_diagnostics(lease_ms).map_err(|e| e.to_string())?
+        };
+        let deadline =
+            std::time::Instant::now() + std::time::Duration::from_millis(lease.lease_ms);
+        state_clone
+            .manager
+            .set_diagnostics_paused(&port_name, Some(deadline));
+        Ok::<_, String>(lease)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+
+    let _ = app.emit("ups-bridge-diagnostics", true);
+    Ok(res)
+}
+
+#[tauri::command]
+pub async fn renew_bridge_diagnostics(
+    state: State<'_, AppState>,
+    port_name: String,
+    diag_token: String,
+    lease_ms: Option<u64>,
+) -> Result<crate::serial::bridge_adapter::BridgeDiagnosticsLease, String> {
+    let state_clone = state.inner().clone();
+    tokio::task::spawn_blocking(move || {
+        let lease = if state_clone.manager.is_connected(&port_name) {
+            state_clone
+                .manager
+                .with_bridge_transport(Some(&port_name), |b, _| {
+                    b.renew_diagnostics(&diag_token, lease_ms)
+                })
+                .map_err(|e| e.to_string())?
+        } else {
+            let mut bridge = BridgeTransport::open(&port_name, None).map_err(|e| e.to_string())?;
+            bridge
+                .renew_diagnostics(&diag_token, lease_ms)
+                .map_err(|e| e.to_string())?
+        };
+        let deadline =
+            std::time::Instant::now() + std::time::Duration::from_millis(lease.lease_ms);
+        state_clone
+            .manager
+            .set_diagnostics_paused(&port_name, Some(deadline));
+        Ok::<_, String>(lease)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn exit_bridge_diagnostics(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    port_name: String,
+    diag_token: String,
+) -> Result<(), String> {
+    let state_clone = state.inner().clone();
+    let status_opt = tokio::task::spawn_blocking(move || {
+        let status_opt = if state_clone.manager.is_connected(&port_name) {
+            state_clone
+                .manager
+                .with_bridge_transport(Some(&port_name), |b, _| b.exit_diagnostics(&diag_token))
+                .map_err(|e| e.to_string())?;
+            state_clone
+                .manager
+                .with_bridge_transport(Some(&port_name), |b, _| b.ping())
+                .ok()
+        } else {
+            let mut bridge = BridgeTransport::open(&port_name, None).map_err(|e| e.to_string())?;
+            bridge
+                .exit_diagnostics(&diag_token)
+                .map_err(|e| e.to_string())?;
+            bridge.ping().ok()
+        };
+        state_clone.manager.set_diagnostics_paused(&port_name, None);
+        Ok::<_, String>(status_opt)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+
+    if let Some(st) = status_opt {
+        let _ = app.emit("bridge-status", &st);
+    }
+    let _ = app.emit("ups-bridge-diagnostics", false);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn save_bridge_ups_baud(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    port_name: Option<String>,
+    baud: u32,
+    diag_token: Option<String>,
+) -> Result<BridgeStatus, String> {
+    if !state.auth.is_authenticated() {
+        return Err(
+            "Authentication required: unlock the security barrier to save bridge UART1 baud rate"
+                .into(),
+        );
+    }
+    crate::serial::bridge_adapter::validate_bridge_ups_baud(baud).map_err(|e| e.to_string())?;
+
+    let state_clone = state.inner().clone();
+    let port_for_audit = port_name.clone();
+    let res = tokio::task::spawn_blocking(move || {
+        if let Some(target_port) = port_name.as_deref() {
+            if state_clone.manager.is_connected(target_port) {
+                state_clone
+                    .manager
+                    .with_bridge_transport(Some(target_port), |bridge, _key| {
+                        bridge.set_ups_baud(baud, true, diag_token.as_deref())
+                    })
+                    .map_err(|e| e.to_string())
+            } else {
+                let mut bridge =
+                    BridgeTransport::open(target_port, None).map_err(|e| e.to_string())?;
+                bridge
+                    .set_ups_baud(baud, true, diag_token.as_deref())
+                    .map_err(|e| e.to_string())
+            }
+        } else {
+            execute_on_any_bridge(&state_clone, None, |bridge| {
+                bridge.set_ups_baud(baud, true, diag_token.as_deref())
+            })
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+
+    let user = state.auth.current_user().unwrap_or_else(|| "admin".into());
+    let resolved_ups_id = port_for_audit
+        .as_deref()
+        .and_then(|p| state.manager.get_device_ups_id(p));
+    let event = EventLogRecord {
+        id: None,
+        timestamp: chrono::Utc::now().to_rfc3339(),
+        ups_id: resolved_ups_id,
+        event_type: "USER_ACTION".into(),
+        severity: "info".into(),
+        message: format!(
+            "User '{}' saved ESP32 Bridge UPS UART1 baud rate {} to NVS flash",
+            user, baud
+        ),
+        acknowledged: true,
+    };
+    if let Err(e) = state.db.insert_event(&event) {
+        tracing::warn!("Failed to persist baud rate audit event: {}", e);
+    }
+    let _ = app.emit("ups-event", &event);
+    let _ = app.emit("bridge-status", &res);
+
+    Ok(res)
+}
+
+#[tauri::command]
+pub async fn run_candidate_diagnostics(
+    state: State<'_, AppState>,
+    candidate: crate::diagnostics::DeviceCandidate,
+    manual_baud_rate: Option<u32>,
+    diag_token: Option<String>,
+) -> Result<crate::diagnostics::DiagnosticAnalysis, String> {
+    let state_clone = state.inner().clone();
+    tokio::task::spawn_blocking(move || {
+        crate::diagnostics::analyze_candidate_with_diag_token(
+            &candidate,
+            manual_baud_rate,
+            diag_token.as_deref(),
+            &state_clone.manager,
+        )
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn run_diagnostic_stage_command(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    request: crate::diagnostics::ManualStageTestRequest,
+) -> Result<crate::diagnostics::ManualStageTestEntry, String> {
+    let state_clone = state.inner().clone();
+    let app_clone = app.clone();
+    tokio::task::spawn_blocking(move || {
+        let resolved_ups_id = state_clone.manager.get_device_ups_id(&request.port_name);
+        let gate = state_clone.gate.lock().unwrap().clone();
+        let res = crate::diagnostics::run_manual_stage_test(&request, &state_clone.manager, &gate);
+
+        let now = chrono::Utc::now().to_rfc3339();
+        let (message, severity) = match &res {
+            Ok(entry) => (
+                format!(
+                    "[DIAGNOSTICS TEST {:?}] {} ({}) => {:?}{}",
+                    entry.stage,
+                    entry.command_code,
+                    entry.command_name,
+                    entry.outcome,
+                    if entry.protocol_override_used {
+                        " [protocol override]"
+                    } else {
+                        ""
+                    }
+                ),
+                if entry.outcome == crate::diagnostics::QueryOutcome::Supported {
+                    "info"
+                } else {
+                    "warning"
+                },
+            ),
+            Err(err) => (
+                format!(
+                    "[DIAGNOSTICS TEST {:?}] {:?} blocked/failed: {}",
+                    request.command.required_stage(),
+                    request.command,
+                    err
+                ),
+                "warning",
+            ),
+        };
+
+        let audit_event = EventLogRecord {
+            id: None,
+            timestamp: now,
+            ups_id: resolved_ups_id,
+            event_type: "USER_ACTION".into(),
+            severity: severity.into(),
+            message,
+            acknowledged: true,
+        };
+        if let Err(e) = state_clone.db.insert_event(&audit_event) {
+            tracing::warn!(
+                "Failed to persist diagnostic audit event to SQLite (hardware result preserved): {}",
+                e
+            );
+        }
+        let _ = app_clone.emit("ups-event", &audit_event);
+
+        res
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn render_diagnostics_report_cmd(
+    analysis: crate::diagnostics::DiagnosticAnalysis,
+    manual_tests: Vec<crate::diagnostics::ManualStageTestEntry>,
+    options: crate::diagnostics::RedactionOptions,
+) -> Result<crate::diagnostics::RenderedDiagnosticsReport, String> {
+    Ok(crate::diagnostics::render_diagnostics_report(
+        &analysis,
+        &manual_tests,
+        &options,
+    ))
 }
 
 #[cfg(test)]

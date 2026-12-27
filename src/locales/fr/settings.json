@@ -227,6 +227,11 @@
       "installFailedTitle": "Échec de l'installation de la mise à jour"
     }
   },
+  "diagnosticsSection": {
+    "title": "Identification & Diagnostics Matériels",
+    "description": "Localisez votre onduleur via les métadonnées OS et la détection de branchement/débranchement, lancez une analyse Stage T1 en lecture seule, testez optionnellement les commandes supérieures avec avertissements et exportez des rapports expurgés.",
+    "openBtn": "Ouvrir les diagnostics"
+  },
   "legalSection": {
     "title": "Cadre juridique et interopérabilité en salle blanche",
     "aboutBtn": "À propos d'UPSED",

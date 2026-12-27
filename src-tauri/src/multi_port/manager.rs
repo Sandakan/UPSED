@@ -115,6 +115,7 @@ pub struct MultiPortManager {
     fast_watch_until: Arc<Mutex<HashMap<String, Instant>>>,
     completion_probes: Arc<Mutex<HashMap<String, Instant>>>,
     consecutive_poll_failures: Arc<Mutex<HashMap<String, u32>>>,
+    diagnostics_paused_ports: Arc<Mutex<HashMap<String, Instant>>>,
 }
 
 impl Default for MultiPortManager {
@@ -126,6 +127,7 @@ impl Default for MultiPortManager {
             fast_watch_until: Arc::new(Mutex::new(HashMap::new())),
             completion_probes: Arc::new(Mutex::new(HashMap::new())),
             consecutive_poll_failures: Arc::new(Mutex::new(HashMap::new())),
+            diagnostics_paused_ports: Arc::new(Mutex::new(HashMap::new())),
         }
     }
 }
@@ -143,6 +145,45 @@ impl MultiPortManager {
             fast_watch_until: Arc::new(Mutex::new(HashMap::new())),
             completion_probes: Arc::new(Mutex::new(HashMap::new())),
             consecutive_poll_failures: Arc::new(Mutex::new(HashMap::new())),
+            diagnostics_paused_ports: Arc::new(Mutex::new(HashMap::new())),
+        }
+    }
+
+    /// Marks a connected port as paused for leased Diagnostics Mode until `until` (or clears if `None`).
+    pub fn set_diagnostics_paused(&self, port_name: &str, until: Option<Instant>) {
+        if let Ok(mut map) = self.diagnostics_paused_ports.lock() {
+            match until {
+                Some(deadline) => {
+                    map.insert(port_name.to_string(), deadline);
+                }
+                None => {
+                    map.remove(port_name);
+                }
+            }
+        }
+    }
+
+    /// Returns true while a port is paused for leased Diagnostics Mode, auto-clearing expired entries.
+    pub fn is_diagnostics_paused(&self, port_name: &str) -> bool {
+        if let Ok(mut map) = self.diagnostics_paused_ports.lock() {
+            if let Some(&deadline) = map.get(port_name) {
+                if Instant::now() < deadline {
+                    return true;
+                }
+                map.remove(port_name);
+            }
+        }
+        false
+    }
+
+    /// Moves an active (non-expired) diagnostics pause deadline from `from_port` to `to_port`.
+    pub fn transfer_diagnostics_pause(&self, from_port: &str, to_port: &str) {
+        if let Ok(mut map) = self.diagnostics_paused_ports.lock() {
+            if let Some(deadline) = map.remove(from_port) {
+                if Instant::now() < deadline {
+                    map.insert(to_port.to_string(), deadline);
+                }
+            }
         }
     }
 
@@ -720,5 +761,40 @@ impl MultiPortManager {
             })?;
 
         f(bridge, key)
+    }
+
+    /// Executes a closure against an already-connected device's locked transport
+    /// without disconnecting active monitoring, returning both the device metadata
+    /// and the closure's result.
+    pub fn with_device_transport<F, R>(
+        &self,
+        port_or_ups_id: &str,
+        f: F,
+    ) -> Result<(DiscoveredDevice, R), ProtocolError>
+    where
+        F: FnOnce(&mut dyn SerialTransport, &DiscoveredDevice) -> R,
+    {
+        let (info, transport_arc) = {
+            let devs = self.devices.lock().unwrap();
+            let device = devs
+                .get(port_or_ups_id)
+                .or_else(|| {
+                    devs.values().find(|d| {
+                        d.info.unique_id == port_or_ups_id
+                            || d.ups_id.as_deref() == Some(port_or_ups_id)
+                    })
+                })
+                .ok_or_else(|| {
+                    ProtocolError::DeviceError(format!("Device on {} not found", port_or_ups_id))
+                })?;
+
+            (device.info.clone(), Arc::clone(&device.transport))
+        };
+
+        let mut transport = transport_arc
+            .lock()
+            .map_err(|_| ProtocolError::DeviceError("Transport lock poisoned".into()))?;
+        let res = f(&mut **transport, &info);
+        Ok((info, res))
     }
 }

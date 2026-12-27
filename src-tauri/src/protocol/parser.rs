@@ -413,10 +413,13 @@ pub fn parse_protocol_id(response: &str) -> Result<String, ProtocolError> {
         .ok_or_else(|| ProtocolError::ParseError("QPI response must start with '('".into()))?;
 
     let trimmed = content.trim();
+    if trimmed.eq_ignore_ascii_case("NAK") {
+        return Err(ProtocolError::CommandNak);
+    }
 
     if let Some(id) = trimmed.strip_prefix("PI") {
         Ok(id.trim().to_string())
-    } else if trimmed.len() <= 10 && trimmed.chars().all(|c| c.is_alphanumeric()) {
+    } else if !trimmed.is_empty() && trimmed.len() <= 10 && trimmed.chars().all(|c| c.is_alphanumeric()) {
         Ok(trimmed.to_string())
     } else {
         Err(ProtocolError::ParseError(format!(
@@ -446,3 +449,97 @@ pub fn parse_firmware_version(response: &str) -> Result<String, ProtocolError> {
         Ok(content.trim().to_string())
     }
 }
+
+/// Parsed response from the Megatec `I` (UPS information) command.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MegatecUpsInfo {
+    pub company: String,
+    pub model: String,
+    pub version: String,
+}
+
+/// Parses a Megatec `I` response (`#<15-char company><10-char model><10-char version>`
+/// or whitespace-separated fallback starting with `#`).
+pub fn parse_megatec_ups_info(response: &str) -> Result<MegatecUpsInfo, ProtocolError> {
+    let trimmed = response.trim_matches(|c: char| c == '\r' || c == '\n' || c == '\0');
+    let content = trimmed
+        .strip_prefix('#')
+        .ok_or_else(|| ProtocolError::ParseError("Megatec I response must start with '#'".into()))?;
+
+    if content.trim().is_empty() {
+        return Err(ProtocolError::ParseError("Megatec I response is empty".into()));
+    }
+
+    // Standard Megatec fixed-width payload: 15-byte company + 10-byte model + 10-byte version
+    if content.len() >= 35 && content.is_ascii() {
+        let company = content[0..15].trim().to_string();
+        let model = content[15..25].trim().to_string();
+        let version = content[25..].trim().to_string();
+        return Ok(MegatecUpsInfo {
+            company,
+            model,
+            version,
+        });
+    }
+
+    let parts: Vec<&str> = content.split_whitespace().collect();
+    match parts.as_slice() {
+        [company, model, version, ..] => Ok(MegatecUpsInfo {
+            company: (*company).to_string(),
+            model: (*model).to_string(),
+            version: (*version).to_string(),
+        }),
+        [company, model] => Ok(MegatecUpsInfo {
+            company: (*company).to_string(),
+            model: (*model).to_string(),
+            version: String::new(),
+        }),
+        [only] => Ok(MegatecUpsInfo {
+            company: String::new(),
+            model: (*only).to_string(),
+            version: String::new(),
+        }),
+        _ => Err(ProtocolError::ParseError("Megatec I response could not be parsed".into())),
+    }
+}
+
+/// Parsed response from the Megatec `F` (rating information) command.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MegatecRatingInfo {
+    pub rating_voltage_v: f32,
+    pub rating_current_a: f32,
+    pub battery_voltage_v: f32,
+    pub frequency_hz: f32,
+}
+
+/// Parses a Megatec `F` response, e.g. `#230.0 004 24.00 50.0`.
+pub fn parse_megatec_rating(response: &str) -> Result<MegatecRatingInfo, ProtocolError> {
+    let trimmed = response.trim_matches(|c: char| c == '\r' || c == '\n' || c == '\0');
+    let content = trimmed
+        .strip_prefix('#')
+        .ok_or_else(|| ProtocolError::ParseError("Megatec F response must start with '#'".into()))?;
+
+    let parts: Vec<&str> = content.split_whitespace().collect();
+    if parts.len() < 4 {
+        return Err(ProtocolError::ParseError(format!(
+            "Megatec F response expects 4 tokens, got {}",
+            parts.len()
+        )));
+    }
+
+    Ok(MegatecRatingInfo {
+        rating_voltage_v: parts[0]
+            .parse()
+            .map_err(|e| ProtocolError::ParseError(format!("Invalid rating voltage: {}", e)))?,
+        rating_current_a: parts[1]
+            .parse()
+            .map_err(|e| ProtocolError::ParseError(format!("Invalid rating current: {}", e)))?,
+        battery_voltage_v: parts[2]
+            .parse()
+            .map_err(|e| ProtocolError::ParseError(format!("Invalid battery voltage: {}", e)))?,
+        frequency_hz: parts[3]
+            .parse()
+            .map_err(|e| ProtocolError::ParseError(format!("Invalid frequency: {}", e)))?,
+    })
+}
+

@@ -298,6 +298,62 @@ export const api = {
     }),
 
   notifySystemResume: () => invoke<void>('notify_system_resume'),
+
+  listDiagnosticCandidates: () =>
+    invoke<import('./types').DeviceCandidate[]>('list_diagnostic_candidates'),
+
+  probeDiagnosticBridge: (target: string) =>
+    invoke<import('./types').DeviceCandidate>('probe_diagnostic_bridge', { target }),
+
+  enterBridgeDiagnostics: (portName: string, leaseMs?: number) =>
+    invoke<import('./types').BridgeDiagnosticsLease>('enter_bridge_diagnostics', {
+      portName,
+      leaseMs: leaseMs ?? null,
+    }),
+
+  renewBridgeDiagnostics: (portName: string, diagToken: string, leaseMs?: number) =>
+    invoke<import('./types').BridgeDiagnosticsLease>('renew_bridge_diagnostics', {
+      portName,
+      diagToken,
+      leaseMs: leaseMs ?? null,
+    }),
+
+  exitBridgeDiagnostics: (portName: string, diagToken: string) =>
+    invoke<void>('exit_bridge_diagnostics', { portName, diagToken }),
+
+  saveBridgeUpsBaud: (baud: number, portName?: string | null, diagToken?: string | null) =>
+    invoke<BridgeStatus>('save_bridge_ups_baud', {
+      portName: portName ?? null,
+      baud,
+      diagToken: diagToken ?? null,
+    }),
+
+  runCandidateDiagnostics: (
+    candidate: import('./types').DeviceCandidate,
+    manualBaudRate?: number | null,
+    diagToken?: string | null
+  ) =>
+    invoke<import('./types').DiagnosticAnalysis>('run_candidate_diagnostics', {
+      candidate,
+      manualBaudRate: manualBaudRate ?? null,
+      diagToken: diagToken ?? null,
+    }),
+
+  runDiagnosticStageCommand: (request: import('./types').ManualStageTestRequest) =>
+    invoke<import('./types').ManualStageTestEntry>('run_diagnostic_stage_command', {
+      request,
+    }),
+
+  renderDiagnosticsReport: (
+    analysis: import('./types').DiagnosticAnalysis,
+    manualTests: import('./types').ManualStageTestEntry[],
+    options: import('./types').RedactionOptions
+  ) =>
+    invoke<import('./types').RenderedDiagnosticsReport>('render_diagnostics_report_cmd', {
+      analysis,
+      manualTests,
+      options,
+    }),
 };
 
 

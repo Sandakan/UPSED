@@ -169,7 +169,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         openLoginModal(action, failMsg);
       }
     } else if (currentStatus?.authenticated) {
-      await action();
+      openLoginModal(
+        action,
+        reason || 'Re-enter your credentials to confirm this privileged action.'
+      );
     } else {
       openLoginModal(action);
     }

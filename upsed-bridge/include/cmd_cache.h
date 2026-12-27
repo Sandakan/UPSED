@@ -46,8 +46,10 @@ public:
         String clean = cmd;
         clean.trim();
         // Stage T1 Read-Only commands start with 'Q' and have length >= 2
-        // ('Q' by itself is the legacy Stage T2 buzzer toggle command)
-        return clean.startsWith("Q") && clean.length() >= 2;
+        // ('Q' by itself is the legacy Stage T2 buzzer toggle command),
+        // plus Megatec single-letter identity/rating queries 'I' and 'F'.
+        return (clean.startsWith("Q") && clean.length() >= 2) ||
+               clean == "I" || clean == "F";
     }
 
     static bool isStaticIdentityQuery(const String& cmd) {
@@ -55,7 +57,7 @@ public:
         clean.trim();
         return (clean == "QPI" || clean == "QID" || clean == "QVFW" ||
                 clean == "QMD" || clean == "QPIRI" || clean == "QRI" ||
-                clean == "QBTAH");
+                clean == "QBTAH" || clean == "I" || clean == "F");
     }
 
     static bool isConfigQuery(const String& cmd) {

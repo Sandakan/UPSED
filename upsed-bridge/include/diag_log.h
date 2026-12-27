@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <esp_wifi.h>
+#include <esp_idf_version.h>
 #include "rtc_clock.h"
 
 // ============================================================================
@@ -124,10 +125,17 @@ public:
             case WIFI_REASON_UNSPECIFIED: return "UNSPECIFIED";
             case WIFI_REASON_AUTH_EXPIRE: return "AUTH_EXPIRE";
             case WIFI_REASON_AUTH_LEAVE: return "AUTH_LEAVE";
+#if defined(ESP_IDF_VERSION) && ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 0, 0)
+            case WIFI_REASON_DISASSOC_DUE_TO_INACTIVITY: return "ASSOC_EXPIRE";
+            case WIFI_REASON_ASSOC_TOOMANY: return "ASSOC_TOOMANY (AP Max Clients Reached)";
+            case WIFI_REASON_CLASS2_FRAME_FROM_NONAUTH_STA: return "NOT_AUTHED";
+            case WIFI_REASON_CLASS3_FRAME_FROM_NONASSOC_STA: return "NOT_ASSOCED";
+#else
             case WIFI_REASON_ASSOC_EXPIRE: return "ASSOC_EXPIRE";
             case WIFI_REASON_ASSOC_TOOMANY: return "ASSOC_TOOMANY (AP Max Clients Reached)";
             case WIFI_REASON_NOT_AUTHED: return "NOT_AUTHED";
             case WIFI_REASON_NOT_ASSOCED: return "NOT_ASSOCED";
+#endif
             case WIFI_REASON_ASSOC_LEAVE: return "ASSOC_LEAVE";
             case WIFI_REASON_ASSOC_NOT_AUTHED: return "ASSOC_NOT_AUTHED";
             case WIFI_REASON_DISASSOC_PWRCAP_BAD: return "DISASSOC_PWRCAP_BAD";

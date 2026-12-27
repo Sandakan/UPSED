@@ -1,4 +1,5 @@
 #include "bridge_state.h"
+#include "ups_uart.h"
 #include <WiFi.h>
 
 HardwareSerial UpsSerial(1);
@@ -32,6 +33,11 @@ unsigned long otaApprovalExpiryMs = 0;
 unsigned long bootBtnLowSinceMs = 0;
 String activeOtaToken = "";
 
+uint32_t activeUpsBaud = UPS_BAUD;
+uint32_t savedUpsBaud = UPS_BAUD;
+String activeDiagToken = "";
+unsigned long diagLeaseExpiryMs = 0;
+
 String savedSsid = "";
 String savedPass = "";
 bool pendingWifiSwitch = false;
@@ -47,6 +53,58 @@ uint32_t hostPollSec = 10;
 unsigned long postCmdSettleUntilMs = 0;
 unsigned long lastMasterPollMs = 0;
 bool inPostCmdSync = false;
+
+static String generateDiagToken() {
+    char buf[33];
+    for (int i = 0; i < 4; ++i) {
+        uint32_t r = esp_random();
+        snprintf(buf + (i * 8), 9, "%08lx", static_cast<unsigned long>(r));
+    }
+    buf[32] = '\0';
+    return String(buf);
+}
+
+String enterDiagnosticsMode(unsigned long leaseMs) {
+    if (leaseMs < BRIDGE_DIAG_MIN_LEASE_MS) leaseMs = BRIDGE_DIAG_MIN_LEASE_MS;
+    if (leaseMs > BRIDGE_DIAG_MAX_LEASE_MS) leaseMs = BRIDGE_DIAG_MAX_LEASE_MS;
+    activeDiagToken = generateDiagToken();
+    currentMode = MODE_DIAGNOSTICS;
+    diagLeaseExpiryMs = millis() + leaseMs;
+    ledController.setMode(MODE_LED_DIAGNOSTICS);
+    ledController.forceUpdate();
+    diagLog.info("[DIAG] Entered Diagnostics Mode (lease %lu sec, baud %lu)",
+                 leaseMs / 1000UL, static_cast<unsigned long>(activeUpsBaud));
+    broadcastBridgeStatusChanged("diagnostics_entered");
+    return activeDiagToken;
+}
+
+bool renewDiagnosticsMode(const String& token, unsigned long leaseMs) {
+    if (currentMode != MODE_DIAGNOSTICS || activeDiagToken.isEmpty() || token != activeDiagToken) {
+        return false;
+    }
+    if (leaseMs < BRIDGE_DIAG_MIN_LEASE_MS) leaseMs = BRIDGE_DIAG_MIN_LEASE_MS;
+    if (leaseMs > BRIDGE_DIAG_MAX_LEASE_MS) leaseMs = BRIDGE_DIAG_MAX_LEASE_MS;
+    diagLeaseExpiryMs = millis() + leaseMs;
+    return true;
+}
+
+void exitDiagnosticsMode(const char* reason) {
+    if (activeUpsBaud != savedUpsBaud) {
+        reconfigureUpsUart(savedUpsBaud);
+    }
+    activeDiagToken = "";
+    diagLeaseExpiryMs = 0;
+    cmdCache.clear();
+    if (currentMode == MODE_DIAGNOSTICS) {
+        currentMode = MODE_PROXY;
+        lastDesktopContactMs = millis();
+        ledController.setMode(MODE_LED_PROXY);
+        ledController.forceUpdate();
+    }
+    diagLog.info("[DIAG] Exited Diagnostics Mode (%s, restored baud %lu)",
+                 reason ? reason : "exited", static_cast<unsigned long>(activeUpsBaud));
+    broadcastBridgeStatusChanged(reason ? reason : "diagnostics_exited");
+}
 
 uint32_t getCurrentTimestampSec() {
     uint32_t nowSec = bridgeClock.nowEpochSec();
@@ -146,7 +204,19 @@ void populateStatusObject(JsonObject& res) {
         ? "ota"
         : (currentMode == MODE_OTA_PENDING)
             ? "ota_pending"
-            : (currentMode == MODE_PROXY) ? "proxy" : "standalone";
+            : (currentMode == MODE_DIAGNOSTICS)
+                ? "diagnostics"
+                : (currentMode == MODE_PROXY) ? "proxy" : "standalone";
+    res["ups_baud"] = activeUpsBaud;
+    res["saved_ups_baud"] = savedUpsBaud;
+    res["diagnostics_active"] = (currentMode == MODE_DIAGNOSTICS);
+    if (currentMode == MODE_DIAGNOSTICS) {
+        unsigned long nowMs = millis();
+        long remMs = static_cast<long>(diagLeaseExpiryMs - nowMs);
+        res["diagnostics_remaining_sec"] = (remMs > 0) ? ((static_cast<unsigned long>(remMs) + 999UL) / 1000UL) : 0UL;
+    } else {
+        res["diagnostics_remaining_sec"] = 0UL;
+    }
     bool wifiConn = (WiFi.status() == WL_CONNECTED);
     res["wifi_connected"] = wifiConn;
     res["ssid"] = wifiConn ? WiFi.SSID() : savedSsid;

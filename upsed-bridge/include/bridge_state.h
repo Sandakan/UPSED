@@ -28,7 +28,8 @@ enum BridgeOperatingMode {
     MODE_PROXY = 0,
     MODE_STANDALONE = 1,
     MODE_OTA = 2,
-    MODE_OTA_PENDING = 3
+    MODE_OTA_PENDING = 3,
+    MODE_DIAGNOSTICS = 4
 };
 
 // Shared Hardware & Service Instances
@@ -64,6 +65,11 @@ extern unsigned long otaApprovalExpiryMs;
 extern unsigned long bootBtnLowSinceMs;
 extern String activeOtaToken;
 
+extern uint32_t activeUpsBaud;
+extern uint32_t savedUpsBaud;
+extern String activeDiagToken;
+extern unsigned long diagLeaseExpiryMs;
+
 extern String savedSsid;
 extern String savedPass;
 extern bool pendingWifiSwitch;
@@ -81,6 +87,9 @@ extern unsigned long lastMasterPollMs;
 extern bool inPostCmdSync;
 
 uint32_t getCurrentTimestampSec();
+String enterDiagnosticsMode(unsigned long leaseMs);
+bool renewDiagnosticsMode(const String& token, unsigned long leaseMs);
+void exitDiagnosticsMode(const char* reason);
 void populateStatusObject(JsonObject& res);
 void broadcastLogNotification(const String& jsonNotif);
 void broadcastCommandExecuted(const String& cmd, const String& rawResp, const String& source);

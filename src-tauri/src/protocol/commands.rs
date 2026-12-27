@@ -37,6 +37,8 @@ pub enum VoltronicCommand {
     QueryDeviceId,
     QueryFirmwareVersion,
     QueryBatteryVoltage,
+    QueryUpsInfo,
+    QueryRatingMegatec,
     // P-series read-only queries
     QueryPStatus,
     QueryPWarning,
@@ -124,6 +126,8 @@ impl VoltronicCommand {
             | Self::QueryDeviceId
             | Self::QueryFirmwareVersion
             | Self::QueryBatteryVoltage
+            | Self::QueryUpsInfo
+            | Self::QueryRatingMegatec
             | Self::QueryPStatus
             | Self::QueryPWarning
             | Self::QueryPRating
@@ -226,6 +230,8 @@ impl VoltronicCommand {
             Self::QueryDeviceId => Ok("QID".to_string()),
             Self::QueryFirmwareVersion => Ok("QVFW".to_string()),
             Self::QueryBatteryVoltage => Ok("QBV".to_string()),
+            Self::QueryUpsInfo => Ok("I".to_string()),
+            Self::QueryRatingMegatec => Ok("F".to_string()),
             Self::QueryPStatus => Ok("QGS".to_string()),
             Self::QueryPWarning => Ok("QWS".to_string()),
             Self::QueryPRating => Ok("QRI".to_string()),

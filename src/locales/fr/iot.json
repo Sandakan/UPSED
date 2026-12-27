@@ -234,6 +234,12 @@
         "desc": "Binaire du firmware écrit sans erreur de somme de contrôle. La passerelle redémarre sur le nouveau firmware.",
         "badge": "Redémarrage"
       },
+      "diagnostics": {
+        "pattern": "Respiration cyan-blanc (1200 ms)",
+        "title": "Mode diagnostic temporaire",
+        "desc": "Le polling Q1 autonome, le cache de commandes et TuyaLink MQTT sont en pause pendant l'analyse de l'onduleur ou le test de débit UART1. Restauration automatique à la sortie ou à l'expiration.",
+        "badge": "Diagnostic"
+      },
       "tuyaSync": {
         "pattern": "Impulsion violette périodique (450 ms)",
         "title": "Connexion / Synchro Tuya Cloud",

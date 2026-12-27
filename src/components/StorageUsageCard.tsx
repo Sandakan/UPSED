@@ -51,6 +51,8 @@ export const StorageUsageCard: React.FC = () => {
     data: stats,
     isLoading,
     isFetching,
+    isError,
+    error,
     refetch,
   } = useQuery({
     queryKey: ['storageStats'],
@@ -204,6 +206,16 @@ export const StorageUsageCard: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Error Banner (fail loudly instead of silently showing zeros) */}
+      {isError && (
+        <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/40 flex items-center gap-2 text-xs text-rose-200">
+          <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+          <span className="break-all">
+            {error instanceof Error ? error.message : String(error)}
+          </span>
+        </div>
+      )}
 
       {/* Breakdown Bar */}
       <div className="space-y-2">

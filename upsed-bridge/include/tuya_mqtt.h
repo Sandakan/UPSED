@@ -6,7 +6,12 @@
 #include <PubSubClient.h>
 #include <Preferences.h>
 #include <ArduinoJson.h>
+#include <mbedtls/version.h>
+#if defined(MBEDTLS_VERSION_MAJOR) && MBEDTLS_VERSION_MAJOR >= 4
+#include <psa/crypto.h>
+#else
 #include <mbedtls/md.h>
+#endif
 #include <math.h>
 #include <time.h>
 
@@ -241,6 +246,7 @@ public:
     }
 
     void loop(const UpsTelemetrySnapshot& snap, bool isProxyMode, bool isOtaActive) {
+        pausedFlag = isOtaActive;
         if (!enabled || isOtaActive || WiFi.status() != WL_CONNECTED) {
             if (mqttClient.connected() && (!enabled || isOtaActive)) {
                 mqttClient.disconnect();
@@ -451,6 +457,7 @@ private:
     TuyaPublishCallbackFn publishCb = nullptr;
 
     bool enabled = false;
+    bool pausedFlag = false;
     TuyaConnState connState = TUYA_STATE_DISABLED;
     String region = "eu";
     String productId = "";
@@ -530,7 +537,32 @@ private:
     }
 
     static String computeHmacSha256Hex(const String& key, const String& message) {
-        byte hmacResult[32];
+        byte hmacResult[32] = {0};
+#if defined(MBEDTLS_VERSION_MAJOR) && MBEDTLS_VERSION_MAJOR >= 4
+        if (psa_crypto_init() == PSA_SUCCESS) {
+            psa_key_attributes_t attrs = PSA_KEY_ATTRIBUTES_INIT;
+            psa_set_key_usage_flags(&attrs, PSA_KEY_USAGE_SIGN_MESSAGE);
+            psa_set_key_algorithm(&attrs, PSA_ALG_HMAC(PSA_ALG_SHA_256));
+            psa_set_key_type(&attrs, PSA_KEY_TYPE_HMAC);
+
+            mbedtls_svc_key_id_t keyId = PSA_KEY_ID_NULL;
+            if (psa_import_key(&attrs,
+                               reinterpret_cast<const uint8_t*>(key.c_str()),
+                               key.length(),
+                               &keyId) == PSA_SUCCESS) {
+                size_t macLen = 0;
+                psa_mac_compute(keyId,
+                                PSA_ALG_HMAC(PSA_ALG_SHA_256),
+                                reinterpret_cast<const uint8_t*>(message.c_str()),
+                                message.length(),
+                                hmacResult,
+                                sizeof(hmacResult),
+                                &macLen);
+                psa_destroy_key(keyId);
+            }
+            psa_reset_key_attributes(&attrs);
+        }
+#else
         mbedtls_md_context_t ctx;
         mbedtls_md_type_t md_type = MBEDTLS_MD_SHA256;
 
@@ -540,6 +572,7 @@ private:
         mbedtls_md_hmac_update(&ctx, reinterpret_cast<const unsigned char*>(message.c_str()), message.length());
         mbedtls_md_hmac_finish(&ctx, hmacResult);
         mbedtls_md_free(&ctx);
+#endif
 
         char hexBuf[65];
         for (int i = 0; i < 32; i++) {
@@ -636,7 +669,7 @@ private:
     }
 
     void onMqttMessage(char* topic, byte* payload, unsigned int length) {
-        if (payload == nullptr || length == 0 || execCmd == nullptr) return;
+        if (pausedFlag || payload == nullptr || length == 0 || execCmd == nullptr) return;
 
         String jsonStr = String(reinterpret_cast<const char*>(payload), length);
         if (log) {

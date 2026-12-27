@@ -1,4 +1,4 @@
-import { repository, defaultBranch } from '../../package.json';
+import { repository, defaultBranch, bugs } from '../../package.json';
 
 function parseGitHubRepoSlug(repoUrl: string): string {
   const cleaned = repoUrl.replace(/^git\+/, '').replace(/\.git$/, '');
@@ -16,6 +16,15 @@ export const REPO_BRANCH = defaultBranch || 'master';
 
 /** Base GitHub repository URL. */
 export const REPO_URL = `https://github.com/${REPO_SLUG}`;
+
+/** GitHub New Issue URL for diagnostics reports. */
+export const DIAGNOSTICS_ISSUE_URL = `${REPO_URL}/issues/new`;
+
+/** Project support email derived from `package.json` `bugs.email` (or `VITE_UPSED_SUPPORT_EMAIL`). */
+export const SUPPORT_EMAIL: string =
+  (import.meta.env.VITE_UPSED_SUPPORT_EMAIL as string | undefined)?.trim() ||
+  bugs?.email ||
+  'sandakannipunajith+upsed@gmail.com';
 
 /** Raw GitHub URL for the desktop app changelog. */
 export const APP_CHANGELOG_RAW_URL = `https://raw.githubusercontent.com/${REPO_SLUG}/${REPO_BRANCH}/CHANGELOG.md`;
