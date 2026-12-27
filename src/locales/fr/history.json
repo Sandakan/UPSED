@@ -199,5 +199,27 @@
       "autoTooltip": "Ajustement fluide (min 480px)",
       "fixedTooltip": "{{count}} colonnes fixes"
     }
+  },
+  "stats": {
+    "min": "Min",
+    "avg": "Moy",
+    "max": "Max",
+    "latest": "Dernier",
+    "spread": "Écart",
+    "median": "Médiane",
+    "p95": "P95",
+    "zoomedWindow": "Fenêtre zoomée",
+    "samplesCount": "{{count}} échantillons",
+    "refLines": "Lignes réf.",
+    "both": "Les deux",
+    "help": {
+      "min": "Valeur minimale enregistrée dans la fenêtre visible. Permet de repérer les chutes de tension, baisses de fréquence ou niveaux bas de batterie.",
+      "avg": "Moyenne arithmétique de toutes les mesures de la fenêtre visible. Indique le niveau de référence typique dans le temps.",
+      "max": "Valeur maximale enregistrée dans la fenêtre visible. Permet d'identifier les pics de charge, surtensions ou pics thermiques.",
+      "latest": "Dernière mesure enregistrée dans la fenêtre visible. Indique l'état le plus récent de la métrique.",
+      "spread": "Différence entre Max et Min (Max − Min). Mesure l'amplitude de fluctuation ; un écart faible indique un signal plus stable.",
+      "median": "Valeur centrale lorsque toutes les mesures sont triées (50e centile). Moins sensible aux pics brefs ou coupures que la moyenne.",
+      "p95": "95e centile — 95 % des mesures sont inférieures ou égales à cette valeur. Met en évidence les niveaux élevés soutenus sans les pics isolés."
+    }
   }
 }
